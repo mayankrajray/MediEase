@@ -115,8 +115,8 @@ Every interactive component ships default, hover, active (`scale(0.98)` or 1 px 
 
 | Component | Rule |
 |---|---|
-| Button | `primary` (filled), `secondary` (outlined), `ghost`, `danger`, `dark` (`#1E293B`, staff sign-in and the staff pages that share its frame only); `sm` 32 px, `md` 40 px, `lg` 48 px; a loading button keeps its width and says what it is doing |
-| Field | Label above, "(required)" in words, hint below, error below the hint linked by `aria-describedby`; a form with errors shows an error summary at the top that moves focus to itself. `soft` (staff sign-in only): 44 px, a 13 px grey label, a sage focus ring, the password's show/hide as an eye inside the field still named in words |
+| Button | `primary` (filled), `secondary` (outlined), `ghost`, `danger`; `sm` 32 px, `md` 40 px, `lg` 48 px; a loading button keeps its width and says what it is doing. The sign-in frame's dark button is `primary` with `me-btn-dark` (auth-frame.css) |
+| Field | Label above, "(required)" in words, hint below, error below the hint linked by `aria-describedby`; a form with errors shows an error summary at the top that moves focus to itself. Staff sign-in's lighter fields are `SignInTextField` / `SignInPasswordField` (features/auth/SignInFields.tsx), with the same wiring |
 | Card | `surface`, `border`, 12 px radius, 16–24 px padding; a title makes it a labelled region |
 | Table | Header on `surface-muted`, rows 44 px (clinic), tabular numbers, a card per row below 768 px |
 | StatusBadge | Words plus one tone; never colour alone |
@@ -138,6 +138,13 @@ the rest of the app keeps the tokens above. The page's title stays for screen re
 
 The installable app's `theme-color` stays `#147D72`, the logo's teal, not the new primary: it
 colours the phone's status bar beside the icon, which is drawn in the logo's colours.
+
+**Page-only styles (NFR-02).** Tailwind puts every class it finds into the one stylesheet that
+every page loads, the patient pages included, which have 200 KB for everything. A surface's
+one-off values (exact hexes, pixel sizes, shadows) therefore go in a CSS file its own component or
+layout imports, never in arbitrary-value classes: `landing-theme.css`, `auth-frame.css` and
+`(apply)/apply.css`. Shared components (`Field`, `Button`) take no surface-only variants for the
+same reason, and the patient pages' first load is measured in CI.
 
 ### Applying to join (`ApplyHeader`, `ApplyForm`, developer's design, 29 Nov 2026)
 
