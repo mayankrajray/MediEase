@@ -115,8 +115,8 @@ Every interactive component ships default, hover, active (`scale(0.98)` or 1 px 
 
 | Component | Rule |
 |---|---|
-| Button | `primary` (filled), `secondary` (outlined), `ghost`, `danger`; `sm` 32 px, `md` 40 px, `lg` 48 px; a loading button keeps its width and says what it is doing |
-| Field | Label above, "(required)" in words, hint below, error below the hint linked by `aria-describedby`; a form with errors shows an error summary at the top that moves focus to itself |
+| Button | `primary` (filled), `secondary` (outlined), `ghost`, `danger`, `dark` (`#1E293B`, staff sign-in and the staff pages that share its frame only); `sm` 32 px, `md` 40 px, `lg` 48 px; a loading button keeps its width and says what it is doing |
+| Field | Label above, "(required)" in words, hint below, error below the hint linked by `aria-describedby`; a form with errors shows an error summary at the top that moves focus to itself. `soft` (staff sign-in only): 44 px, a 13 px grey label, a sage focus ring, the password's show/hide as an eye inside the field still named in words |
 | Card | `surface`, `border`, 12 px radius, 16–24 px padding; a title makes it a labelled region |
 | Table | Header on `surface-muted`, rows 44 px (clinic), tabular numbers, a card per row below 768 px |
 | StatusBadge | Words plus one tone; never colour alone |
@@ -125,6 +125,19 @@ Every interactive component ships default, hover, active (`scale(0.98)` or 1 px 
 | Empty state | What the space is for, and the first action |
 | Error | What failed, what to do, and "Ref: <request_id>" (apps/web/CLAUDE.md) |
 | Loading | Skeletons shaped like the content; a spinner only inside a button or for waits under 1 s |
+
+### Staff sign-in frame (`AuthFrame`, developer's design, 29 Nov 2026)
+
+Sign-in, forgot and reset password, invitations and the clinic chooser: one 1000 px card with
+24 px corners on a sage gradient (`#D5E8DC` to `#E4F1E9`). From 768 px the left half is mint
+(`#E6F9ED`) with the line drawing `public/brand/sign-in-care.svg` (its symbols float 3 px; still
+with reduce motion) and four highlights (`AuthHighlights`), each naming something MediEase does,
+no clinical claims. Below 768 px the card is the form only. The right half is the logo over the
+form. Sage links are `#47725A` (5.5:1). The sage and slate values here are this frame's only;
+the rest of the app keeps the tokens above. The page's title stays for screen readers.
+
+The installable app's `theme-color` stays `#147D72`, the logo's teal, not the new primary: it
+colours the phone's status bar beside the icon, which is drawn in the logo's colours.
 
 ## 6. Brand
 
