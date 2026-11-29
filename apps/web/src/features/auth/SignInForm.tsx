@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { PasswordField, TextField } from "@/components/ui/Field";
 import { ApiError, apiPost } from "@/lib/api/client";
 import { FORM_EN } from "@/lib/i18n/portal";
 
@@ -13,6 +12,7 @@ import { readRememberedClinic } from "./clinic-selection";
 import { ErrorNotice } from "./ErrorNotice";
 import { GoogleButton } from "./GoogleButton";
 import { postSignInPath } from "./landing";
+import { SignInPasswordField, SignInTextField } from "./SignInFields";
 import {
   AUTH_INVALID_CREDENTIALS,
   AUTH_LOCKED,
@@ -140,14 +140,9 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
       )}
 
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <TextField
+        <SignInTextField
           id="identifier"
           label="Email or phone number"
-          required
-          requiredMark={false}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
           value={identifier}
           onChange={setIdentifier}
           onBlur={() => setTouched((t) => ({ ...t, identifier: t.identifier || identifier !== "" }))}
@@ -155,16 +150,12 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
           describedBy={errorId}
           inputRef={identifierRef}
           placeholder="you@clinic.example"
-          soft
         />
 
         <div className="space-y-2">
-          <PasswordField
+          <SignInPasswordField
             id="password"
             label="Password"
-            required
-            requiredMark={false}
-            autoComplete="current-password"
             value={password}
             onChange={setPassword}
             error={touched.password && passwordMissing && !invalid ? FORM_EN.passwordMissing : undefined}
@@ -172,11 +163,10 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
             describedBy={errorId}
             inputRef={passwordRef}
             placeholder="Enter your password"
-            soft
           />
           {/* Under the password, at the right, where people look for it (the developer's reference). */}
           <p className="flex justify-end">
-            <Link href="/forgot-password" className="text-[12.5px] font-medium text-[#47725a] underline underline-offset-2 transition-colors hover:text-[#2c5e43]">
+            <Link href="/forgot-password" className="me-signin-link me-signin-small">
               Forgot password?
             </Link>
           </p>
@@ -185,9 +175,9 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
         <div className="pt-1">
         <Button
           type="submit"
-          variant="dark"
+          variant="primary"
           size="lg"
-          className="min-h-[46px] w-full text-sm tracking-[0.01em]"
+          className="me-btn-dark me-btn-tall w-full"
           loading={submitting}
           disabled={locked}
           aria-describedby={locked ? ERROR_ID : undefined}
@@ -201,9 +191,9 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
 
       {/* Staff accounts come from an invitation, so "Are you new?" leads a new clinic to apply
           (FR-ONB-01) rather than to an account form that does not exist. */}
-      <p className="pt-1 text-center text-[13px] text-[#334155]">
+      <p className="me-signin-foot pt-1 text-center">
         Are you new?{" "}
-        <Link href="/apply" className="font-medium text-[#47725a] underline underline-offset-2 transition-colors hover:text-[#2c5e43]">
+        <Link href="/apply" className="me-signin-link">
           Apply to join MediEase
         </Link>
       </p>

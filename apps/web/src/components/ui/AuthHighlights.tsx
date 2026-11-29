@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 
-import { cx } from "./cx";
-
 /**
  * The sign-in panel's highlights, from the developer's design (29 Nov 2026). Each one names
  * something MediEase does today (PRD: FR-APT and FR-QUE, FR-RX and the patient link, FR-REM);
@@ -35,10 +33,10 @@ export function AuthHighlights() {
   const slide = SLIDES[current] ?? SLIDES[1];
   return (
     <>
-      <div aria-live="polite" className="flex min-h-[86px] flex-col items-center">
-        <div key={current} className="flex flex-col items-center motion-safe:animate-[me-toast-in_350ms_var(--ease-brand)]">
-          <p className="mb-2.5 text-[26px] font-bold leading-tight tracking-[-0.02em] text-[#1e293b]">{slide.title}</p>
-          <p className="max-w-[300px] text-sm leading-[1.6] text-[#475569]">{slide.subtitle}</p>
+      <div aria-live="polite" className="me-hl flex flex-col items-center">
+        <div key={current} className="me-hl-slide flex flex-col items-center">
+          <p className="me-hl-title">{slide.title}</p>
+          <p className="me-hl-text">{slide.subtitle}</p>
         </div>
       </div>
       <div className="mt-6 flex items-center justify-center" role="group" aria-label="Highlights">
@@ -49,15 +47,9 @@ export function AuthHighlights() {
             aria-label={`Show highlight ${i + 1} of ${SLIDES.length}`}
             aria-current={i === current ? "true" : undefined}
             onClick={() => setCurrent(i)}
-            className="group grid h-6 min-w-6 cursor-pointer place-items-center px-1"
+            className="me-hl-dot grid cursor-pointer place-items-center"
           >
-            <span
-              aria-hidden="true"
-              className={cx(
-                "block h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none",
-                i === current ? "w-[18px] bg-[#64748b]" : "w-1.5 bg-[#cbd5e1] group-hover:bg-[#94a3b8]",
-              )}
-            />
+            <span aria-hidden="true" />
           </button>
         ))}
       </div>

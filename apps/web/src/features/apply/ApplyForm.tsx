@@ -1,8 +1,7 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Building2, CheckCircle2, ShieldCheck, Stethoscope, type LucideIcon } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Building2, Stethoscope, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
@@ -315,8 +314,8 @@ export function ApplyForm({ homeHref = "/?lang=en" }: { homeHref?: string } = {}
     return (
       <>
         <ApplyHeader homeHref={homeHref} />
-        <div className="mx-auto my-auto w-full max-w-[580px] px-4 py-8 sm:py-12">
-          <section aria-labelledby="apply-sent" className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-9">
+        <div className="me-apply-narrow mx-auto my-auto w-full px-4 py-8 sm:py-12">
+          <section aria-labelledby="apply-sent" className="me-apply-card space-y-4">
             <h1 id="apply-sent" ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight">
               Check your email
             </h1>
@@ -336,12 +335,11 @@ export function ApplyForm({ homeHref = "/?lang=en" }: { homeHref?: string } = {}
   const problemList = Object.entries(problems);
   const nextButton = (
     <Button variant="primary" size="lg" className="w-full rounded-xl px-8 sm:w-auto" onClick={() => go(STEPS[index + 1] as Step)}>
-      Next
-      <ArrowRight aria-hidden="true" className="size-4" />
+      Next <span aria-hidden="true">→</span>
     </Button>
   );
   const stepPill = (
-    <p className="w-fit rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-800">
+    <p className="me-apply-pill w-fit rounded-full border border-brand-200 bg-brand-50 text-brand-800">
       Step {index + 1} of {STEPS.length}
     </p>
   );
@@ -365,22 +363,22 @@ export function ApplyForm({ homeHref = "/?lang=en" }: { homeHref?: string } = {}
     <>
       <ApplyHeader current={index} homeHref={homeHref} />
       <section aria-labelledby="apply-heading" className="flex flex-1 flex-col">
-        <div className="mx-auto my-auto w-full max-w-[960px] px-4 py-8 sm:px-6 sm:py-12">
+        <div className="me-apply-wide mx-auto my-auto w-full px-4 py-8 sm:px-6 sm:py-12">
           {step === "kind" ? (
             <div className="space-y-8">
               {/* The developer's design: the choice as two cards side by side, each with what it
                   includes; they stack on a phone. */}
-              <div className="mx-auto flex max-w-[560px] flex-col items-center text-center">
+              <div className="mx-auto flex flex-col items-center text-center">
                 {stepPill}
-                <h1 id="apply-heading" ref={heading} tabIndex={-1} className="mt-3 text-[28px] font-bold tracking-tight sm:text-[32px]">
+                <h1 id="apply-heading" ref={heading} tabIndex={-1} className="me-apply-title mt-3">
                   {STEP_TITLES[step]}
                 </h1>
-                <p className="mt-1.5 text-[15px] text-slate-600">Are you applying for a clinic, or for your own practice? Compare what is included below.</p>
+                <p className="me-apply-lead mt-1.5">Are you applying for a clinic, or for your own practice? Compare what is included below.</p>
               </div>
               {notices}
               <fieldset>
                 <legend className="sr-only">Are you applying for a clinic, or for your own practice?</legend>
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div className="grid gap-5 md:grid-cols-2">
                   <KindCard
                     value="CLINIC"
                     title="A clinic"
@@ -403,7 +401,7 @@ export function ApplyForm({ homeHref = "/?lang=en" }: { homeHref?: string } = {}
               </fieldset>
             </div>
           ) : (
-            <div className="relative mx-auto max-w-[580px] space-y-5 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs sm:p-9">
+            <div className="me-apply-narrow me-apply-card relative mx-auto space-y-5">
               <div className="space-y-3">
                 {stepPill}
                 <h1 id="apply-heading" ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight">
@@ -567,8 +565,7 @@ export function ApplyForm({ homeHref = "/?lang=en" }: { homeHref?: string } = {}
 
       <div className="flex flex-wrap justify-between gap-3">
         <Button onClick={back} disabled={sending} size="lg" className="rounded-xl">
-          <ArrowLeft aria-hidden="true" className="size-4" />
-          Back
+          <span aria-hidden="true">←</span> Back
         </Button>
         {step === "review" ? (
           <Button variant="primary" size="lg" className="rounded-xl px-8" onClick={() => void send()} disabled={sending}>
@@ -585,18 +582,16 @@ export function ApplyForm({ homeHref = "/?lang=en" }: { homeHref?: string } = {}
         {/* Step 1's bar under the cards: the reply promise (one element, the same words as the
             emails, D3) and Next. */}
         {step === "kind" && (
-          <div className="w-full border-t border-slate-200/80 bg-white px-4 py-4 sm:px-6">
-            <div className="mx-auto flex max-w-[960px] flex-col items-center justify-between gap-4 sm:flex-row">
-              <div className="flex items-center gap-2.5 text-[13px] text-slate-600">
-                <ShieldCheck aria-hidden="true" className="size-4 shrink-0 text-brand-700" />
-                <p>{REPLY_PROMISE}</p>
-              </div>
+          <div className="w-full border-t border-line bg-white px-4 py-4 sm:px-6">
+            <div className="me-apply-wide mx-auto flex flex-col items-center justify-between gap-4 sm:flex-row">
+              <p className="me-apply-note">{REPLY_PROMISE}</p>
               {/* Step 1's Back leaves the form for the page it came from, in that page's language. */}
-              <div className="flex w-full shrink-0 flex-col-reverse gap-3 sm:w-auto sm:flex-row">
-                <Link prefetch={false} href={homeHref} className={cx(buttonClasses("secondary", "lg"), "rounded-xl")}>
-                  <ArrowLeft aria-hidden="true" className="size-4" />
-                  Back
-                </Link>
+              {/* A plain <a>: the landing page has its own layout, and next/link would add about
+                  3 KB to the first load (NFR-02). */}
+              <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row">
+                <a href={homeHref} className={cx(buttonClasses("secondary", "lg"), "order-last rounded-xl sm:order-first")}>
+                  <span aria-hidden="true">←</span> Back
+                </a>
                 {nextButton}
               </div>
             </div>
@@ -633,13 +628,7 @@ function KindCard({
 }) {
   const id = `kind-${value.toLowerCase()}`;
   return (
-    <label
-      className={cx(
-        "relative flex cursor-pointer flex-col rounded-2xl border-2 bg-white p-6 transition-all duration-200 ease-brand sm:p-7 motion-reduce:transition-none",
-        "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-700",
-        checked ? "border-brand-700 shadow-[0_16px_36px_-12px_rgba(13,148,136,0.18)] ring-4 ring-brand-700/10" : "border-slate-200 shadow-2xs hover:border-slate-300",
-      )}
-    >
+    <label className="me-kind relative flex cursor-pointer flex-col">
       <input
         type="radio"
         name="kind"
@@ -665,29 +654,25 @@ function KindCard({
           {checked ? "Selected" : "Select"}
         </span>
       </span>
-      <span id={`${id}-title`} className="text-[19px] font-bold text-slate-900">
+      <span id={`${id}-title`} className="me-kind-name text-slate-900">
         {title}
       </span>
-      <span id={`${id}-description`} className="mt-1 text-[14px] leading-relaxed text-slate-600">
+      <span id={`${id}-description`} className="me-kind-line">
         {description}
       </span>
-      <span id={`${id}-includes`} className="mt-5 block border-t border-slate-100 pt-5">
-        <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-slate-500">Included</span>
-        <span className="block space-y-2.5 text-[13.5px] text-slate-700">
+      <span id={`${id}-includes`} className="mt-5 block border-t border-line pt-5">
+        <span className="me-kind-head block">Included</span>
+        <span className="me-kind-list block">
           {includes.map((item) => (
-            <Included key={item}>{item}</Included>
+            <span key={item} className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-full border border-brand-700 text-[0.625rem] font-bold text-brand-700">
+                ✓
+              </span>
+              {item}
+            </span>
           ))}
         </span>
       </span>
     </label>
-  );
-}
-
-function Included({ children }: { children: ReactNode }) {
-  return (
-    <span className="flex items-center gap-2.5">
-      <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-brand-700" />
-      <span>{children}</span>
-    </span>
   );
 }

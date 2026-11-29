@@ -15,8 +15,8 @@ export default async function ConfirmApplicationPage({ params }: Readonly<{ para
   return (
     <>
       <ApplyHeader />
-      <div className="mx-auto my-auto w-full max-w-[580px] px-4 py-8 sm:py-12">
-        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-xs">
+      <div className="me-apply-narrow mx-auto my-auto w-full px-4 py-8 sm:py-12">
+        <div className="me-apply-card me-apply-flush">
           <ConfirmApplication token={token} />
         </div>
       </div>

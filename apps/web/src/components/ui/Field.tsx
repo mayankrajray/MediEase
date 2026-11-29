@@ -18,13 +18,6 @@ export const LABEL = "block text-sm font-semibold text-slate-900";
 export const HINT = "text-sm text-slate-700";
 export const ERROR = "flex items-start gap-1.5 text-sm font-medium text-danger";
 /**
- * The sign-in page's lighter look (the developer's design, 29 Nov 2026): a 44 px field with a
- * small grey label and a sage focus ring. The border stays slate-400 (3:1, WCAG 1.4.11).
- */
-const SOFT_INPUT =
-  "min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3.5 text-sm text-[#1e293b] transition-all duration-200 ease-brand placeholder:text-[#94a3b8] hover:border-slate-500 focus-visible:border-[#47725a] focus-visible:outline-[#47725a] focus-visible:ring-3 focus-visible:ring-[#76a98b]/20 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft/40 motion-reduce:transition-none";
-const SOFT_LABEL = "block text-[13px] font-medium text-[#475569]";
-/**
  * M7c-P7 (M4): a radio or checkbox shown as a choice card (a bordered row that highlights when
  * chosen). Put it on the `<label>` that wraps the input.
  */
@@ -59,12 +52,11 @@ function FieldShell({
   requiredMark = true,
   errorLive = false,
   after,
-  soft = false,
   children,
-}: Described & { requiredMark?: boolean; errorLive?: boolean; after?: ReactNode; soft?: boolean; children: ReactNode }) {
+}: Described & { requiredMark?: boolean; errorLive?: boolean; after?: ReactNode; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className={soft ? SOFT_LABEL : LABEL}>
+      <label htmlFor={id} className={LABEL}>
         {label}
         {required && requiredMark && <span className="font-normal text-slate-700"> (required)</span>}
       </label>
@@ -124,17 +116,11 @@ export function TextField({
   inputMode,
   describedBy: extra,
   inputRef,
-  placeholder,
-  soft = false,
 }: Described & {
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
   requiredMark?: boolean;
-  /** An example of what to type; never the only instruction (the label is). */
-  placeholder?: string;
-  /** The sign-in page's lighter look. */
-  soft?: boolean;
   type?: HTMLInputTypeAttribute;
   autoComplete?: HTMLInputAutoCompleteAttribute;
   autoCapitalize?: "none" | "sentences" | "words";
@@ -154,7 +140,6 @@ export function TextField({
       {...(hint === undefined ? {} : { hint })}
       required={required}
       requiredMark={requiredMark}
-      soft={soft}
       after={counted ? <Counter id={id} length={value.length} max={maxLength} /> : undefined}
     >
       <input
@@ -173,8 +158,7 @@ export function TextField({
         aria-describedby={describedBy(id, hint, error, [extra, counted ? `${id}-count` : undefined].filter(Boolean).join(" ") || undefined)}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
-        placeholder={placeholder}
-        className={soft ? SOFT_INPUT : INPUT}
+        className={INPUT}
       />
     </FieldShell>
   );
@@ -205,16 +189,7 @@ export function PasswordField({
   hideLabel = "Hide password",
   metLabel = "done",
   unmetLabel = "not yet",
-  placeholder,
-  soft = false,
 }: Described & {
-  /** An example of what to type; never the only instruction (the label is). */
-  placeholder?: string;
-  /**
-   * The sign-in page's lighter look: the show/hide button is an eye inside the field, still
-   * named "Show password" / "Hide password" (visually hidden words) and `aria-pressed`.
-   */
-  soft?: boolean;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -254,8 +229,8 @@ export function PasswordField({
       </ul>
     );
   return (
-    <FieldShell id={id} label={label} error={error} {...(hint === undefined ? {} : { hint })} required={required} requiredMark={requiredMark} errorLive={errorLive} after={rules} soft={soft}>
-      <div className={soft ? "relative" : "flex gap-2"}>
+    <FieldShell id={id} label={label} error={error} {...(hint === undefined ? {} : { hint })} required={required} requiredMark={requiredMark} errorLive={errorLive} after={rules}>
+      <div className="flex gap-2">
         <input
           id={id}
           name={id}
@@ -270,49 +245,19 @@ export function PasswordField({
           aria-describedby={describedBy(id, hint, error, [rules === undefined ? undefined : `${id}-rules`, extra].filter(Boolean).join(" ") || undefined)}
           onChange={(event) => onChange(event.target.value)}
           onBlur={onBlur}
-          placeholder={placeholder}
-          className={soft ? cx(SOFT_INPUT, "pr-11", !shown && value !== "" && "tracking-wider") : INPUT}
+          className={INPUT}
         />
-        {soft ? (
-          <button
-            type="button"
-            aria-pressed={shown}
-            aria-controls={id}
-            onClick={() => setShown((s) => !s)}
-            className="absolute inset-y-0 right-0 flex min-w-11 cursor-pointer items-center justify-center rounded-r-lg text-[#64748b] transition-colors hover:text-[#334155]"
-          >
-            <span className="sr-only">{shown ? hideLabel : showLabel}</span>
-            <EyeIcon open={!shown} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-pressed={shown}
-            aria-controls={id}
-            onClick={() => setShown((s) => !s)}
-            className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50"
-          >
-            {shown ? hideLabel : showLabel}
-          </button>
-        )}
+        <button
+          type="button"
+          aria-pressed={shown}
+          aria-controls={id}
+          onClick={() => setShown((s) => !s)}
+          className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50"
+        >
+          {shown ? hideLabel : showLabel}
+        </button>
       </div>
     </FieldShell>
-  );
-}
-
-/** An open eye (the password is hidden; press to show it) or a crossed-out one. Decorative. */
-function EyeIcon({ open }: { open: boolean }) {
-  return (
-    <svg aria-hidden="true" focusable="false" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-      {open ? (
-        <>
-          <path d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-          <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </>
-      ) : (
-        <path d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
-      )}
-    </svg>
   );
 }
 

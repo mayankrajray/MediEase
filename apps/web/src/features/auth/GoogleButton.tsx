@@ -36,23 +36,22 @@ export function GoogleButton({
 }) {
   return (
     <div className={soft ? "space-y-6" : "space-y-4"}>
-      <p className={cx("flex items-center", soft ? "gap-3.5 text-[12.5px] text-[#64748b]" : "gap-3 text-sm text-slate-700")} aria-hidden="true">
-        <span className={cx("h-px flex-1", soft ? "bg-[#e2e8f0]" : "bg-slate-200")} />
+      <p className={cx("flex items-center", soft ? "me-google-or" : "gap-3 text-sm text-slate-700")} aria-hidden="true">
+        <span className="h-px flex-1 bg-slate-200" />
         or
-        <span className={cx("h-px flex-1", soft ? "bg-[#e2e8f0]" : "bg-slate-200")} />
+        <span className="h-px flex-1 bg-slate-200" />
       </p>
       {/* Full-page navigation on purpose: the API answers with redirects, not JSON. The look follows
           Google's own sign-in button (light theme: white, #747775 outline, #1F1F1F text, the
-          four-colour "G"), drawn inline so no Google file or script loads and the CSP holds. */}
+          four-colour "G"), drawn inline so no Google file or script loads and the CSP holds. The
+          `soft` look is in components/ui/auth-frame.css, which only the sign-in frame loads. */}
       <a
         href={googleStartHref(intent, next, email)}
         className={cx(
           // Full width on a phone (an easy target); from tablet width a compact button in the middle.
           "mx-auto flex w-full cursor-pointer select-none items-center justify-center rounded-lg bg-white px-5 font-medium sm:w-fit",
           "transition-all duration-200 ease-brand motion-reduce:transition-none",
-          soft
-            ? "min-h-11 gap-2.5 border border-[#e2e8f0] text-[13.5px] text-[#334155] shadow-[0_2px_6px_rgba(15,23,42,0.04)] hover:bg-[#f8fafc] active:scale-[0.995] sm:min-w-[215px]"
-            : "min-h-10 gap-3 border border-[#747775] py-2 text-base text-[#1f1f1f] shadow-xs hover:bg-[#f8f9fa] active:bg-[#f1f3f4]",
+          soft ? "me-google-soft" : "min-h-10 gap-3 border border-[#747775] py-2 text-base text-[#1f1f1f] shadow-xs hover:bg-[#f8f9fa] active:bg-[#f1f3f4]",
         )}
       >
         <GoogleMark />
@@ -65,7 +64,7 @@ export function GoogleButton({
 /** Google's "G" logo in its four brand colours, 20 px, decorative (the link's words name it). */
 function GoogleMark() {
   return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" className="size-[18px] shrink-0">
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" className="size-5 shrink-0">
       <path
         fill="#EA4335"
         d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"

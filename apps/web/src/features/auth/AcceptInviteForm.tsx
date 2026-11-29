@@ -242,8 +242,8 @@ export function AcceptInviteForm({ token }: { token: string }) {
             />
           </>
         )}
-        {/* Dark like staff sign-in, whose frame this page shares (the developer's design). */}
-        <Button type="submit" variant="dark" size="lg" className="w-full" loading={submitting}>
+        {/* Dark like staff sign-in, whose frame this page shares (auth-frame.css). */}
+        <Button type="submit" variant="primary" size="lg" className="me-btn-dark w-full" loading={submitting}>
           {submitting ? "Joining…" : invite.has_password ? "Join" : "Set password and join"}
         </Button>
       </form>

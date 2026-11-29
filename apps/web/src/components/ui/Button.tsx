@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 import { Spinner } from "./Spinner";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "dark";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -14,8 +14,6 @@ const VARIANTS: Record<ButtonVariant, string> = {
   ghost: "text-slate-800 hover:bg-slate-100 hover:text-slate-900 disabled:text-slate-500",
   danger:
     "bg-danger text-white shadow-sm hover:bg-red-800 hover:shadow-md disabled:bg-slate-300 disabled:text-slate-700 disabled:shadow-none",
-  // The sign-in page's main button (the developer's design, 29 Nov 2026): white on #1E293B, 14:1.
-  dark: "bg-[#1e293b] text-white shadow-sm hover:bg-[#0f172a] disabled:bg-slate-300 disabled:text-slate-700 disabled:shadow-none",
 };
 
 const SIZES: Record<ButtonSize, string> = {

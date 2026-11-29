@@ -124,8 +124,8 @@ export function ForgotPasswordForm({
               error={emailError}
               inputRef={emailRef}
             />
-            {/* Staff pages share staff sign-in's frame and its dark button; patient pages stay teal. */}
-            <Button type="submit" variant={kind === "staff" ? "dark" : "primary"} size="lg" className="w-full" loading={submitting}>
+            {/* Staff pages share staff sign-in's frame and its dark button (auth-frame.css); patient pages stay teal. */}
+            <Button type="submit" variant="primary" size="lg" className={kind === "staff" ? "me-btn-dark w-full" : "w-full"} loading={submitting}>
               {submitting ? words.sending : words.send}
             </Button>
           </form>
