@@ -187,7 +187,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
               })}
             </ul>
             <div className={cx("mt-10 flex flex-wrap items-center gap-4", FOCUS_GROUP)}>
-              <Link prefetch={false} href="/apply" data-analytics="apply" className={cx(buttonClasses("primary", "lg"), CTA, SQUASH)}>
+              <Link prefetch={false} href={`/apply${q}`} data-analytics="apply" className={cx(buttonClasses("primary", "lg"), CTA, SQUASH)}>
                 {w.clinics.apply}
               </Link>
               <p className="max-w-md text-pretty text-slate-700">{w.clinics.demo}</p>
@@ -296,7 +296,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
               <p className="mx-auto mt-3 max-w-xl text-pretty text-lg text-brand-100">{w.final.body}</p>
               <div className={cx("mt-8 flex justify-center", FOCUS_GROUP)}>
                 <Link prefetch={false}
-                  href="/apply"
+                  href={`/apply${q}`}
                   data-analytics="apply"
                   className={cx(buttonClasses("secondary", "lg"), "border-white hover:border-white hover:bg-brand-50", WINDUP)}
                 >
@@ -339,6 +339,8 @@ function IconTile({ children, onTint = false }: { children: ReactNode; onTint?: 
  * on <details> (no script needed to open it); Apply stays in the bar from tablet width up.
  */
 function Header({ w, other }: { w: LandingWords; other: "en" | "hi" }) {
+  // The Hindi page sends people to the (English) form with ?lang=hi, so its way home stays Hindi.
+  const q = other === "en" ? "?lang=hi" : "";
   const links = [
     { href: "#clinics", label: w.nav.clinics },
     { href: "#patients", label: w.nav.patients },
@@ -382,7 +384,7 @@ function Header({ w, other }: { w: LandingWords; other: "en" | "hi" }) {
               </Link>
             </span>
             <span className="hidden sm:block">
-              <Link prefetch={false} href="/apply" data-analytics="apply" className={cx(buttonClasses("primary", "sm"), "whitespace-nowrap", CTA, SQUASH)}>
+              <Link prefetch={false} href={`/apply${q}`} data-analytics="apply" className={cx(buttonClasses("primary", "sm"), "whitespace-nowrap", CTA, SQUASH)}>
                 {w.footer.apply}
               </Link>
             </span>
@@ -419,7 +421,7 @@ function Header({ w, other }: { w: LandingWords; other: "en" | "hi" }) {
                     </Link>
                   </li>
                   <li style={{ ["--i" as string]: 5 }} className="pt-4">
-                    <Link prefetch={false} href="/apply" className={cx(buttonClasses("primary", "lg"), "w-full")}>
+                    <Link prefetch={false} href={`/apply${q}`} className={cx(buttonClasses("primary", "lg"), "w-full")}>
                       {w.hero.apply}
                     </Link>
                   </li>
@@ -473,7 +475,7 @@ function Hero({ w, q, hindi }: { w: LandingWords; q: string; hindi: boolean }) {
             ))}
           </h1>
           <div style={{ ["--stage" as string]: "350ms" }} className={cx("me-stage mt-10 flex flex-wrap items-center gap-4", FOCUS_GROUP)}>
-            <Link prefetch={false} href="/apply" data-analytics="apply" className={cx(buttonClasses("primary", "lg"), "gap-2", CTA, WINDUP, "me-spotlight")}>
+            <Link prefetch={false} href={`/apply${q}`} data-analytics="apply" className={cx(buttonClasses("primary", "lg"), "gap-2", CTA, WINDUP, "me-spotlight")}>
               {w.hero.apply}
               <ArrowUpRight aria-hidden="true" className="me-arrow-up size-5" />
             </Link>
@@ -552,7 +554,7 @@ function Footer({ w, q }: { w: LandingWords; q: string }) {
           <h2 className="text-sm font-semibold text-slate-900">{f.clinics}</h2>
           <ul className="mt-2">
             <li>
-              <Link prefetch={false} href="/apply" data-analytics="apply" className={LINK}>
+              <Link prefetch={false} href={`/apply${q}`} data-analytics="apply" className={LINK}>
                 {w.footer.apply}
               </Link>
             </li>
