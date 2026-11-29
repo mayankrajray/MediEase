@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -10 650 580" width="650" height="580" font-family="system-ui,-apple-system,'Segoe UI',sans-serif">
   <!-- The landing hero's drawing (#82): the clinic's day in MediEase, with no words so it needs no
-       translation. A queue card (tokens, patients, status), a prescription with its QR code, a
-       booked slot in the calendar, and two notes: "verified, Rx ready" and "token #14 is next".
+       translation. A queue card (tokens, patients, status), a prescription with its QR code, and
+       two notes: "verified, Rx ready" and "token #14 is next". The booked-slot calendar was taken
+       out (the developer, 29 Nov 2026: the drawing was crowded; queue and QR tell the story).
        Decorative: the page shows it with alt="". Colours are the brand scale (globals.css); the
        cards' shadows are faint and tinted (slate-teal at 9%), for depth against the hero's gradient.
 
        Staging: the parts arrive in the order of the story (the backdrop, then the queue, the
-       prescription, the calendar and the two notes), then the "next" dot pulses three times, so
+       prescription and the two notes), then the "next" dot pulses three times, so
        the eye ends on the patient being called. With "reduce motion" it is drawn complete. -->
   <style>
     @keyframes r { from { opacity: 0; transform: translateY(18px); } }
@@ -20,8 +21,7 @@
       .b2 { animation-delay: .4s; }
       .b3 { animation-delay: .6s; }
       .b4 { animation-delay: .8s; }
-      .b5 { animation-delay: 1s; }
-      .p { transform-box: fill-box; transform-origin: center; animation: p 1.6s ease-out 1.7s 3; }
+      .p { transform-box: fill-box; transform-origin: center; animation: p 1.6s ease-out 1.5s 3; }
     }
   </style>
   <defs>
@@ -82,26 +82,8 @@
     <rect x="190" y="334" width="290" height="22" rx="11" fill="#f1f5f9"/><rect x="204" y="341" width="130" height="8" rx="4" fill="#cbd5e1"/>
   </g>
 
-  <!-- A booked slot in the calendar, below the queue's right corner -->
-  <g class="a b3">
-    <g transform="translate(10 150)">
-      <g filter="url(#s)">
-        <rect x="452" y="178" width="132" height="128" rx="18" fill="#fff"/>
-      </g>
-      <path d="M470 178h96a18 18 0 0 1 18 18v12H452v-12a18 18 0 0 1 18-18z" fill="#147d72"/>
-      <path d="M484 172v14M552 172v14" stroke="#0e504a" stroke-width="4" stroke-linecap="round"/>
-      <g fill="#f0f9f7">
-        <rect x="466" y="220" width="22" height="18" rx="5"/><rect x="494" y="220" width="22" height="18" rx="5"/><rect x="550" y="220" width="22" height="18" rx="5"/>
-        <rect x="466" y="244" width="22" height="18" rx="5"/><rect x="494" y="244" width="22" height="18" rx="5"/><rect x="522" y="244" width="22" height="18" rx="5"/><rect x="550" y="244" width="22" height="18" rx="5"/>
-        <rect x="466" y="268" width="22" height="18" rx="5"/><rect x="494" y="268" width="22" height="18" rx="5"/><rect x="522" y="268" width="22" height="18" rx="5"/>
-      </g>
-      <rect x="522" y="220" width="22" height="18" rx="5" fill="#147d72"/>
-      <path d="M527 229l4 4 8-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-  </g>
-
   <!-- Note: verified, Rx ready -->
-  <g class="a b4">
+  <g class="a b3">
     <g filter="url(#s)">
       <rect x="330" y="22" width="210" height="46" rx="23" fill="#fff"/>
     </g>
@@ -115,7 +97,7 @@
   </g>
 
   <!-- Note: token #14 is next; its dot pulses once everything is in -->
-  <g class="a b5">
+  <g class="a b4">
     <g filter="url(#s)">
       <rect x="198" y="392" width="238" height="50" rx="25" fill="#fff"/>
     </g>

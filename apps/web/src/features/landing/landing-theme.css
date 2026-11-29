@@ -7,9 +7,10 @@
  *   hero meets the next section without an edge.
  * - `.me-ink` / `.me-ink-bg`: the headline and its square full stops in a deep slate navy-pine
  *   (`--color-ink`, 14:1 on the hero) instead of the flat dark green.
- * - `.me-pill`: the kicker pill, a soft teal tint instead of white.
+ * - `.me-pill`: the kicker pill, a soft teal fill with no border.
+ * - `.me-landing-nav[data-scrolled]`: the bar's hairline and shadow appear once the page scrolls.
  * - `.me-cta`: the main buttons, a gradient from clinical teal to deep sea-green with soft,
- *   tinted depth. Its lightest stop (#168276) keeps white text at 4.7:1 (WCAG AA).
+ *   tinted depth. Its lightest stop (#0f766e, the primary) keeps white text at 5.5:1 (WCAG AA).
  * - `.me-soft-shadow`: faint, tinted card shadows instead of the darker default.
  */
 
@@ -31,19 +32,39 @@
 }
 
 .me-pill {
-  background-color: rgb(221 243 238 / 0.7);
-  border-color: rgb(184 229 220 / 0.9);
+  /* A soft teal fill and no border, like the hero's check marks (the developer, 29 Nov 2026). */
+  background-color: var(--color-brand-100);
+}
+
+/* The bar sits flat on the hero at the top of the page and is anchored by a hairline and a soft
+   shadow once the page scrolls (LandingMotion sets data-scrolled). Without JavaScript the
+   attribute is never set and the border from the markup stays. */
+.me-landing-nav[data-scrolled] {
+  transition:
+    border-color 200ms var(--ease-brand),
+    box-shadow 200ms var(--ease-brand);
+}
+.me-landing-nav[data-scrolled="false"] {
+  border-bottom-color: transparent;
+}
+.me-landing-nav[data-scrolled="true"] {
+  box-shadow: 0 4px 16px -6px rgb(15 60 75 / 0.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-landing-nav[data-scrolled] {
+    transition: none;
+  }
 }
 
 .me-cta {
-  background-image: linear-gradient(135deg, #168276 0%, #0c5650 100%);
+  background-image: linear-gradient(135deg, #0f766e 0%, #0c5650 100%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.18),
     0 8px 18px -8px rgb(12 86 80 / 0.6);
 }
 
 .me-cta:hover {
-  background-image: linear-gradient(135deg, #147d72 0%, #0a4a45 100%);
+  background-image: linear-gradient(135deg, #0d6b64 0%, #0a4a45 100%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.18),
     0 12px 24px -10px rgb(12 86 80 / 0.65);

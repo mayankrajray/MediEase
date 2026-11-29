@@ -39,9 +39,16 @@ const FOCUS_GROUP = "me-focus-group";
 // of the screen but keep some breathing room.
 const WRAP = "mx-auto w-full max-w-[90rem] px-4 sm:px-6 lg:px-12";
 const SECTION = "py-16 sm:py-24";
+// Every other section on a very light teal (#F0FDFA), so the page alternates with the warm canvas.
+const TINT_SECTION = "bg-tint py-16 sm:py-24";
 const CARD = "rounded-2xl border border-line bg-surface p-6 me-soft-shadow";
 // #82: the main buttons' teal to sea-green gradient (landing-theme.css).
 const CTA = "me-cta";
+// The second action beside a CTA: a light teal outline, so it reads one step below the filled
+// button (the hero's "Find a doctor"; the developer, 29 Nov 2026: keep that hierarchy everywhere).
+// On press it turns a lighter teal (brand-700, 5.5:1 on white).
+const OUTLINE =
+  "inline-flex min-h-12 items-center justify-center rounded-lg border border-brand-200 bg-white px-5 font-semibold text-brand-800 shadow-sm hover:border-brand-300 hover:text-brand-950 active:text-brand-700";
 const NAV_LINK = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors duration-200 ease-brand hover:bg-slate-100 hover:text-slate-900 ${SQUASH}`;
 
 const LANG_PILL = `inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-3.5 text-sm font-medium text-slate-700 transition-colors duration-200 ease-brand hover:bg-slate-100 hover:text-slate-900 ${SQUASH}`;
@@ -102,7 +109,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
           </div>
         </section>
 
-        <section aria-label={w.tagline.join(" ")} className="bg-surface py-20 sm:py-28">
+        <section aria-label={w.tagline.join(" ")} className="bg-tint py-20 sm:py-28">
           <div className={WRAP}>
             <p data-words className="heading-2 max-w-[680px]">
               {w.tagline.map((line) => (
@@ -141,7 +148,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
           </div>
         </section>
 
-        <section aria-labelledby="how-heading" className="bg-surface py-16 sm:py-24" data-reveal>
+        <section aria-labelledby="how-heading" className={TINT_SECTION} data-reveal>
           <div className={WRAP}>
             <h2 id="how-heading" className="heading-4">
               {w.how.title}
@@ -188,7 +195,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
           </div>
         </section>
 
-        <section id="patients" aria-labelledby="patients-heading" className="bg-surface py-16 sm:py-24" data-reveal>
+        <section id="patients" aria-labelledby="patients-heading" className={TINT_SECTION} data-reveal>
           <div className={cx(WRAP, "grid gap-10 lg:grid-cols-2 lg:items-center")}>
             <div>
               <h2 id="patients-heading" className="heading-4">
@@ -199,7 +206,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
                 <Link prefetch={false} href={`/find${q}`} data-analytics="find" className={cx(buttonClasses("primary", "lg"), CTA, SQUASH)}>
                   {w.patients.find}
                 </Link>
-                <Link prefetch={false} href="/portal/sign-in" data-analytics="patient_sign_in" className={cx(buttonClasses("secondary", "lg"), SQUASH)}>
+                <Link prefetch={false} href="/portal/sign-in" data-analytics="patient_sign_in" className={cx(OUTLINE, SQUASH)}>
                   {w.patients.signIn}
                 </Link>
               </div>
@@ -238,7 +245,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
           </div>
         </section>
 
-        <section aria-labelledby="trust-heading" className="bg-surface py-16 sm:py-24" data-reveal>
+        <section aria-labelledby="trust-heading" className={TINT_SECTION} data-reveal>
           <div className={WRAP}>
             <h2 id="trust-heading" className="heading-4">
               {w.trust.title}
@@ -248,7 +255,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
                 const Icon = TRUST_ICONS[i % TRUST_ICONS.length] ?? Check;
                 return (
                   <li key={p} className="flex gap-4">
-                    <IconTile>
+                    <IconTile onTint>
                       <Icon className="size-5" />
                     </IconTile>
                     <p className="text-pretty pt-2 text-slate-800">{p}</p>
@@ -311,9 +318,16 @@ function sentences(text: string): string[] {
   return text.split(/(?<=[.।])\s+/).filter(Boolean);
 }
 
-function IconTile({ children }: { children: ReactNode }) {
+function IconTile({ children, onTint = false }: { children: ReactNode; onTint?: boolean }) {
   return (
-    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
+    <span
+      aria-hidden="true"
+      // On a tinted section the teal-50 fill would vanish into the background, so it turns white.
+      className={cx(
+        "grid size-10 shrink-0 place-items-center rounded-xl text-brand-700 ring-1 ring-inset",
+        onTint ? "bg-white ring-brand-200" : "bg-brand-50 ring-brand-100",
+      )}
+    >
       {children}
     </span>
   );
@@ -333,7 +347,9 @@ function Header({ w, other }: { w: LandingWords; other: "en" | "hi" }) {
   return (
     <header className="sticky top-0 z-40">
       {/* No backdrop-filter on the bar: it would make the bar the containing block of the menu's
-          `position: fixed` panel, which would then be clipped to the bar. */}
+          `position: fixed` panel, which would then be clipped to the bar. The border and a soft
+          shadow show once the page scrolls (data-scrolled, LandingMotion); without JavaScript
+          the border is always there. */}
       <nav aria-label="MediEase" className="me-landing-nav border-b border-line bg-surface">
         {/* The bar and its contents span the viewport: logo at the left edge, actions at the right. */}
         <div className={cx("flex h-16 items-center gap-2 px-4 sm:px-6 lg:px-8", FOCUS_GROUP)}>
@@ -429,7 +445,7 @@ function Hero({ w, q, hindi }: { w: LandingWords; q: string; hindi: boolean }) {
           <p
             style={{ ["--stage" as string]: "150ms" }}
             className={cx(
-              "me-stage me-pill inline-flex items-center gap-2.5 rounded-full border px-3 py-1.5 text-xs font-bold uppercase text-brand-900 sm:text-sm",
+              "me-stage me-pill inline-flex items-center gap-2.5 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase text-brand-900 sm:text-sm",
               !hindi && "tracking-[0.18em]",
             )}
           >
@@ -468,10 +484,7 @@ function Hero({ w, q, hindi }: { w: LandingWords; q: string; hindi: boolean }) {
               prefetch={false}
               href={`/find${q}`}
               data-analytics="find"
-              className={cx(
-                "inline-flex min-h-12 origin-left items-center rounded-lg border border-brand-200 bg-white px-5 font-semibold text-brand-800 shadow-sm hover:border-brand-300 hover:text-brand-950 active:text-brand-700",
-                WINDUP,
-              )}
+              className={cx(OUTLINE, "origin-left", WINDUP)}
             >
               {w.hero.find}
               <span aria-hidden="true" className="me-arrow-right ml-1">
@@ -488,10 +501,11 @@ function Hero({ w, q, hindi }: { w: LandingWords; q: string; hindi: boolean }) {
             ))}
           </ul>
         </div>
-        {/* #82: a drawing of the clinic's day (the queue, a prescription with its QR code, a booked
-            slot), with no words, so it needs no translation. A 2 KB static file, decorative
-            (alt=""); not shown on phones, where it would push the actions down. */}
-        <div className="mx-auto hidden w-full max-w-xl sm:block lg:max-w-none">
+        {/* #82: a drawing of the clinic's day (the queue and a prescription with its QR code), with
+            no words, so it needs no translation. A static file, decorative (alt=""). Not shown on
+            phones, where it would push the actions down; on a tablet, where it stacks under the
+            hero, it is kept small (max 384 px) so the page does not grow long. */}
+        <div className="mx-auto hidden w-full max-w-sm sm:block lg:max-w-none">
           {/* A static drawing; next/image has nothing to optimise in an SVG. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/landing-clinic-day.svg" alt="" width={650} height={580} className="h-auto w-full" />
