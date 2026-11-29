@@ -12,7 +12,7 @@ density and speed; patient screens favour readability on a 360 px phone.
 
 ## 1. Colour
 
-### Brand scale (primary `#147D72`, from the logo)
+### Brand scale (primary `#0F766E`, a shade under the logo's `#147D72`)
 
 | Token | Value | Use |
 |---|---|---|
@@ -21,7 +21,7 @@ density and speed; patient screens favour readability on a 360 px phone.
 | `primary-200` | `#B8E5DC` | Borders of selected items, focus halo |
 | `primary-300` | `#86D0C2` | Decorative only |
 | `primary-500` | `#279585` | Charts, icons on white (3:1 or more, not text) |
-| `primary-700` (primary) | `#147D72` | Filled buttons, links, focus ring. 5.0:1 on white |
+| `primary-700` (primary) | `#0F766E` | Filled buttons, links, focus ring. 5.5:1 on white (white text on it passes AA everywhere) |
 | `primary-800` | `#10645C` | Hover of filled buttons |
 | `primary-900` | `#0E504A` | Text on `primary-50/100` |
 
@@ -35,7 +35,8 @@ screens follow the brand without markup changes: 50 `#F5F9F8`, 100 `#EEF3F5`, 20
 
 | Token | Value | Use |
 |---|---|---|
-| `background` | `#F5F9F8` | Page behind cards (clinic, ops, portal) |
+| `background` | `#FAFAF7` | Page behind cards (clinic, ops, portal, landing): a warm off-white |
+| `tint` | `#F0FDFA` | Alternate landing sections, so the page has rhythm (off-white, teal, off-white…) |
 | `surface` | `#FFFFFF` | Cards, dialogs, tables, inputs |
 | `surface-muted` | `#F1F5F6` | Table headers, disabled fields |
 | `border` | `#E8EEF1` | Card and table borders, dividers |
@@ -58,6 +59,8 @@ Each status is always shown in **words** as well as colour.
 | Disabled | `#8A9AA3` | `#F1F5F6` | `#E1E8EB` |
 
 Attention `#E8A23A` is 2.2:1 on white: a fill, border or icon beside words, never text colour.
+
+Queue status dots (`StatusBadge`): waiting `#F59E0B`, with doctor `#0EA5E9`, done `#10B981`. The badge stays muted (a 50 fill, 900 text, 300 ring); the dot carries the colour. The dots are 2.1-2.8:1 on white, so they never stand alone or become text colour.
 
 ## 2. Typography
 
