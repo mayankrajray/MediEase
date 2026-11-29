@@ -604,8 +604,8 @@ export function ApplyForm({ homeHref = "/?lang=en" }: { homeHref?: string } = {}
 
 /**
  * One choice of "Who is applying" as a card (the developer's design): the whole card is the label
- * of a real radio, which is visually hidden, so a click anywhere chooses it and the keyboard
- * moves between the two with the arrow keys. The radio is named by the title alone and described
+ * of a real radio, which is invisible and stretched over the card (apply.css), so a click or tap
+ * anywhere chooses it and the keyboard moves between the two with the arrow keys. The radio is named by the title alone and described
  * by the line and the list; the "Selected" pill only repeats its state, so it is hidden from
  * screen readers. The focus ring is drawn on the card.
  */
@@ -637,7 +637,6 @@ function KindCard({
         onChange={onChoose}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-description ${id}-includes`}
-        className="sr-only"
       />
       <span className="mb-5 flex items-center justify-between">
         <span aria-hidden="true" className={cx("grid size-12 place-items-center rounded-xl transition-colors", checked ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-700")}>

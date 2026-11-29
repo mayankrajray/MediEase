@@ -75,6 +75,21 @@
 .me-kind:hover {
   border-color: #cbd5e1;
 }
+/* The card's radio is invisible but covers the whole card, so every tap or click lands on the
+   radio itself (a visually hidden 1 px radio in a corner sits under the card's content, and a tap
+   there reached the content instead). It keeps its role, name and keyboard behaviour. */
+.me-kind > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: inherit;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
 .me-kind:has(:checked) {
   border-color: var(--color-brand-700);
   box-shadow:

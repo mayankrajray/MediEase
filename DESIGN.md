@@ -151,7 +151,7 @@ same reason, and the patient pages' first load is measured in CI.
 The top bar is the landing page's: the `Logo` at the left edge of a full-width 64 px bar (16 / 24
 / 32 px padding), so the logo does not move between the two pages, then the five-step tracker
 (current step a teal pill, `aria-current="step"`). Step 1 is two radio cards (the card is the
-radio's label; the radio is visually hidden and named by the card's title). Every claim on the
+radio's label; the radio is invisible but stretched over the whole card, so every tap lands on it, and named by the card's title). Every claim on the
 cards is a feature that exists (plans-and-trial: a solo practice has one doctor and one more
 login). Each step forward is a history entry, so the browser's Back moves one step.
 
