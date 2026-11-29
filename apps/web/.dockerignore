@@ -13,3 +13,6 @@ Dockerfile
 .dockerignore
 *.md
 e2e/
+# Playwright output (make e2e): Tailwind would scan it for class names and grow the stylesheet.
+playwright-report/
+test-results/
