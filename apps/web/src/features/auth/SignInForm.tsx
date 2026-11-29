@@ -113,12 +113,14 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
   const errorId = error !== null ? ERROR_ID : undefined;
 
   return (
-    <section aria-labelledby="sign-in-heading" className="space-y-6 p-6 sm:p-8">
-      <div className="space-y-1">
-        <h1 id="sign-in-heading" className="heading-5">
+    <section aria-labelledby="sign-in-heading" className="space-y-6 px-6 pb-6 pt-3 sm:px-8 sm:pb-8">
+      {/* The developer's design shows the logo over the form and no title: the title and who the
+          page is for stay, for screen readers (the page's h1), and are visually hidden. */}
+      <div className="sr-only">
+        <h1 id="sign-in-heading">
           Sign in to MediEase
         </h1>
-        <p className="text-sm text-slate-700">For clinic staff. Patients sign in to the patient app.</p>
+        <p>For clinic staff. Patients sign in to the patient app.</p>
       </div>
 
       {reason !== undefined && error === null && (
@@ -137,7 +139,7 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
         />
       )}
 
-      <form onSubmit={onSubmit} className="space-y-5" noValidate>
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <TextField
           id="identifier"
           label="Email or phone number"
@@ -152,40 +154,57 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
           error={touched.identifier && identifierMissing ? FORM_EN.identifierMissing : undefined}
           describedBy={errorId}
           inputRef={identifierRef}
+          placeholder="you@clinic.example"
+          soft
         />
 
-        <PasswordField
-          id="password"
-          label="Password"
-          required
-          requiredMark={false}
-          autoComplete="current-password"
-          value={password}
-          onChange={setPassword}
-          error={touched.password && passwordMissing && !invalid ? FORM_EN.passwordMissing : undefined}
-          invalid={invalid}
-          describedBy={errorId}
-          inputRef={passwordRef}
-        />
+        <div className="space-y-2">
+          <PasswordField
+            id="password"
+            label="Password"
+            required
+            requiredMark={false}
+            autoComplete="current-password"
+            value={password}
+            onChange={setPassword}
+            error={touched.password && passwordMissing && !invalid ? FORM_EN.passwordMissing : undefined}
+            invalid={invalid}
+            describedBy={errorId}
+            inputRef={passwordRef}
+            placeholder="Enter your password"
+            soft
+          />
+          {/* Under the password, at the right, where people look for it (the developer's reference). */}
+          <p className="flex justify-end">
+            <Link href="/forgot-password" className="text-[12.5px] font-medium text-[#47725a] underline underline-offset-2 transition-colors hover:text-[#2c5e43]">
+              Forgot password?
+            </Link>
+          </p>
+        </div>
 
+        <div className="pt-1">
         <Button
           type="submit"
-          variant="primary"
+          variant="dark"
           size="lg"
-          className="w-full"
+          className="min-h-[46px] w-full text-sm tracking-[0.01em]"
           loading={submitting}
           disabled={locked}
           aria-describedby={locked ? ERROR_ID : undefined}
         >
           {submitting ? "Signing in…" : "Sign in"}
         </Button>
+        </div>
       </form>
 
-      <GoogleButton intent="staff" next={next} email={identifier} />
+      <GoogleButton intent="staff" next={next} email={identifier} soft />
 
-      <p className="text-center text-sm text-slate-700">
-        <Link href="/forgot-password" className="font-semibold text-brand-800 underline underline-offset-2">
-          Forgot password?
+      {/* Staff accounts come from an invitation, so "Are you new?" leads a new clinic to apply
+          (FR-ONB-01) rather than to an account form that does not exist. */}
+      <p className="pt-1 text-center text-[13px] text-[#334155]">
+        Are you new?{" "}
+        <Link href="/apply" className="font-medium text-[#47725a] underline underline-offset-2 transition-colors hover:text-[#2c5e43]">
+          Apply to join MediEase
         </Link>
       </p>
     </section>
