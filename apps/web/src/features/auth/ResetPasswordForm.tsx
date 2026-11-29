@@ -150,7 +150,8 @@ export function ResetPasswordForm({
             metLabel={form.met}
             unmetLabel={form.unmet}
           />
-          <Button type="submit" variant="primary" size="lg" className="w-full" loading={submitting}>
+          {/* Staff pages share staff sign-in's frame and its dark button; patient pages stay teal. */}
+          <Button type="submit" variant={kind === "staff" ? "dark" : "primary"} size="lg" className="w-full" loading={submitting}>
             {submitting ? words.saving : words.save}
           </Button>
         </form>

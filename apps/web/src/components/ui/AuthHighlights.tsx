@@ -4,20 +4,24 @@ import { useState } from "react";
 
 import { cx } from "./cx";
 
-/** The sign-in panel's highlights, from the developer's design (29 Nov 2026). */
+/**
+ * The sign-in panel's highlights, from the developer's design (29 Nov 2026). Each one names
+ * something MediEase does today (PRD: FR-APT and FR-QUE, FR-RX and the patient link, FR-REM);
+ * no clinical claims (PRODUCT.md).
+ */
 const SLIDES = [
   {
-    title: "Personalised Consultations",
-    subtitle: "Connect directly with trusted specialists for tailored medical advice and care plans",
+    title: "Appointments and the queue",
+    subtitle: "Book patients, hand out tokens and watch the day's queue update on every screen in the clinic",
   },
   { title: "MediEase", subtitle: "Empowering Your Health and Wellness Journey with Modern Care" },
   {
-    title: "Digital Health Records",
-    subtitle: "Access lab results, prescriptions, and visit summaries securely anytime",
+    title: "Digital prescriptions",
+    subtitle: "Write and print prescriptions; patients open theirs from a secure link or the patient app",
   },
   {
-    title: "Preventive Wellness",
-    subtitle: "Stay proactive with automated checkup reminders and holistic health tracking",
+    title: "Reminders and follow-ups",
+    subtitle: "Send patients appointment reminders and follow-up messages, so fewer visits are missed",
   },
 ] as const;
 
