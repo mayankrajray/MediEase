@@ -139,6 +139,15 @@ the rest of the app keeps the tokens above. The page's title stays for screen re
 The installable app's `theme-color` stays `#147D72`, the logo's teal, not the new primary: it
 colours the phone's status bar beside the icon, which is drawn in the logo's colours.
 
+### Applying to join (`ApplyHeader`, `ApplyForm`, developer's design, 29 Nov 2026)
+
+The top bar is the landing page's: the `Logo` at the left edge of a full-width 64 px bar (16 / 24
+/ 32 px padding), so the logo does not move between the two pages, then the five-step tracker
+(current step a teal pill, `aria-current="step"`). Step 1 is two radio cards (the card is the
+radio's label; the radio is visually hidden and named by the card's title). Every claim on the
+cards is a feature that exists (plans-and-trial: a solo practice has one doctor and one more
+login). Each step forward is a history entry, so the browser's Back moves one step.
+
 ## 6. Brand
 
 - Logo files: `apps/web/public/brand/` (copied from `public/branding/` at the repository root, which
