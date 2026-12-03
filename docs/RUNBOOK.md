@@ -1051,6 +1051,32 @@ The format of each file is in `docs/specs/clinic-import.md`; the bundled demo
 show the imported clinic. A second run with the same slug is refused and changes nothing (R2).
 To redo an import, use a new slug; deleting an imported clinic is not supported.
 
+### 37a. Refresh the demo clinic's days (issue #88)
+**When:** before a demo, a video or a mentor's walk-through, once the demo clinic has aged (its
+upcoming appointments have passed and *Today* is empty). Best on the morning of the day, before
+19:30, so today's queue lands in a session that has not ended.
+
+On the VM, in `/opt/mediease`:
+```bash
+make demo-refresh DRY_RUN=1    # what it would add; writes nothing
+make demo-refresh              # write; type kesar-bagh-family-clinic when asked
+```
+It adds, to `kesar-bagh-family-clinic` only, the bundled demo's invented data counted from today:
+- the demo's past visits (prescriptions, bills, payments, follow-ups) on the days after the
+  clinic's last completed visit, at most 13 days back;
+- today's queue: P03, P05 and P17 arrived, P02 booked, in each doctor's next session;
+- the demo's 10 upcoming appointments over the next 6 days, except for a patient who already has
+  one from today on.
+
+A second run the same day adds nothing. A patient already booked in that session is left as they
+are (`… already booked` in the output). Nothing about the past or today's queue is messaged; the
+upcoming appointments get their reminders, as on import. The logins and passwords stay as they
+were. Run it when nobody is booking in the demo clinic. Without the demo clinic it stops with
+*import it first* and writes nothing.
+
+**Confirm:** as the desk login, *Today* shows four patients, *Pending follow-ups* and *Bills* show
+this week's visits, and the doctor's *Appointments* show the coming days.
+
 ### 38. Production on Google Cloud (M9-P1, ADR-0026)
 **Shape:** one VM (e2-standard-2, Ubuntu 24.04 x86_64, asia-south1, static IP), the repository in
 `/opt/mediease`, the compose stack with `infra/gcp/docker-compose.prod.yml` (Caddy on 80/443,
