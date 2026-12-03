@@ -1,6 +1,36 @@
-# NEXT_STEPS_PLAN.md — Plan for M9-P1 (go live for the Phase 2 demo), with M7e, M7d, M7c and M7 below as history
+# NEXT_STEPS_PLAN.md — Plan for M9-P2..P5 (pilot hardening), with M9-P1, M7e, M7d, M7c and M7 below as history
 
-## 0. Active: M9-P1 — Go live for the Phase 2 demo on Google Cloud
+## 0. Active: M9-P2..P5 — Pilot hardening
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 14 Nov 2026**: P4 first, for the Phase 2 video; then P2, P3, P5. P2's answers 27 Nov 2026 (design §11) |
+| Issue / branch | P4: #77 / `m9/77-pilot-hardening`, merged in PR #78 (27 Nov 2026). P2, P3, P5: #86 / `m9/86-alerting-security`, from `main` after PR #78 (developer, 16 Nov 2026, option A) |
+| Deadline | Phase 2 submission 15 Nov 2026, 23:59 IST (P4); P2, P3, P5 after |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **P4** | Ops clinic usage: `GET /api/v1/ops/clinic-usage` and `/ops/usage`, with CSV evidence (spec `ops-clinic-usage.md`, design §10) | Integration test on the demo import; contract test; web component tests |
+| 2 | **P2** | Uptime and error alerting (backups and the drill landed in P1) | Alert fires on a stopped API |
+| 3 | **P3** | Security checklist, dependency scan, audited export and erase procedures | `make audit`; checklist signed |
+| 4 | **P5** | Onboard a test clinic end to end in under 60 minutes | Timed rehearsal recorded |
+
+**Progress.** 14 Nov 2026: issue #77 and branch opened; P4 built (API, contract 0.54.0, web page,
+docs). 16 Nov 2026: after the Phase 2 deadline the developer chose to merge P4 alone (PR #78) so
+`main` matches the live site; P2 is planned and waits for the developer's answers. 27 Nov 2026:
+PR #78 merged, and `main` made green again (the demo import on a Sunday, PR #78; a flaky QR
+decode, PR #85). Issue #86 and branch opened; P2 built (design §11): the uptime check and the
+watch timer, verified locally. Open for the developer: `OPS_ALERT_EMAIL`, the timer and the
+uptime check on the VM (RUNBOOK §41). 27–28 Nov 2026: P3 built (design §12): the review and
+dependency scan; the developer chose the support command, anonymising erasure and an AES zip, and
+`make patient-data` was built (spec `patient-data-requests.md`). The developer's VM steps for P2
+and P3 are in `docs/DEVELOPER_ACTIONS.md`. 28 Nov 2026: P5 prepared (RUNBOOK §44,
+`make onboarding-report`); the timed run is the developer's. Then the milestone PR #87 is ready
+once the developer's steps are done.
+
+---
+
+## M9-P1 — Go live for the Phase 2 demo on Google Cloud (done, history)
 
 | Field | Value |
 |---|---|
