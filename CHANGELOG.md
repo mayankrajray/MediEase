@@ -7,6 +7,9 @@ first production release.
 ## [Unreleased]
 
 ### Added
+- #88: `make demo-refresh` (RUNBOOK §37a) brings the demo clinic's days up to date: the demo's
+  past visits on the days since its last completed visit, a queue for today and the week's
+  appointments ahead. A second run the same day adds nothing; it refuses any other clinic.
 - M9 (#86): ops **Import patients** (`/ops/clinics/<id>/import`, FR-OPS-02, FR-PAT-08), opened from
   each clinic's row: choose a CSV, *Check file* (a dry run; nothing is saved), read what each row
   would do (rows with a problem by column, a phone already in use, already registered), then
