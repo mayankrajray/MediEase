@@ -26,3 +26,11 @@ nothing (the fetcher serves fonts only). To replace it: swap the file's content 
 mark (shapes only; text inside an SVG would not use the vendored fonts), keep the `class="mark"`
 attribute, and add a new layout version if prescriptions already issued on layout 3 must keep the
 old mark (they would otherwise reprint with the new one only if their PDF was never stored).
+
+## The MediEase emblem (layout 4, issue #90)
+
+`mediease-emblem.svg` is the official MediEase emblem, taken from
+`apps/web/public/brand/mediease-icon.svg` (the developer's brand files, M7c-P7): its three paths
+in `#147D72` and `#86D0C2`, as shapes only, with `class="mark"`. Layout 4 prints it in place of
+`mediease-mark.svg`. Layout 3 keeps the placeholder, frozen by a hash test, so a prescription
+issued before layout 4 reprints as it was issued. Change the emblem again only with a new layout.

@@ -354,3 +354,50 @@ def test_fr_rx_11_layouts_1_and_2_print_no_code_or_qr(renderer: WeasyPrintRender
         pdf = renderer.render(doc_of(replace(rx, layout_version=layout)))
         assert str(rx.id) not in "\n".join(pages_text(pdf))
         assert qr_texts(pdf) == [[]]
+
+
+# --- Layout 4: the official MediEase emblem (issue #90) ---------------------------------------
+
+# Layout 3's files as released (M7a-P1), including its placeholder mark. Frozen when layout 4
+# arrived: a prescription issued on layout 3 reprints exactly as it was issued.
+LAYOUT_3_SHA256 = {
+    "prescription-3.html.j2": "e4c1327e13fdcc6c773b4a01f30a9466c12fa7b195b6cfeedd5efd1d719d0685",
+    "prescription-3.css": "6945b8d64377613ecdc40650812b67e7dbd5801c3c37b0d3ec65368bc8ef9603",
+    "mediease-mark.svg": "0f5e8a116c5de4581fef8ba3c699cc3594c1ba640f5301914f663b4f0a25c6c4",
+}
+
+
+def test_90_layout_3_files_are_unchanged() -> None:
+    for name, digest in LAYOUT_3_SHA256.items():
+        assert hashlib.sha256((ASSETS / name).read_bytes()).hexdigest() == digest, name
+
+
+EMBLEM_TEAL, EMBLEM_MINT = "#147D72", "#86D0C2"
+PLACEHOLDER = 'fill="#0f766e"'
+
+
+def test_90_layout_4_prints_the_emblem_and_layout_3_keeps_its_mark(
+    renderer: WeasyPrintRenderer,
+) -> None:
+    rx = issued()
+    assert rx.layout_version == 4
+    new = renderer.html(doc_of(rx))
+    assert new.count(EMBLEM_TEAL) == 2 and new.count(EMBLEM_MINT) == 1
+    assert PLACEHOLDER not in new
+    old = renderer.html(doc_of(replace(rx, layout_version=3)))
+    assert PLACEHOLDER in old and EMBLEM_MINT not in old
+
+
+@pytest.mark.parametrize("language", [Language.EN, Language.HI])
+def test_90_the_emblem_is_inline_shapes_and_the_renderer_fetches_nothing_new(
+    renderer: WeasyPrintRenderer, language: Language
+) -> None:
+    emblem = (ASSETS / "mediease-emblem.svg").read_text(encoding="utf-8")
+    # Shapes only: text in an SVG would not use the vendored fonts; nothing is linked.
+    for absent in ("<text", "<image", "href", "<style", "url("):
+        assert absent not in emblem
+    assert 'class="mark"' in emblem
+    rx = issued(language)
+    pdf = renderer.render(doc_of(rx))
+    assert renderer.last_fetcher is not None and renderer.last_fetcher.refused == []
+    assert qr_texts(pdf) == [[f"MEDIEASE-RX:1:{rx.id}"]]
