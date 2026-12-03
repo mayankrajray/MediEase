@@ -195,7 +195,7 @@ Milestone issue #65 → branch m7/65-assistant-and-verified-uploads (from origin
 |---|---|---|
 | L-10 | A Groq API key for the real provider | Done (9 Nov 2026; set in the developer's `.env` and tested) |
 | L-04 | Counsel and the privacy review before real patient data reaches a model (`LLM_PATIENT_DATA_ALLOWED`); upload retention | Open; before any production use |
-| — | The official MediEase logo (the PDF mark is a placeholder) | Open (founder) |
+| — | The official MediEase logo (the PDF mark is a placeholder) | Done 3 Dec 2026: the emblem from `apps/web/public/brand/`, layout 4 (#90) |
 | #30 | Uploads over 2 MB through the web origin | Fixed in M7b-P6 |
 
 ## 4. Phase breakdown

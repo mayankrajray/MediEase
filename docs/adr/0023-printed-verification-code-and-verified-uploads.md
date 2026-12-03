@@ -72,6 +72,6 @@ job kind one after another.
   adds a container needing about 1–1.5 GB of RAM and outbound access for `freshclam`; a
   malicious uploader holding the paper can spend the chain's five last-4 attempts (the same risk
   as a forwarded link; staff can reset it).
-- Follow-ups: replace the placeholder mark with the official logo; measure the "no identifier"
+- Follow-ups: replace the placeholder mark with the official logo (done 3 Dec 2026, layout 4, #90); measure the "no identifier"
   rate in the pilot before considering Tesseract; egress restrictions for the upload worker in
   M9.

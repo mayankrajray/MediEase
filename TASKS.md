@@ -341,6 +341,7 @@ Small changes the developer approved as their own issue, branch and PR while a m
 | #82 | Landing page: wider sections; display-headline hero with a clinic-day drawing on the right; Find a doctor outlined button with press feedback; 210 KB budget for `/`. 29 Nov 2026: warm canvas, primary `#0F766E`, tinted landing sections, nav shadow on scroll; staff sign-in redesigned as a two-panel card (FR-AUTH-01, FR-AUTH-07); the application form redesigned as a role matrix, with step-by-step Back (FR-ONB-01) | FR-LND-01 | `m9/82-landing-hero` | ▶ 29 Nov 2026: draft PR #83, waits for review |
 | #84 | CI: decode only QR codes in the prescription PDF test (a flaky read of Hindi text as a barcode) | FR-RX-11 | `m9/84-qr-test-flake` | ✅ 27 Nov 2026: merged in PR #85 |
 | #88 | Demo data: `make demo-refresh` adds the demo clinic's past visits since its last one, today's queue and the week ahead, so the video and the mentors see a working day | M9 demo, spec clinic-import | `m9/88-demo-refresh` | ▶ 3 Dec 2026: in progress |
+| #90 | Prescription PDF: the official MediEase emblem instead of the placeholder mark, as layout 4 (M7d B1) | FR-RX-11, spec prescriptions R13-R14 | `m9/90-rx-logo` | ▶ 3 Dec 2026: in progress |
 
 ---
 
