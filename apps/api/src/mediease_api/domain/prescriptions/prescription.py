@@ -62,7 +62,8 @@ ITEM_NOTES_MAX = 1000
 # the old one, so a prescription issued before a layout change still prints as it was issued.
 # Layout 2 (M6b-P3, prescriptions R25) adds the Medicine schedule section. Layout 3 (M7a-P1,
 # FR-RX-11) adds the MediEase mark and the verification code with its QR (``verification.py``).
-CURRENT_LAYOUT = 3
+# Layout 4 (issue #90) prints the official MediEase emblem in place of the placeholder mark.
+CURRENT_LAYOUT = 4
 
 
 class PrescriptionStatus(StrEnum):
