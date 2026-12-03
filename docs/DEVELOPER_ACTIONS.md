@@ -17,10 +17,10 @@ The VM runs the code of one branch. **Step 0 of each section** puts that code on
 
 ## M9-P2 — Alerts (built 27 Nov 2026; RUNBOOK §41)
 
-- [ ] **0. Put the code on the VM** (in `/opt/mediease`). Until PR #87 is merged:
+- [x] **0. Put the code on the VM** (in `/opt/mediease`). Until PR #87 is merged:
       `git fetch && git checkout m9/86-alerting-security && git pull && make up`.
       After the merge: `git checkout main && git pull && make up`.
-- [ ] **1. The address.** `nano .env`, add `OPS_ALERT_EMAIL=<your address>` (one plain address).
+- [x] **1. The address.** `nano .env`, add `OPS_ALERT_EMAIL=<your address>` (one plain address).
       Then `make config-check` shows `alerts OPS_ALERT_EMAIL` masked, and `make alert-test`
       prints `ops-alert: sent to …`. Check the inbox **and the spam folder**.
 - [ ] **2. The timer.**
@@ -29,7 +29,8 @@ The VM runs the code of one branch. **Step 0 of each section** puts that code on
       sudo systemctl daemon-reload && sudo systemctl enable --now mediease-watch.timer
       sudo systemctl start mediease-watch.service && journalctl -u mediease-watch.service -n 10
       ```
-      The journal ends with `watch: all clear`.
+      The journal ends with `watch: all clear`. Paste each line on its own: a `sudo` that ends
+      up alone on a line runs nothing, and the next `systemctl` then fails with "Access denied".
 - [ ] **3. The uptime check** in the Console: Monitoring → Uptime checks → Create, as written in
       RUNBOOK §41 (HTTPS, `mediease.duckdns.org`, path `/ready`, 5 minutes, content contains
       `"database":"ok"`, an email alert policy).
@@ -40,11 +41,11 @@ The VM runs the code of one branch. **Step 0 of each section** puts that code on
 
 ## M9-P3 — Security review (review done 27 Nov 2026; RUNBOOK §15, §42, §43)
 
-- [ ] **0. Put the code on the VM**, as in P2 step 0. `make up` also recreates the database
+- [x] **0. Put the code on the VM**, as in P2 step 0. `make up` also recreates the database
       container with the terse log settings (the data volume is kept; the old log is dropped).
-- [ ] **1. Leave `SIGN_INS_PER_MINUTE` out of the VM's `.env`** (the default, 30, is the
+- [x] **1. Leave `SIGN_INS_PER_MINUTE` out of the VM's `.env`** (the default, 30, is the
       production value). Check: `grep SIGN_INS .env` prints nothing or `SIGN_INS_PER_MINUTE=30`.
-- [ ] **2. The log review on the VM.** A day after step 0: `bash scripts/log-review.sh`. Expected:
+- [x] **2. The log review on the VM.** A day after step 0: `bash scripts/log-review.sh`. Expected:
       `log-review: nothing phone-, email- or Aadhaar-like in the last 168h` (before step 0 the
       database log may still show old lines; that is what step 0 fixes). Tell the agent the
       output (it holds counts only).
@@ -60,6 +61,10 @@ The VM runs the code of one branch. **Step 0 of each section** puts that code on
       clinic unless you are happy to lose that patient's details for the video.
 - [ ] **4. Counsel (L-04):** confirm the breach clocks in RUNBOOK §15 and that anonymising (not
       deleting) clinical records on erasure meets the clinics' retention duty.
+
+**Done on the VM (28 Nov 2026):** branch deployed; `OPS_ALERT_EMAIL` set and the test alert
+arrived; `grep SIGN_INS .env` empty; `log-review: nothing phone-, email- or Aadhaar-like in the
+last 168h`. The first timer install failed because the pasted command broke across lines.
 
 ## M9-P5 — Onboarding rehearsal (prepared 28 Nov 2026; RUNBOOK §44)
 
