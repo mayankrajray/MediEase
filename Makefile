@@ -26,7 +26,7 @@ export TEST_DATABASE_URL
 # in pyproject.toml. CI runs the same command (.github/workflows/ci.yml).
 CORE_COVERAGE := --include='*/mediease_api/domain/*,*/mediease_api/application/*' --fail-under=80
 
-.PHONY: help env-check up down ps logs psql migrate seed import-clinic config-check watch alert-test patient-data onboarding-report smoke smoke-live install-api install-web api-venv-check \
+.PHONY: help env-check up down ps logs psql migrate seed import-clinic demo-refresh config-check watch alert-test patient-data onboarding-report smoke smoke-live install-api install-web api-venv-check \
 	web-deps-check test test-api test-web lint lint-api lint-web typecheck typecheck-api \
 	typecheck-web dev-web contract contract-check audit e2e worker dose-data vapid-keys
 
@@ -62,6 +62,9 @@ import-clinic: env-check ## Import a clinic from CSV files: DIR=/path/to/folder 
 	@if [ -z "$(DIR)$(DEMO)" ]; then echo "usage: make import-clinic DIR=/path/to/folder | DEMO=1 [DRY_RUN=1]"; exit 2; fi
 	$(COMPOSE) run --rm --no-deps --build $(if $(DIR),-v "$(abspath $(DIR)):/import:ro") api \
 		python -m mediease_api.delivery.cli.import_clinic $(if $(DIR),--dir /import,--demo) $(if $(DRY_RUN),--dry-run)
+
+demo-refresh: env-check ## Add today's demo data to the demo clinic: past days, today's queue, the week ahead [DRY_RUN=1] (RUNBOOK 37a)
+	$(COMPOSE) run --rm --no-deps --build api python -m mediease_api.delivery.cli.demo_refresh $(if $(DRY_RUN),--dry-run)
 
 config-check: env-check ## Show which real services .env selects, no secrets (LIVE=1 to call them; EMAIL_TO=, WHATSAPP_TO= to send one test)
 	$(COMPOSE) run --rm --no-deps --build api python -m mediease_api.delivery.cli.config_check \
