@@ -99,6 +99,34 @@ first production release.
   stays at 16.3.8 (dev only).
 
 ### Changed
+- #82 (FR-ONB-01): applying to join MediEase follows the developer's "Progressive Role Matrix"
+  design. A full-width top bar has the logo where the landing page has it and a five-step tracker;
+  "Who is applying" is two cards side by side (a clinic, a doctor with my own practice), each
+  listing what it includes; a bottom bar holds the reply promise, Back and Next; steps 2-5 are a
+  white card each. Back on step 1 returns to the landing page, and the browser's Back and Forward
+  move one step at a time. The way home keeps the landing page's language (`?lang=`), so the
+  patient app's Hindi cookie no longer switches it; the Hindi landing page's Apply links pass
+  `?lang=hi`. Fields, checks and sending are unchanged.
+- #82 (FR-AUTH-01, FR-AUTH-07): staff sign-in is one rounded card on a soft sage page, from the
+  developer's design. From 768 px the left half is a mint panel with a doctor-and-patient line
+  drawing (`public/brand/sign-in-care.svg`) and four highlights with dots; the right half has
+  the MediEase logo over the form. The form has lighter 44 px fields with an eye toggle inside
+  the password field, Forgot password under it, a dark Sign in button, a compact Sign in with
+  Google button and "Are you new? Apply to join MediEase". Forgot and reset password,
+  invitations and the clinic chooser share the frame and the dark button; patient pages are
+  unchanged.
+- #82 (FR-LND-01): the page behind cards is a warm off-white (`#FAFAF7`) and the primary teal is
+  `#0F766E` (white text 5.5:1); the queue's status dots are amber, sky and green. Landing
+  sections alternate with a light teal (`#F0FDFA`); the hero drawing drops the booked slot, is
+  capped at 384 px on tablets, and the eyebrow pill is a teal fill; second actions share Find a
+  doctor's outline; the header gains a hairline and soft shadow once the page scrolls.
+- #82 (FR-LND-01): the landing page sections run up to 1440 px with a 48 px margin. The hero has
+  the text and buttons on the left and, from tablet width up, a wordless drawing of the clinic's
+  day (`public/brand/landing-clinic-day.svg`: the queue and a prescription with its QR code) on
+  the right; "Your clinic, organised. Your patients, informed." is a large extra-bold
+  headline (square full stops in English), and Find a doctor is an outlined button that grows and
+  changes colour while pressed. The landing page's first-load check allows 210 KB (other pages
+  keep 200 KB).
 - #80 (FR-LND-01): the landing page header is a solid, full-width bar with its contents edge to
   edge: the logo and section links on the left; a rounded language pill, Staff sign in and Apply
   on the right. Below desktop width the extra items move into the full-screen menu, which now

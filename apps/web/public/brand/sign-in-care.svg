@@ -1,0 +1,190 @@
+<svg viewBox="0 0 420 340" width="420" height="340" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- The sign-in panel's drawing (AuthFrame), from the developer's design (29 Nov 2026): a doctor
+       and a patient at a clinic desk, with care symbols floating around them. Decorative: the page
+       shows it with alt="". The symbols float gently; with "reduce motion" they stay still. -->
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes gentleFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+      .float-slow { animation: gentleFloat 4.5s ease-in-out infinite; }
+      .float-delayed { animation: gentleFloat 5.2s ease-in-out 1.2s infinite; }
+    }
+  </style>
+  <!-- Soft Background Concentric Decorative Rings -->
+  <circle cx="215" cy="175" r="122" stroke="#cbead6" stroke-width="2" stroke-dasharray="140 18 65 18" />
+  <circle cx="215" cy="175" r="95" stroke="#d5efe0" stroke-width="2" />
+  <circle cx="215" cy="175" r="76" fill="#dcf3e5" fill-opacity="0.65" />
+
+  <!-- Floating Icon 1: Top Medical Cross -->
+  <g class="float-slow">
+    <path d="M138 56H150V68H162V80H150V92H138V80H126V68H138V56Z" fill="#b7dec6" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+  </g>
+
+  <!-- Floating Icon 2: Top Heart with ECG Pulse -->
+  <g class="float-delayed">
+    <path d="M215 74C215 74 192 59 192 43C192 34.5 198.8 28 207 28C211.8 28 214 30.5 215 32.5C216 30.5 218.2 28 223 28C231.2 28 238 34.5 238 43C238 59 215 74 215 74Z" fill="#a8d5ba" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M194 46H205L209 38L214 54L219 42L222 46H236" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Floating Icon 3: Top-Right Medical Clipboard -->
+  <g class="float-slow">
+    <rect x="242" y="76" width="34" height="44" rx="4" fill="#b7dec6" stroke="#1e293b" stroke-width="1.5" />
+    <rect x="246" y="81" width="26" height="34" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.3" />
+    <path d="M253 73H265V78C265 79.1 264.1 80 263 80H255C253.9 80 253 79.1 253 78V73Z" fill="#99c9ad" stroke="#1e293b" stroke-width="1.4" />
+    <path d="M253 87V93M250 90H256" stroke="#5c8d72" stroke-width="1.6" stroke-linecap="round" />
+    <line x1="259" y1="89" x2="267" y2="89" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+    <line x1="259" y1="93" x2="265" y2="93" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+    <line x1="251" y1="100" x2="267" y2="100" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+    <line x1="251" y1="106" x2="263" y2="106" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+  </g>
+
+  <!-- Floating Icon 4: Right Stethoscope -->
+  <g class="float-delayed">
+    <path d="M304 54C301 54 299 56.5 299 61C299 71 304 79 312 79C320 79 325 71 325 61C325 56.5 323 54 320 54" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round" />
+    <circle cx="304" cy="54" r="2" fill="#1e293b" />
+    <circle cx="320" cy="54" r="2" fill="#1e293b" />
+    <path d="M312 79V93C312 103 305 110 297 110C290 110 286 105 286 99V92" stroke="#76a98b" stroke-width="3.5" stroke-linecap="round" />
+    <path d="M312 79V93C312 103 305 110 297 110C290 110 286 105 286 99V92" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" />
+    <circle cx="286" cy="89" r="5.5" fill="#b7dec6" stroke="#1e293b" stroke-width="1.5" />
+    <circle cx="286" cy="89" r="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.2" />
+  </g>
+
+  <!-- Floating Icon 5: Left Medicine Bottle & Pills -->
+  <g class="float-delayed">
+    <rect x="94" y="88" width="22" height="36" rx="3" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <rect x="92" y="82" width="26" height="6" rx="1.5" fill="#99c9ad" stroke="#1e293b" stroke-width="1.5" />
+    <rect x="97" y="97" width="16" height="16" rx="1.5" fill="#b7dec6" stroke="#1e293b" stroke-width="1.3" />
+    <path d="M105 101V109M101 105H109" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" />
+    <g transform="rotate(-32 128 112)">
+      <rect x="120" y="109" width="16" height="7" rx="3.5" fill="#ffffff" stroke="#1e293b" stroke-width="1.4" />
+      <path d="M128 109H132.5C134.4 109 136 110.6 136 112.5C136 114.4 134.4 116 132.5 116H128V109Z" fill="#99c9ad" stroke="#1e293b" stroke-width="1.4" />
+    </g>
+    <g transform="rotate(24 128 124)">
+      <rect x="121" y="121" width="14" height="6" rx="3" fill="#b7dec6" stroke="#1e293b" stroke-width="1.4" />
+    </g>
+  </g>
+
+  <!-- Floating Icon 6: Left Cell / Wellness Circle Badge -->
+  <g class="float-slow">
+    <circle cx="92" cy="172" r="22" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <circle cx="92" cy="172" r="17" fill="#d5efe0" stroke="#1e293b" stroke-width="1.2" />
+    <circle cx="88" cy="167" r="4" fill="#99c9ad" stroke="#1e293b" stroke-width="1.2" />
+    <circle cx="98" cy="175" r="3" fill="#99c9ad" stroke="#1e293b" stroke-width="1.2" />
+    <circle cx="87" cy="178" r="2.2" fill="#76a98b" />
+    <circle cx="97" cy="165" r="2" fill="#76a98b" />
+  </g>
+
+  <!-- Floating Icon 7: Right Botanical Leaves -->
+  <g class="float-slow">
+    <path d="M336 164C336 164 336 142 356 135C356 135 358 156 336 164Z" fill="#99c9ad" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M336 164L351 142" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round" />
+    <path d="M322 146C322 146 318 128 334 122C334 122 337 139 322 146Z" fill="#b7dec6" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M322 146L331 128" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round" />
+  </g>
+
+  <!-- Doctor Speech Bubble -->
+  <g>
+    <rect x="190" y="114" width="38" height="23" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <path d="M198 137L193 144L205 137" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <line x1="198" y1="137" x2="205" y2="137" stroke="#ffffff" stroke-width="2" />
+    <circle cx="202" cy="125.5" r="1.8" fill="#76a98b" />
+    <circle cx="209" cy="125.5" r="1.8" fill="#76a98b" />
+    <circle cx="216" cy="125.5" r="1.8" fill="#76a98b" />
+  </g>
+
+  <!-- Patient Speech Bubble -->
+  <g>
+    <rect x="252" y="138" width="36" height="22" rx="5" fill="#99c9ad" stroke="#1e293b" stroke-width="1.5" />
+    <path d="M276 160L281 167L269 160" fill="#99c9ad" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <line x1="269" y1="160" x2="276" y2="160" stroke="#99c9ad" stroke-width="2" />
+    <line x1="259" y1="145.5" x2="281" y2="145.5" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+    <line x1="259" y1="150" x2="278" y2="150" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+    <line x1="259" y1="154.5" x2="272" y2="154.5" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+  </g>
+
+  <!-- Doctor's Chair (Backrest & Base) -->
+  <rect x="130" y="174" width="26" height="44" rx="8" fill="#99c9ad" stroke="#1e293b" stroke-width="1.5" />
+  <line x1="168" y1="258" x2="168" y2="288" stroke="#1e293b" stroke-width="2.2" />
+  <path d="M154 289H182" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
+  <circle cx="155" cy="291" r="2.2" fill="#1e293b" />
+  <circle cx="168" cy="291" r="2.2" fill="#1e293b" />
+  <circle cx="181" cy="291" r="2.2" fill="#1e293b" />
+
+  <!-- Doctor (left) -->
+  <g>
+    <path d="M162 230H202C207 230 210 233 211 238L216 284H205L199 245H162V230Z" fill="#99c9ad" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M156 234H188C192 234 195 237 196 242L200 284H189L184 249H156V234Z" fill="#a8d5ba" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M189 284H201L207 290C208 291 207.5 293 206 293H188V284Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M205 284H217L224 290C225 291 224.5 293 223 293H205V284Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M150 166C150 158 157 154 166 154H178C186 154 192 159 194 167L202 186L218 176L223 183L202 199C198 202 193 201 190 196L187 214H148L150 166Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M166 154L172 174L179 154H166Z" fill="#99c9ad" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M164 154L172 176L162 182L159 162" fill="#ffffff" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M181 154L172 176L182 182L185 162" fill="#ffffff" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M163 155C161 166 162 182 166 190" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
+    <path d="M182 155C184 166 183 178 180 185" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
+    <circle cx="166" cy="192" r="4" fill="#99c9ad" stroke="#1e293b" stroke-width="1.5" />
+    <path d="M218 176C222 173 227 172 229 174C230 175 227 177 225 178C228 178 230 179 229 181C228 182 223 183 221 182" fill="#ffffff" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M153 168L147 195C146 200 150 204 155 204H180V196H160L164 176" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M180 197H188C190 197 191 199 190 201C189 203 185 204 180 204" fill="#ffffff" stroke="#1e293b" stroke-width="1.4" />
+    <path d="M166 147V155H177V147" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <path d="M162 132C162 124 168 120 175 120C181 120 185 125 185 133C185 141 180 148 173 148C166 148 162 142 162 132Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <path d="M161 134C159 128 161 119 169 117C176 115 184 118 186 123C188 126 185 128 182 127C179 126 175 126 172 128C169 130 168 134 165 135C163 135 162 134 161 134Z" fill="#1e293b" />
+    <circle cx="177" cy="133" r="1.2" fill="#1e293b" />
+    <path d="M181 134L183 137L180 138" stroke="#1e293b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M175 141C177 142 179 141.5 180 140.5" stroke="#1e293b" stroke-width="1.2" stroke-linecap="round" />
+  </g>
+
+  <!-- Patient (right) -->
+  <g>
+    <path d="M312 196H325C327 196 328 198 328 200L322 246H282V240H314L312 196Z" fill="#b7dec6" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <line x1="286" y1="246" x2="278" y2="293" stroke="#1e293b" stroke-width="1.6" />
+    <line x1="316" y1="246" x2="324" y2="293" stroke="#1e293b" stroke-width="1.6" />
+    <line x1="306" y1="246" x2="306" y2="293" stroke="#1e293b" stroke-width="1.5" />
+    <path d="M294 224H263C258 224 255 227 254 232L246 286H256L267 240H296L294 224Z" fill="#1e293b" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M302 226H272C267 226 264 229 263 234L255 286H265L276 242H304L302 226Z" fill="#273549" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M246 286H256V293H238C236.5 293 236 291.5 237 290.5L246 286Z" fill="#b7dec6" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M255 286H265V293H248C246.5 293 246 291.5 247 290.5L255 286Z" fill="#99c9ad" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M294 176C303 176 310 183 311 193L312 226H284L286 196L266 218L260 212L282 183C285 178 289 176 294 176Z" fill="#99c9ad" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="M266 218L262 223C260 225 262 227 265 227H276C278 227 279 225 277 223L271 221" fill="#ffffff" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M292 169V177H301V169" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <path d="M296 141C308 140 318 148 318 161C318 168 322 172 321 178C320 183 314 186 309 184C305 182 302 176 299 170" fill="#1e293b" />
+    <path d="M284 156C284 148 289 143 296 143C302 143 306 148 306 156C306 164 301 170 294 170C288 170 284 164 284 156Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <path d="M284 155C284 146 290 141 298 141C306 141 312 147 312 156C312 163 308 169 304 171C303 165 303 158 299 154C295 150 288 152 284 155Z" fill="#1e293b" />
+    <circle cx="289" cy="156" r="1.2" fill="#1e293b" />
+    <path d="M285 157L283 160L286 161" stroke="#1e293b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M286 164C288 165 290 164.5 291 163.5" stroke="#1e293b" stroke-width="1.2" stroke-linecap="round" />
+  </g>
+
+  <!-- Clinic desk and items -->
+  <g>
+    <rect x="128" y="201" width="10" height="12" rx="1.5" fill="#99c9ad" stroke="#1e293b" stroke-width="1.4" />
+    <line x1="131" y1="201" x2="129" y2="195" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+    <line x1="135" y1="201" x2="137" y2="195" stroke="#1e293b" stroke-width="1.4" stroke-linecap="round" />
+    <path d="M214 211H244L251 188H222L214 211Z" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <rect x="197" y="210" width="24" height="3" rx="1.5" fill="#ffffff" stroke="#1e293b" stroke-width="1.4" />
+    <circle cx="233" cy="200" r="2" fill="#ffffff" />
+    <rect x="255" y="180" width="11" height="33" rx="1.5" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <rect x="258" y="185" width="5" height="9" rx="1" fill="#99c9ad" stroke="#1e293b" stroke-width="1.1" />
+    <circle cx="260.5" cy="205" r="1.5" fill="#1e293b" />
+    <rect x="266" y="180" width="11" height="33" rx="1.5" fill="#b7dec6" stroke="#1e293b" stroke-width="1.5" />
+    <rect x="269" y="185" width="5" height="9" rx="1" fill="#ffffff" stroke="#1e293b" stroke-width="1.1" />
+    <circle cx="271.5" cy="205" r="1.5" fill="#1e293b" />
+    <rect x="118" y="213" width="166" height="6" rx="2" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <rect x="126" y="219" width="6" height="74" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <rect x="270" y="219" width="6" height="74" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" />
+    <rect x="132" y="219" width="138" height="36" fill="#f1faf4" stroke="#1e293b" stroke-width="1.5" />
+  </g>
+
+  <!-- Potted plant on the far left -->
+  <g>
+    <path d="M112 272C112 260 102 252 94 252C94 262 102 270 112 272Z" fill="#99c9ad" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M114 272C114 258 124 250 132 250C132 260 124 268 114 272Z" fill="#b7dec6" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M113 272C109 256 105 243 108 234C115 241 117 255 113 272Z" fill="#76a98b" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M114 272C117 256 122 245 127 238C129 247 123 260 114 272Z" fill="#99c9ad" stroke="#1e293b" stroke-width="1.4" stroke-linejoin="round" />
+    <path d="M102 272H124L121 293H105L102 272Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round" />
+    <line x1="103" y1="277" x2="123" y2="277" stroke="#1e293b" stroke-width="1.3" />
+  </g>
+
+  <!-- Floor line -->
+  <line x1="88" y1="293" x2="338" y2="293" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" />
+  <line x1="345" y1="293" x2="354" y2="293" stroke="#1e293b" stroke-width="1.5" stroke-linecap="round" />
+</svg>

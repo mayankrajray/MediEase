@@ -12,7 +12,7 @@ density and speed; patient screens favour readability on a 360 px phone.
 
 ## 1. Colour
 
-### Brand scale (primary `#147D72`, from the logo)
+### Brand scale (primary `#0F766E`, a shade under the logo's `#147D72`)
 
 | Token | Value | Use |
 |---|---|---|
@@ -21,7 +21,7 @@ density and speed; patient screens favour readability on a 360 px phone.
 | `primary-200` | `#B8E5DC` | Borders of selected items, focus halo |
 | `primary-300` | `#86D0C2` | Decorative only |
 | `primary-500` | `#279585` | Charts, icons on white (3:1 or more, not text) |
-| `primary-700` (primary) | `#147D72` | Filled buttons, links, focus ring. 5.0:1 on white |
+| `primary-700` (primary) | `#0F766E` | Filled buttons, links, focus ring. 5.5:1 on white (white text on it passes AA everywhere) |
 | `primary-800` | `#10645C` | Hover of filled buttons |
 | `primary-900` | `#0E504A` | Text on `primary-50/100` |
 
@@ -35,7 +35,8 @@ screens follow the brand without markup changes: 50 `#F5F9F8`, 100 `#EEF3F5`, 20
 
 | Token | Value | Use |
 |---|---|---|
-| `background` | `#F5F9F8` | Page behind cards (clinic, ops, portal) |
+| `background` | `#FAFAF7` | Page behind cards (clinic, ops, portal, landing): a warm off-white |
+| `tint` | `#F0FDFA` | Alternate landing sections, so the page has rhythm (off-white, teal, off-white…) |
 | `surface` | `#FFFFFF` | Cards, dialogs, tables, inputs |
 | `surface-muted` | `#F1F5F6` | Table headers, disabled fields |
 | `border` | `#E8EEF1` | Card and table borders, dividers |
@@ -58,6 +59,8 @@ Each status is always shown in **words** as well as colour.
 | Disabled | `#8A9AA3` | `#F1F5F6` | `#E1E8EB` |
 
 Attention `#E8A23A` is 2.2:1 on white: a fill, border or icon beside words, never text colour.
+
+Queue status dots (`StatusBadge`): waiting `#F59E0B`, with doctor `#0EA5E9`, done `#10B981`. The badge stays muted (a 50 fill, 900 text, 300 ring); the dot carries the colour. The dots are 2.1-2.8:1 on white, so they never stand alone or become text colour.
 
 ## 2. Typography
 
@@ -112,8 +115,8 @@ Every interactive component ships default, hover, active (`scale(0.98)` or 1 px 
 
 | Component | Rule |
 |---|---|
-| Button | `primary` (filled), `secondary` (outlined), `ghost`, `danger`; `sm` 32 px, `md` 40 px, `lg` 48 px; a loading button keeps its width and says what it is doing |
-| Field | Label above, "(required)" in words, hint below, error below the hint linked by `aria-describedby`; a form with errors shows an error summary at the top that moves focus to itself |
+| Button | `primary` (filled), `secondary` (outlined), `ghost`, `danger`; `sm` 32 px, `md` 40 px, `lg` 48 px; a loading button keeps its width and says what it is doing. The sign-in frame's dark button is `primary` with `me-btn-dark` (auth-frame.css) |
+| Field | Label above, "(required)" in words, hint below, error below the hint linked by `aria-describedby`; a form with errors shows an error summary at the top that moves focus to itself. Staff sign-in's lighter fields are `SignInTextField` / `SignInPasswordField` (features/auth/SignInFields.tsx), with the same wiring |
 | Card | `surface`, `border`, 12 px radius, 16–24 px padding; a title makes it a labelled region |
 | Table | Header on `surface-muted`, rows 44 px (clinic), tabular numbers, a card per row below 768 px |
 | StatusBadge | Words plus one tone; never colour alone |
@@ -122,6 +125,35 @@ Every interactive component ships default, hover, active (`scale(0.98)` or 1 px 
 | Empty state | What the space is for, and the first action |
 | Error | What failed, what to do, and "Ref: <request_id>" (apps/web/CLAUDE.md) |
 | Loading | Skeletons shaped like the content; a spinner only inside a button or for waits under 1 s |
+
+### Staff sign-in frame (`AuthFrame`, developer's design, 29 Nov 2026)
+
+Sign-in, forgot and reset password, invitations and the clinic chooser: one 1000 px card with
+24 px corners on a sage gradient (`#D5E8DC` to `#E4F1E9`). From 768 px the left half is mint
+(`#E6F9ED`) with the line drawing `public/brand/sign-in-care.svg` (its symbols float 3 px; still
+with reduce motion) and four highlights (`AuthHighlights`), each naming something MediEase does,
+no clinical claims. Below 768 px the card is the form only. The right half is the logo over the
+form. Sage links are `#47725A` (5.5:1). The sage and slate values here are this frame's only;
+the rest of the app keeps the tokens above. The page's title stays for screen readers.
+
+The installable app's `theme-color` stays `#147D72`, the logo's teal, not the new primary: it
+colours the phone's status bar beside the icon, which is drawn in the logo's colours.
+
+**Page-only styles (NFR-02).** Tailwind puts every class it finds into the one stylesheet that
+every page loads, the patient pages included, which have 200 KB for everything. A surface's
+one-off values (exact hexes, pixel sizes, shadows) therefore go in a CSS file its own component or
+layout imports, never in arbitrary-value classes: `landing-theme.css`, `auth-frame.css` and
+`(apply)/apply.css`. Shared components (`Field`, `Button`) take no surface-only variants for the
+same reason, and the patient pages' first load is measured in CI.
+
+### Applying to join (`ApplyHeader`, `ApplyForm`, developer's design, 29 Nov 2026)
+
+The top bar is the landing page's: the `Logo` at the left edge of a full-width 64 px bar (16 / 24
+/ 32 px padding), so the logo does not move between the two pages, then the five-step tracker
+(current step a teal pill, `aria-current="step"`). Step 1 is two radio cards (the card is the
+radio's label; the radio is invisible but stretched over the whole card, so every tap lands on it, and named by the card's title). Every claim on the
+cards is a feature that exists (plans-and-trial: a solo practice has one doctor and one more
+login). Each step forward is a history entry, so the browser's Back moves one step.
 
 ## 6. Brand
 

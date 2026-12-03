@@ -38,6 +38,29 @@ export function LandingMotion() {
     };
   }, []);
 
+  // The bar is anchored (a hairline and a soft shadow, landing-theme.css) once the page has
+  // scrolled; at the very top it sits flat on the hero. Not motion, so it runs with "reduce
+  // motion" too (only the fade is dropped there).
+  useEffect(() => {
+    const nav = document.querySelector<HTMLElement>(".me-landing-nav");
+    if (nav === null) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      nav.setAttribute("data-scrolled", window.scrollY > 4 ? "true" : "false");
+    };
+    const onScroll = () => {
+      if (frame === 0) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      nav.removeAttribute("data-scrolled");
+    };
+  }, []);
+
   useEffect(() => {
     const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || typeof IntersectionObserver === "undefined") return;

@@ -70,10 +70,10 @@ test("M6a-P3: a patient signs in with Google (fake provider) and gets a verified
   await expect(page.getByText("Verified", { exact: true })).toBeVisible();
 });
 
-test("M6a-P3: the seeded doctor uses Continue with Google and lands on Today", async ({ page }) => {
+test("M6a-P3: the seeded doctor uses Sign in with Google and lands on Today", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email or phone number").fill(DOCTOR);
-  await page.getByRole("link", { name: /Continue with Google/ }).click();
+  await page.getByRole("link", { name: /Sign in with Google/ }).click();
 
   await expect(page).toHaveURL(/\/(today|select-clinic)/);
   if (new URL(page.url()).pathname === "/select-clinic") {
@@ -86,7 +86,7 @@ test("M6a-P3: the seeded doctor uses Continue with Google and lands on Today", a
 test("M6a-P3 failure path: an unknown Google address on the staff page is told so", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email or phone number").fill(uniqueEmail("stranger"));
-  await page.getByRole("link", { name: /Continue with Google/ }).click();
+  await page.getByRole("link", { name: /Sign in with Google/ }).click();
 
   await expect(page).toHaveURL(/\/sign-in\?reason=google_no_account$/);
   await expect(page.getByRole("status")).toHaveText(/No MediEase staff account uses this Google address/);

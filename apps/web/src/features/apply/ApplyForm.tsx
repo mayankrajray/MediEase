@@ -1,11 +1,15 @@
 "use client";
 
+import { Building2, Stethoscope, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
 import { CheckboxField, ERROR, HINT, INPUT, LABEL, SelectField, TextField } from "@/components/ui/Field";
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
 import { ApiError, apiPostForm } from "@/lib/api/client";
+
+import { ApplyHeader } from "./ApplyHeader";
 
 import {
   CERTIFICATE_ACCEPT,
@@ -28,6 +32,9 @@ const STEP_TITLES: Record<Step, string> = {
   doctors: "The doctors",
   review: "Check and send",
 };
+/** The form's key in each history entry it makes (one per step forward). */
+const STEP_KEY = "meApplyStep";
+const isStep = (value: unknown): value is Step => typeof value === "string" && (STEPS as readonly string[]).includes(value);
 
 export interface DoctorDraft {
   name: string;
@@ -187,7 +194,7 @@ export function serverProblems(error: unknown): Problems | undefined {
  * to the step concerned. Certificates are read from the device only when sent. The promise of a
  * reply within 2 working days (D3) is on the form and on the page after sending.
  */
-export function ApplyForm() {
+export function ApplyForm({ homeHref = "/?lang=en" }: { homeHref?: string } = {}) {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [step, setStep] = useState<Step>("kind");
   const [problems, setProblems] = useState<Problems>({});
@@ -223,14 +230,53 @@ export function ApplyForm() {
   function go(next: Step) {
     const found = problemsFor(step, draft);
     const index = STEPS.indexOf(next);
-    if (index > STEPS.indexOf(step) && Object.keys(found).length > 0) {
+    const forward = index > STEPS.indexOf(step);
+    if (forward && Object.keys(found).length > 0) {
       setProblems(found);
       return;
     }
     setProblems({});
     setError(null);
     setStep(next);
+    // Each step forward is a history entry, so the browser's Back returns one step.
+    if (forward) window.history.pushState({ ...(window.history.state as object | null), [STEP_KEY]: next }, "");
   }
+
+  /** Back one step: through the history entry when this step made one, else directly. */
+  function back() {
+    const previous = STEPS[STEPS.indexOf(step) - 1];
+    if (previous === undefined) return;
+    if ((window.history.state as Record<string, unknown> | null)?.[STEP_KEY] === step) window.history.back();
+    else go(previous);
+  }
+
+  // The browser's Back and Forward move between steps. Forward checks each step it passes, as
+  // Next does, and stops at the first one with something missing.
+  const latest = useRef({ step, draft, sent });
+  useEffect(() => {
+    latest.current = { step, draft, sent };
+  }, [step, draft, sent]);
+  useEffect(() => {
+    window.history.replaceState({ ...(window.history.state as object | null), [STEP_KEY]: "kind" }, "");
+    const onPop = (event: PopStateEvent) => {
+      const target = (event.state as Record<string, unknown> | null)?.[STEP_KEY];
+      const now = latest.current;
+      if (!isStep(target) || now.sent !== null) return;
+      for (const s of STEPS.slice(STEPS.indexOf(now.step), STEPS.indexOf(target))) {
+        const found = problemsFor(s, now.draft);
+        if (Object.keys(found).length > 0) {
+          setStep(s);
+          setProblems(found);
+          return;
+        }
+      }
+      setProblems({});
+      setError(null);
+      setStep(target);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   async function send() {
     for (const s of ["clinic", "owner", "doctors"] as const) {
@@ -266,34 +312,39 @@ export function ApplyForm() {
 
   if (sent !== null) {
     return (
-      <section aria-labelledby="apply-sent" className="space-y-4 p-6 sm:p-8">
-        <h1 id="apply-sent" ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight">
-          Check your email
-        </h1>
-        <p role="status">
-          We sent a link to {sent.email_masked} to confirm application <span className="font-semibold">{sent.reference}</span>. The
-          application is sent for review only after you open it, within 48 hours.
-        </p>
-        <p>{REPLY_PROMISE}</p>
-      </section>
+      <>
+        <ApplyHeader homeHref={homeHref} />
+        <div className="me-apply-narrow mx-auto my-auto w-full px-4 py-8 sm:py-12">
+          <section aria-labelledby="apply-sent" className="me-apply-card space-y-4">
+            <h1 id="apply-sent" ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight">
+              Check your email
+            </h1>
+            <p role="status">
+              We sent a link to {sent.email_masked} to confirm application <span className="font-semibold">{sent.reference}</span>. The
+              application is sent for review only after you open it, within 48 hours.
+            </p>
+            <p>{REPLY_PROMISE}</p>
+          </section>
+        </div>
+      </>
     );
   }
 
   const index = STEPS.indexOf(step);
   const err = (field: string) => problems[field];
   const problemList = Object.entries(problems);
-
-  return (
-    <section aria-labelledby="apply-heading" className="space-y-5 p-6 sm:p-8">
-      <div>
-        <p className="text-sm text-slate-700">
-          Step {index + 1} of {STEPS.length}
-        </p>
-        <h1 id="apply-heading" ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight">
-          {STEP_TITLES[step]}
-        </h1>
-      </div>
-
+  const nextButton = (
+    <Button variant="primary" size="lg" className="w-full rounded-xl px-8 sm:w-auto" onClick={() => go(STEPS[index + 1] as Step)}>
+      Next <span aria-hidden="true">→</span>
+    </Button>
+  );
+  const stepPill = (
+    <p className="me-apply-pill w-fit rounded-full border border-brand-200 bg-brand-50 text-brand-800">
+      Step {index + 1} of {STEPS.length}
+    </p>
+  );
+  const notices = (
+    <>
       {problemList.length > 0 && (
         <div ref={summary} tabIndex={-1} role="alert" className="space-y-2 rounded-lg border border-red-800 bg-red-50 p-3 text-red-950">
           <p className="font-semibold">Please check {problemList.length === 1 ? "this field" : `these ${problemList.length} fields`}:</p>
@@ -305,34 +356,59 @@ export function ApplyForm() {
         </div>
       )}
       {error !== null && <ErrorNotice error={error} />}
+    </>
+  );
 
-      {step === "kind" && (
-        <fieldset className="space-y-3">
-          <legend className={LABEL}>Are you applying for a clinic, or for your own practice?</legend>
-          {(
-            [
-              ["CLINIC", "A clinic", "One or more doctors; the owner may also see patients."],
-              ["SOLO_DOCTOR", "A doctor with my own practice", "You are the owner and the only doctor."],
-            ] as const
-          ).map(([value, label, hint]) => (
-            <label key={value} className="flex min-h-11 items-start gap-3 rounded-lg border border-slate-300 p-3">
-              <input
-                type="radio"
-                name="kind"
-                value={value}
-                checked={draft.kind === value}
-                onChange={() => chooseKind(value)}
-                className="mt-1 size-5 accent-brand-700"
-              />
-              <span>
-                <span className="block font-medium">{label}</span>
-                <span className={HINT}>{hint}</span>
-              </span>
-            </label>
-          ))}
-          <p className={HINT}>{REPLY_PROMISE}</p>
-        </fieldset>
-      )}
+  return (
+    <>
+      <ApplyHeader current={index} homeHref={homeHref} />
+      <section aria-labelledby="apply-heading" className="flex flex-1 flex-col">
+        <div className="me-apply-wide mx-auto my-auto w-full px-4 py-8 sm:px-6 sm:py-12">
+          {step === "kind" ? (
+            <div className="space-y-8">
+              {/* The developer's design: the choice as two cards side by side, each with what it
+                  includes; they stack on a phone. */}
+              <div className="mx-auto flex flex-col items-center text-center">
+                {stepPill}
+                <h1 id="apply-heading" ref={heading} tabIndex={-1} className="me-apply-title mt-3">
+                  {STEP_TITLES[step]}
+                </h1>
+                <p className="me-apply-lead mt-1.5">Are you applying for a clinic, or for your own practice? Compare what is included below.</p>
+              </div>
+              {notices}
+              <fieldset>
+                <legend className="sr-only">Are you applying for a clinic, or for your own practice?</legend>
+                <div className="grid gap-5 md:grid-cols-2">
+                  <KindCard
+                    value="CLINIC"
+                    title="A clinic"
+                    description="One or more doctors; the owner may also see patients."
+                    icon={Building2}
+                    includes={["Logins for several doctors, the front desk and the owner", "Shared booking and a live queue for each doctor", "The owner can also see patients and prescribe"]}
+                    checked={draft.kind === "CLINIC"}
+                    onChoose={() => chooseKind("CLINIC")}
+                  />
+                  <KindCard
+                    value="SOLO_DOCTOR"
+                    title="A doctor with my own practice"
+                    description="You are the owner and the only doctor."
+                    icon={Stethoscope}
+                    includes={["One doctor, plus a login for your front desk", "Prescriptions, bills and receipts in one place", "A public page where patients can ask for an appointment"]}
+                    checked={draft.kind === "SOLO_DOCTOR"}
+                    onChoose={() => chooseKind("SOLO_DOCTOR")}
+                  />
+                </div>
+              </fieldset>
+            </div>
+          ) : (
+            <div className="me-apply-narrow me-apply-card relative mx-auto space-y-5">
+              <div className="space-y-3">
+                {stepPill}
+                <h1 id="apply-heading" ref={heading} tabIndex={-1} className="text-2xl font-bold tracking-tight">
+                  {STEP_TITLES[step]}
+                </h1>
+              </div>
+              {notices}
 
       {step === "clinic" && (
         <div className="space-y-4">
@@ -488,23 +564,114 @@ export function ApplyForm() {
       )}
 
       <div className="flex flex-wrap justify-between gap-3">
-        {index > 0 ? (
-          <Button onClick={() => go(STEPS[index - 1] as Step)} disabled={sending}>
-            Back
-          </Button>
-        ) : (
-          <span />
-        )}
+        <Button onClick={back} disabled={sending} size="lg" className="rounded-xl">
+          <span aria-hidden="true">←</span> Back
+        </Button>
         {step === "review" ? (
-          <Button variant="primary" onClick={() => void send()} disabled={sending}>
+          <Button variant="primary" size="lg" className="rounded-xl px-8" onClick={() => void send()} disabled={sending}>
             {sending ? "Sending…" : "Send application"}
           </Button>
         ) : (
-          <Button variant="primary" onClick={() => go(STEPS[index + 1] as Step)}>
-            Next
-          </Button>
+          nextButton
         )}
       </div>
-    </section>
+            </div>
+          )}
+        </div>
+
+        {/* Step 1's bar under the cards: the reply promise (one element, the same words as the
+            emails, D3) and Next. */}
+        {step === "kind" && (
+          <div className="w-full border-t border-line bg-white px-4 py-4 sm:px-6">
+            <div className="me-apply-wide mx-auto flex flex-col items-center justify-between gap-4 sm:flex-row">
+              <p className="me-apply-note">{REPLY_PROMISE}</p>
+              {/* Step 1's Back leaves the form for the page it came from, in that page's language. */}
+              {/* A plain <a>: the landing page has its own layout, and next/link would add about
+                  3 KB to the first load (NFR-02). */}
+              <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row">
+                <a href={homeHref} className={cx(buttonClasses("secondary", "lg"), "order-last rounded-xl sm:order-first")}>
+                  <span aria-hidden="true">←</span> Back
+                </a>
+                {nextButton}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+/**
+ * One choice of "Who is applying" as a card (the developer's design): the whole card is the label
+ * of a real radio, which is invisible and stretched over the card (apply.css), so a click or tap
+ * anywhere chooses it and the keyboard moves between the two with the arrow keys. The radio is named by the title alone and described
+ * by the line and the list; the "Selected" pill only repeats its state, so it is hidden from
+ * screen readers. The focus ring is drawn on the card.
+ */
+function KindCard({
+  value,
+  title,
+  description,
+  icon: Icon,
+  includes,
+  checked,
+  onChoose,
+}: {
+  value: Kind;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  includes: readonly string[];
+  checked: boolean;
+  onChoose: () => void;
+}) {
+  const id = `kind-${value.toLowerCase()}`;
+  return (
+    <label className="me-kind relative flex cursor-pointer flex-col">
+      <input
+        type="radio"
+        name="kind"
+        value={value}
+        checked={checked}
+        onChange={onChoose}
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-description ${id}-includes`}
+      />
+      <span className="mb-5 flex items-center justify-between">
+        <span aria-hidden="true" className={cx("grid size-12 place-items-center rounded-xl transition-colors", checked ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-700")}>
+          <Icon className="size-6" />
+        </span>
+        <span
+          aria-hidden="true"
+          className={cx(
+            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+            checked ? "border-brand-200 bg-brand-50 text-brand-800" : "border-slate-200 bg-slate-50 text-slate-600",
+          )}
+        >
+          <span className={cx("size-2 rounded-full", checked ? "bg-brand-700" : "bg-slate-400")} />
+          {checked ? "Selected" : "Select"}
+        </span>
+      </span>
+      <span id={`${id}-title`} className="me-kind-name text-slate-900">
+        {title}
+      </span>
+      <span id={`${id}-description`} className="me-kind-line">
+        {description}
+      </span>
+      <span id={`${id}-includes`} className="mt-5 block border-t border-line pt-5">
+        <span className="me-kind-head block">Included</span>
+        <span className="me-kind-list block">
+          {includes.map((item) => (
+            <span key={item} className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-full border border-brand-700 text-[0.625rem] font-bold text-brand-700">
+                ✓
+              </span>
+              {item}
+            </span>
+          ))}
+        </span>
+      </span>
+    </label>
   );
 }
