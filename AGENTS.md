@@ -113,6 +113,7 @@ do not exist.
 | `make seed` | Load synthetic demo data: one clinic, owner, doctor, front desk, ops user (`APP_ENV=local` only; RUNBOOK §1) | now |
 | `make import-clinic` | One clinic with people and history from CSV files: `DIR=/folder` or `DEMO=1` (the bundled invented clinic), `DRY_RUN=1` to only check; asks for the slug in production (spec clinic-import, RUNBOOK §37) | now (M9-P1) |
 | `make demo-refresh` | Bring the demo clinic up to today: past visits since its last one, today's queue, the week ahead (`DRY_RUN=1` to only check; asks for the slug in production; RUNBOOK §37a) | now (#88) |
+| `make demo-daily` | What the nightly demo job would add for the clinics in `demo-clinics.txt`, writing nothing; the job itself runs on the VM's `mediease-demo-daily` timer (RUNBOOK §37b) | now (#92) |
 | `make smoke-live` | Check a deployed site from outside: `URL=https://host [SLUG=…]` (HTTPS, headers, access, closed ports; RUNBOOK §38) | now (M9-P1) |
 | `make config-check` | Which real services `.env` selects, secrets shown only as set / not set; `LIVE=1` calls each once, `EMAIL_TO=` / `WHATSAPP_TO=` send one test (RUNBOOK §35) | now (M7c-P6) |
 | `make vapid-keys` | Print a new VAPID key pair for web push, to put in `.env` yourself; nothing is stored (RUNBOOK §36) | now (M7e-E5) |

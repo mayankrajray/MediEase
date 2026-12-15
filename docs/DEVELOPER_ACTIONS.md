@@ -23,7 +23,7 @@ The VM runs the code of one branch. **Step 0 of each section** puts that code on
 - [x] **1. The address.** `nano .env`, add `OPS_ALERT_EMAIL=<your address>` (one plain address).
       Then `make config-check` shows `alerts OPS_ALERT_EMAIL` masked, and `make alert-test`
       prints `ops-alert: sent to …`. Check the inbox **and the spam folder**.
-- [ ] **2. The timer.**
+- [x] **2. The timer.**
       ```bash
       sudo cp infra/gcp/mediease-watch.service infra/gcp/mediease-watch.timer /etc/systemd/system/
       sudo systemctl daemon-reload && sudo systemctl enable --now mediease-watch.timer
@@ -81,3 +81,11 @@ The rehearsal is yours: the agent prepared the steps and the clock. About 70 min
       "onboarding rehearsal").
 - [ ] **5. Tell the agent** the report's output and your notes; it records them in the M9 design
       §13 and opens an issue for each real slowdown.
+
+## #92 — Nightly demo data (built 3 Dec 2026; RUNBOOK §37b)
+
+- [ ] **0. Put the code on the VM** after the PR is merged: `git checkout main && git pull && make up`.
+- [ ] **1. The list.** `nano /opt/mediease/demo-clinics.txt`, one demo slug per line (for example
+      `kesar-bagh-family-clinic`). Then `make demo-daily` shows what tonight's run would add.
+- [ ] **2. The timer**, one line at a time, as in RUNBOOK §37b. `systemctl list-timers mediease-demo-daily.timer` shows 00:05.
+- [ ] **3. The next morning:** `journalctl -u mediease-demo-daily -n 30` ends with `demo-daily: done`.

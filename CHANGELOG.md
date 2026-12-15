@@ -7,6 +7,9 @@ first production release.
 ## [Unreleased]
 
 ### Added
+- #92: the nightly demo job (RUNBOOK §37b): `scripts/demo-daily.sh` on a 00:05 IST timer keeps the
+  demo clinics listed on the VM current (4-8 visits a day, today's bookings, the week ahead) and
+  creates one more invented clinic after 30 days. It refuses any clinic that is not a bundled demo.
 - #90: printed prescriptions carry the official MediEase emblem in the footer (layout 4), in place
   of the placeholder mark. Prescriptions issued before keep their layout and reprint as issued.
 - #88: `make demo-refresh` (RUNBOOK §37a) brings the demo clinic's days up to date: the demo's
@@ -145,8 +148,6 @@ first production release.
   the web image). Revisit when braces is patched or Next drops `fast-glob`. `make audit` mirrors CI.
 
 ### Added
-- #90: printed prescriptions carry the official MediEase emblem in the footer (layout 4), in place
-  of the placeholder mark. Prescriptions issued before keep their layout and reprint as issued.
 - M6d-P7 (#63): plans, the trial and limits (FR-SUB-01; spec plans-and-trial). Each clinic is on Solo
   (1 doctor, 2 people), Clinic (3, 5) or Clinic Plus (5, no limit on people), chosen by ops (Clinic by
   default; an approved application by its doctors) and enforced on every path that adds or brings
