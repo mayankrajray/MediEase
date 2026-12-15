@@ -1077,6 +1077,34 @@ were. Run it when nobody is booking in the demo clinic. Without the demo clinic 
 **Confirm:** as the desk login, *Today* shows four patients, *Pending follow-ups* and *Bills* show
 this week's visits, and the doctor's *Appointments* show the coming days.
 
+### 37b. The nightly demo job (issue #92)
+**What:** every night at 00:05 IST the `mediease-demo-daily` timer runs `scripts/demo-daily.sh`.
+For each slug in `/opt/mediease/demo-clinics.txt` it adds 4 to 8 of the demo's visits (with
+prescriptions, bills, payments and follow-ups) on each day since the clinic's last visit, books
+today's queue, and keeps the week ahead booked. Thirty days after its first run it creates one
+more invented clinic, *Aravali Family Health Clinic* (`aravali-family-health-clinic`), saves its
+logins to `/opt/mediease/.demo-logins/aravali-family-health-clinic.txt` (owner-only) and adds it
+to the list. It does that once.
+
+**Only demo clinics.** Only the bundled, invented clinics can be refreshed: any other slug is
+refused, and so is a demo clinic with a staff member the demo files do not name. A real clinic
+listed by mistake is skipped, nothing is written to it, and `OPS_ALERT_EMAIL` gets an alert. The
+invented patients' phones start with 5 (no Indian mobile does) and their messaging consent is
+off, so nothing is sent to anyone.
+
+**Install** (in `/opt/mediease`):
+```bash
+nano demo-clinics.txt          # one slug per line, e.g. kesar-bagh-family-clinic
+make demo-daily                # what it would add tonight; writes nothing
+sudo cp infra/gcp/mediease-demo-daily.service infra/gcp/mediease-demo-daily.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now mediease-demo-daily.timer
+systemctl list-timers mediease-demo-daily.timer     # the next run: 00:05
+```
+**Run it now** (the same as tonight's run): `sudo systemctl start mediease-demo-daily.service`.
+**Read it:** `journalctl -u mediease-demo-daily -n 30` ends with `demo-daily: done`; each line
+names the clinic and counts only. **Stop it:** `sudo systemctl disable --now mediease-demo-daily.timer`.
+
 ### 38. Production on Google Cloud (M9-P1, ADR-0026)
 **Shape:** one VM (e2-standard-2, Ubuntu 24.04 x86_64, asia-south1, static IP), the repository in
 `/opt/mediease`, the compose stack with `infra/gcp/docker-compose.prod.yml` (Caddy on 80/443,
