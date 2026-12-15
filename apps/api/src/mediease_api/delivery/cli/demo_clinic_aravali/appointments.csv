@@ -1,0 +1,10 @@
+patient_ref,doctor_email,date,time,reason
+P14,mahesh.choudhary.aravali-family-health-clinic@mediease.care,today+1,10:00,Follow-up visit
+P06,mahesh.choudhary.aravali-family-health-clinic@mediease.care,today+2,11:00,Blood pressure review
+P09,mahesh.choudhary.aravali-family-health-clinic@mediease.care,today+3,12:40,Sugar report review
+P05,mahesh.choudhary.aravali-family-health-clinic@mediease.care,today+4,10:40,Sugar report review
+P10,mahesh.choudhary.aravali-family-health-clinic@mediease.care,today+5,11:40,Knee pain review
+P17,mahesh.choudhary.aravali-family-health-clinic@mediease.care,today+6,12:20,Follow-up visit
+P20,ritika.saini.aravali-family-health-clinic@mediease.care,today+1,11:40,Report review
+P22,ritika.saini.aravali-family-health-clinic@mediease.care,today+2,12:00,Fever follow-up
+P24,ritika.saini.aravali-family-health-clinic@mediease.care,today+3,13:20,Report review
