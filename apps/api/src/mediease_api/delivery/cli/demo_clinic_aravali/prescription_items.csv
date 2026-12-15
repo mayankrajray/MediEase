@@ -1,0 +1,38 @@
+visit_ref,medicine_name,form,strength,dose,frequency,frequency_text,timing,duration_days,duration_kind,quantity,notes
+# Placeholder medicine names: the demo shows the screens, not a treatment.
+V01,Demo Tablet A,Tablet,,1 tablet,1-1-1,,AFTER_FOOD,5,,15,
+V02,Demo Syrup B,Syrup,,5 ml,1-1-1,,AFTER_FOOD,3,,,
+V02,Demo Syrup C,Syrup,,5 ml,SOS,,AFTER_FOOD,,,,Only when needed
+V03,Demo Tablet D,Tablet,,1 tablet,1-1-1,,AFTER_FOOD,5,,15,
+V04,Demo Tablet D,Tablet,,1 tablet,1-1-1,,AFTER_FOOD,3,,9,
+V04,Demo Tablet E,Tablet,,1 tablet,SOS,,AFTER_FOOD,,,4,Only when needed
+V05,Demo Syrup B,Syrup,,5 ml,1-1-1,,AFTER_FOOD,3,,,
+V06,Demo Tablet D,Tablet,,1 tablet,1-0-0,,AFTER_FOOD,5,,5,
+V08,Demo Tablet A,Tablet,,1 tablet,0-0-1,,AFTER_FOOD,5,,5,
+V09,Demo Tablet F,Tablet,,1 tablet,1-0-0,,AFTER_FOOD,3,,3,
+V09,Demo Tablet G,Tablet,,1 tablet,SOS,,AFTER_FOOD,,,4,Only when needed
+V11,Demo Tablet H,Tablet,,1 tablet,1-0-0,,AFTER_FOOD,3,,3,
+V11,Demo Tablet J,Tablet,,1 tablet,SOS,,AFTER_FOOD,,,4,Only when needed
+V12,Demo Tablet K,Tablet,,1 tablet,1-1-1,,AFTER_FOOD,5,,15,
+V13,Demo Syrup L,Syrup,,5 ml,1-0-0,,AFTER_FOOD,3,,,
+V14,Demo Tablet K,Tablet,,1 tablet,1-0-0,,AFTER_FOOD,7,,7,
+V15,Demo Syrup M,Syrup,,5 ml,0-0-1,,AFTER_FOOD,7,,,
+V15,Demo Syrup N,Syrup,,5 ml,SOS,,AFTER_FOOD,,,,Only when needed
+V16,Demo Tablet D,Tablet,,1 tablet,1-0-0,,AFTER_FOOD,5,,5,
+V17,Demo Syrup M,Syrup,,5 ml,1-0-1,,AFTER_FOOD,3,,,
+V18,Demo Tablet P,Tablet,,1 tablet,1-0-0,,AFTER_FOOD,7,,7,
+V19,Demo Tablet Q,Tablet,,1 tablet,1-0-0,,AFTER_FOOD,5,,5,
+V19,Demo Tablet R,Tablet,,1 tablet,SOS,,AFTER_FOOD,,,4,Only when needed
+V20,Demo Syrup S,Syrup,,5 ml,1-0-1,,AFTER_FOOD,7,,,
+V21,Demo Tablet P,Tablet,,1 tablet,1-1-1,,AFTER_FOOD,5,,15,
+V23,Demo Tablet T,Tablet,,1 tablet,0-0-1,,AFTER_FOOD,5,,5,
+V23,Demo Tablet U,Tablet,,1 tablet,SOS,,AFTER_FOOD,,,4,Only when needed
+V25,Demo Tablet V,Tablet,,1 tablet,1-1-1,,AFTER_FOOD,3,,9,
+V27,Demo Tablet V,Tablet,,1 tablet,0-0-1,,AFTER_FOOD,3,,3,
+V27,Demo Tablet W,Tablet,,1 tablet,SOS,,AFTER_FOOD,,,4,Only when needed
+V28,Demo Tablet H,Tablet,,1 tablet,1-0-1,,AFTER_FOOD,3,,6,
+V28,Demo Tablet J,Tablet,,1 tablet,SOS,,AFTER_FOOD,,,4,Only when needed
+V29,Demo Syrup L,Syrup,,5 ml,1-0-1,,AFTER_FOOD,3,,,
+V29,Demo Syrup X,Syrup,,5 ml,SOS,,AFTER_FOOD,,,,Only when needed
+V30,Demo Tablet K,Tablet,,1 tablet,1-0-1,,AFTER_FOOD,3,,6,
+V30,Demo Tablet Y,Tablet,,1 tablet,SOS,,AFTER_FOOD,,,4,Only when needed

@@ -1,0 +1,26 @@
+ref,full_name,phone,sex,date_of_birth,age_years,guardian_name,language,whatsapp_consent,sms_consent
+# Invented people. Phones start with 5, which no Indian mobile does; messaging consent is off.
+P01,Ramesh Chand Meena,+915494454611,MALE,1966-03-14,,,hi,no,no
+P02,Santosh Devi,+915621419524,FEMALE,1970-11-02,,,hi,no,no
+P03,Nitin Khandelwal,+915497901907,MALE,1989-06-21,,,en,no,no
+P04,Pinki Kumari,+915611039672,FEMALE,1996-01-30,,,hi,no,no
+P05,Harish Yadav,+915366992748,MALE,1958-08-09,,,hi,no,no
+P06,Meenakshi Agarwal,+915312082253,FEMALE,1983-04-17,,,en,no,no
+P07,Bhupendra Singh Shekhawat,+915433912092,MALE,1975-12-05,,,hi,no,no
+P08,Sushila Saini,+915535498686,FEMALE,1962-07-23,,,hi,no,no
+P09,Gaurav Jangid,+915752553990,MALE,1992-09-11,,,en,no,no
+P10,Kusum Lata,+915198702151,FEMALE,1979-02-27,,,hi,no,no
+P11,Om Prakash Gurjar,+915702908476,MALE,1955-05-19,,,hi,no,no
+P12,Deepika Rathore,+915548028022,FEMALE,1991-10-08,,,en,no,no
+P13,Rakesh Kumawat,+915517999938,MALE,1986-01-15,,,hi,no,no
+P14,Anita Bairwa,+915498020176,FEMALE,1988-03-03,,,hi,no,no
+P15,Sanjay Mittal,+915841948285,MALE,1972-06-29,,,en,no,no
+P16,Laxmi Prajapat,+915641597047,FEMALE,1968-12-12,,,hi,no,no
+P17,Vivek Sharma,+915917147374,MALE,1998-04-24,,,en,no,no
+P18,Kamla Devi Jat,+915834776101,FEMALE,1950-09-01,,,hi,no,no
+P19,Aarohi Khandelwal,+915497901907,FEMALE,2019-05-10,,Nitin Khandelwal,en,no,no
+P20,Kabir Yadav,+915366992748,MALE,2017-08-22,,Harish Yadav,hi,no,no
+P21,Ishita Shekhawat,+915433912092,FEMALE,2021-02-14,,Bhupendra Singh Shekhawat,hi,no,no
+P22,Yash Kumawat,+915517999938,MALE,2015-11-30,,Rakesh Kumawat,hi,no,no
+P23,Tanvi Mittal,+915841948285,FEMALE,2020-07-07,,Sanjay Mittal,en,no,no
+P24,Arjun Bairwa,+915498020176,MALE,2018-03-18,,Anita Bairwa,hi,no,no
