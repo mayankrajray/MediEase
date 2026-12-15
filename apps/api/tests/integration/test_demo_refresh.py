@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from sqlalchemy import Engine, create_engine, text
@@ -193,3 +194,94 @@ def test_88_production_asks_for_the_slug_before_writing(
 
     assert demo_refresh.main(["--confirm", SLUG]) == 0
     assert _status(db, "BOOKED") > booked
+
+
+# --- Issue #92: the nightly job's daily mode, the second clinic and the safety checks ----------
+
+
+def test_92_daily_mode_adds_4_to_8_visits_a_day_and_only_bookings_today(
+    refresh_env: dict[str, str],
+    at: Callable[[datetime], None],
+    db: Engine,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    at(IMPORTED)
+    assert import_clinic.main(["--demo", "--password", PASSWORD]) == 0
+    # The nightly run, 00:05 in Lucknow, three days later: three days to fill.
+    midnight = datetime(2026, 11, 12, 18, 35, tzinfo=UTC)
+    at(midnight)
+    capsys.readouterr()
+    before = _status(db, "COMPLETED")
+    assert demo_refresh.main(["--daily"]) == 0
+    out = capsys.readouterr().out
+    added = _status(db, "COMPLETED") - before
+    skipped = int(next((x.split()[1] for x in out.splitlines() if "past visits skipped" in x), "0"))
+    assert 3 * 4 <= added + skipped <= 3 * 8
+    assert added >= 3 * 2
+    # Midnight: today's patients are booked, nobody has arrived.
+    assert _status(db, "ARRIVED") == 0
+    assert "4 today's queue" in out
+    # The same night again adds nothing.
+    assert demo_refresh.main(["--daily"]) == 0
+    assert _status(db, "COMPLETED") == before + added
+
+
+def test_92_the_second_demo_clinic_is_created_once_with_its_logins_in_an_owner_only_file(
+    refresh_env: dict[str, str],
+    at: Callable[[datetime], None],
+    db: Engine,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    at(IMPORTED)
+    logins = tmp_path / "logins" / "aravali.txt"
+    args = ["--slug", demo_refresh.ARAVALI, "--create", "--logins-file", str(logins)]
+    assert demo_refresh.main(args) == 0
+    out = capsys.readouterr().out
+    assert f"clinic '{demo_refresh.ARAVALI}' created" in out
+    assert "password" not in out.lower() or "saved to" in out
+    assert (logins.stat().st_mode & 0o777) == 0o600
+    body = logins.read_text(encoding="utf-8")
+    assert "mahesh.choudhary.aravali-family-health-clinic@mediease.care" in body
+    assert _count(db, "SELECT count(*) FROM clinics") == 1
+    # Invented phones only: every patient's number starts +915, which no Indian mobile does.
+    assert _count(db, "SELECT count(*) FROM patients WHERE phone_e164 NOT LIKE '+915%'") == 0
+    # The next night refreshes it instead of creating it again.
+    at(REFRESHED)
+    assert demo_refresh.main([*args, "--daily"]) == 0
+    assert "refreshed" in capsys.readouterr().out
+    assert _count(db, "SELECT count(*) FROM clinics") == 1
+
+
+def test_92_a_slug_that_is_not_a_bundled_demo_clinic_is_refused(
+    refresh_env: dict[str, str],
+    at: Callable[[datetime], None],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    at(REFRESHED)
+    assert demo_refresh.main(["--slug", "verma-clinic", "--daily"]) == 1
+    assert "not a bundled demo clinic; refused" in capsys.readouterr().err
+
+
+def test_92_a_demo_slug_with_foreign_staff_is_refused_and_nothing_is_written(
+    refresh_env: dict[str, str],
+    at: Callable[[datetime], None],
+    db: Engine,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    at(IMPORTED)
+    assert import_clinic.main(["--demo", "--password", PASSWORD]) == 0
+    # Someone not in the demo files joins the clinic: it is no longer treated as a demo clinic.
+    with db.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE users SET email = 'someone.else@example.test' "
+                "WHERE email = 'mentor.desk@demo-clinic.example'"
+            )
+        )
+    at(REFRESHED)
+    capsys.readouterr()
+    booked = _status(db, "BOOKED")
+    assert demo_refresh.main(["--daily"]) == 1
+    assert "not a demo clinic, so nothing is written" in capsys.readouterr().err
+    assert _status(db, "BOOKED") == booked

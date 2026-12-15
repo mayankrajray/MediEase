@@ -1,0 +1,11 @@
+# Runs the nightly demo job at 00:05 India time (issue #92; RUNBOOK 37b).
+[Unit]
+Description=MediEase nightly demo data at 00:05 IST
+
+[Timer]
+OnCalendar=*-*-* 00:05:00 Asia/Kolkata
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
