@@ -6,6 +6,12 @@ first production release.
 
 ## [Unreleased]
 
+### Changed
+- #94 (M10-P1): landing pricing updated to the pilot prices — Solo ₹2,000, Clinic ₹3,500, Clinic
+  Plus ₹5,000 per month (GST included) — with a Monthly/Yearly toggle (yearly is 11 months, one
+  month free) that switches with no JavaScript. English and Hindi. Prices appear only on the
+  landing, so no other page changed.
+
 ### Added
 - #90: printed prescriptions carry the official MediEase emblem in the footer (layout 4), in place
   of the placeholder mark. Prescriptions issued before keep their layout and reprint as issued.
