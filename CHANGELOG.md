@@ -6,6 +6,12 @@ first production release.
 
 ## [Unreleased]
 
+### Security
+- #96: `pip-audit` ignores pillow `CVE-2026-137940` (no fixed release yet; 13.0.0 is the latest),
+  time-boxed in the Makefile and CI with the reason in `docs/SECURITY_AND_COMPLIANCE.md`. Removed
+  when a patched Pillow ships. Patient images reaching Pillow are already size-capped,
+  bomb-guarded and ClamAV-scanned.
+
 ### Added
 - #92: the nightly demo job (RUNBOOK §37b): `scripts/demo-daily.sh` on a 00:05 IST timer keeps the
   demo clinics listed on the VM current (4-8 visits a day, today's bookings, the week ahead) and

@@ -169,7 +169,10 @@ contract: web-deps-check ## Regenerate web API types from contracts/openapi.yaml
 contract-check: web-deps-check ## Fail if the committed web API types are out of date
 	cd $(WEB_DIR) && npm run -s gen:api:check
 
+# Issue #96: pillow CVE-2026-137940 has no fixed release yet (13.0.0 is the latest), so the
+# advisory is ignored here and in .github/workflows/ci.yml — time-boxed. Remove both when a
+# patched Pillow ships (docs/SECURITY_AND_COMPLIANCE.md). Keep the two pip-audit calls in sync.
 audit: api-venv-check web-deps-check ## Check API and web dependencies for known vulnerabilities
-	cd $(API_DIR) && $(VENV_BIN)/pip-audit --skip-editable
+	cd $(API_DIR) && $(VENV_BIN)/pip-audit --skip-editable --ignore-vuln CVE-2026-137940
 	cd $(WEB_DIR) && npm audit --omit=dev --audit-level=high
 	-cd $(WEB_DIR) && npm audit --audit-level=high
