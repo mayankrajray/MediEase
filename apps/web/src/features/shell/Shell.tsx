@@ -12,6 +12,7 @@ import { Logo } from "@/components/ui/Logo";
 import { MotionProvider } from "@/components/ui/Motion";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 
+import { SidebarToggle } from "./SidebarToggle";
 import { SignOutButton } from "./SignOutButton";
 
 export interface ShellLink {
@@ -57,6 +58,9 @@ export function Shell({
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // M10-P2b (issue #100): the shipped UI carries no "demo"; the platform-ops account's name
+  // ("MediEase Ops (demo)") shows as "MediEase Ops" without changing the stored record.
+  const shownName = person.replace(/\s*\(demo\)\s*$/i, "");
 
   return (
     <MotionProvider>
@@ -68,7 +72,7 @@ export function Shell({
           Skip to content
         </a>
 
-        <aside className="hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
+        <aside className="app-sidebar hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
           <div className="px-5 py-4">
             <Brand />
           </div>
@@ -90,6 +94,8 @@ export function Shell({
                 >
                   Menu
                 </Button>
+                {/* M10-P2b (issue #100): hide/show the sidebar on desktop. */}
+                <SidebarToggle />
                 <span className="shrink-0 lg:hidden">
                   <Brand compact />
                 </span>
@@ -99,7 +105,7 @@ export function Shell({
               <div className="order-2 flex items-center gap-3 lg:order-3">
                 {/* M10-P2a (issue #98): the light/dark switch, on phones too. */}
                 <ThemeToggle />
-                <span className="hidden max-w-48 truncate text-sm font-medium text-slate-800 sm:inline">{person}</span>
+                <span className="hidden max-w-48 truncate text-sm font-medium text-slate-800 sm:inline">{shownName}</span>
                 <span className="hidden sm:inline-flex">
                   <SignOutButton />
                 </span>
@@ -121,7 +127,7 @@ export function Shell({
 
       {menuOpen && (
         <Drawer title="Menu" side="left" onClose={() => setMenuOpen(false)}>
-          <p className="text-sm text-slate-700">{person}</p>
+          <p className="text-sm text-slate-700">{shownName}</p>
           <NavLinks label={navLabel} links={links} onNavigate={() => setMenuOpen(false)} />
           {/* On a phone the header has no room for it: Sign out lives here too. */}
           <div className="sm:hidden">

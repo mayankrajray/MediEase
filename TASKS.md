@@ -341,7 +341,7 @@ gone, a collapsible sidebar, and one unified sign-in entry. **Design:**
 |---|---|---|
 | M10-P1 | Landing pricing: ₹2,000 / ₹3,500 / ₹5,000, a monthly/yearly toggle (yearly = 11 months), GST-inclusive, EN + HI | ▶ 22 Dec 2026: issue #94, branch `m10/94-pricing` |
 | M10-P2a | Theming foundation: dark tokens, header Sun/Moon toggle, Appearance page, no-flash guard (clinic + ops) | ▶ 23 Dec 2026: issue #98, branch `m10/98-dark-foundation` |
-| M10-P2b | Ops + shared shell: collapsible sidebar, remove "demo", ops redesign | ◻ todo |
+| M10-P2b | Shared shell: collapsible sidebar; remove "demo" wording (ops shows "MediEase Ops") | ▶ 23 Dec 2026: issue #100, branch `m10/100-ops-shell` (stacked on #98) |
 | M10-P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ◻ todo |
 | M10-P4 | Patient portal (mobile, 200 KB budget) | ◻ todo |
 | M10-P5 | Clinic screens (front desk, doctor, owner) | ◻ todo |

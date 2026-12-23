@@ -19,6 +19,9 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #100 (M10-P2b): the shared shell's sidebar now collapses on desktop from a header button
+  (hidden/shown per device, no flash); the ops account shows as `MediEase Ops` with no `demo`
+  wording. Mobile keeps the off-canvas drawer.
 - #98 (M10-P2a): dark mode on the clinic and ops screens. A Sun/Moon switch in the header and an
   Appearance page (light / dark / system, per device); the theme is set before paint, so no flash.
   One palette flipped by CSS variables, so screens turn dark without markup changes. Landing,

@@ -34,7 +34,8 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 |---|---|---|
 | P1 | Landing pricing: new prices and the monthly/yearly toggle | ▶ 22 Dec 2026 (issue #94, `m10/94-pricing`) |
 | P2a | Theming foundation: dark tokens in `@theme`, the Sun/Moon header toggle, an Appearance setting, FOUC guard | ▶ 23 Dec 2026 (issue #98, `m10/98-dark-foundation`) |
-| P2b | Ops console + the shared shell: collapsible sidebar, remove "demo", ops redesign | todo |
+| P2b | Shared shell: collapsible sidebar (desktop) and the "demo" wording removed | ▶ 23 Dec 2026 (issue #100, `m10/100-ops-shell`, stacked on #98) |
+| P2c | Ops console visual redesign (grouped nav, footer profile card) per `mediease_ops_redesign.html`; nav count badges and global clinic search are separate items | todo |
 | P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | todo |
 | P4 | Patient portal (mobile, 200 KB budget) | todo |
 | P5 | Clinic screens (front desk, doctor, owner) | todo |
@@ -109,3 +110,22 @@ auth, apply, patient) are visually identical.
 
 **Not here (next phases):** the landing/auth/apply/patient surfaces go dark when each is
 redesigned (P3, P4); the ops redesign and collapsible sidebar are P2b.
+
+
+## M10-P2b — Collapsible sidebar and no "demo" (issue #100)
+
+**Requirement:** DESIGN.md, FR-UX-04. **Scope:** the shared clinic/ops shell. Stacked on #98.
+
+- **Collapsible sidebar (desktop).** A header button (`SidebarToggle`) hides or shows the
+  fixed left column from `lg` up. The choice is per device (`mediease-sidebar` in
+  `localStorage`, `lib/shell/sidebar.ts`), set before paint by `SidebarScript` so a collapsed
+  sidebar never flashes open — the same no-flash pattern as the theme. `globals.css` hides the
+  `.app-sidebar` column (width 0) under `html.sidebar-collapsed` at `lg`. Below `lg` nothing
+  changes: the column is already hidden and the "Menu" button opens the off-canvas drawer.
+- **No "demo" in the shipped UI.** The platform-ops account is stored as "MediEase Ops (demo)";
+  the shell strips a trailing "(demo)" from the displayed name (`shownName` in `Shell.tsx`), so
+  it reads "MediEase Ops" without changing production data. This was the only user-visible "demo".
+
+**Deferred to P2c:** the ops console's grouped nav, the sidebar footer profile card, and the rest
+of `mediease_ops_redesign.html`; the mockup's nav count badges and global clinic search are
+new features and get their own items.
