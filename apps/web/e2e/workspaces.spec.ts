@@ -21,7 +21,11 @@ async function home(page: Page): Promise<{ nav: string[]; actions: string[] }> {
   const quick = page.getByRole("navigation", { name: "Quick actions" });
   await expect(quick.getByRole("listitem")).toHaveCount(3);
   return {
-    nav: await page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents(),
+    // M6b-P5: the open-request count rides on its link's name and depends on the data; drop it.
+    // M7c-P7 (M3): the visible count (hidden from screen readers) follows the words.
+    nav: (await page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents()).map((t) =>
+      t.replace(/, \d+ waiting(?:\d+|99\+)?$/, ""),
+    ),
     actions: await quick.getByRole("listitem").allTextContents(),
   };
 }
@@ -43,15 +47,15 @@ test("FR-UX-05: the owner, the doctor and the front desk each get their own home
   }
 
   expect(seen["owner"]).toEqual({
-    nav: ["Today", "Queue", "Patients", "Follow-ups", "Team", "Schedule", "Audit log", "Notifications"],
+    nav: ["Today", "Queue", "Booking requests", "Patients", "Follow-ups", "Bills", "Dues", "Collection", "Team", "Schedule", "Audit log", "Directory", "Fees", "Plan", "Assistant", "Notifications", "Appearance"],
     actions: ["Invite someone", "Schedule settings", "See the queue"],
   });
   expect(seen["doctor"]).toEqual({
-    nav: ["Today", "My queue", "My patients", "My follow-ups", "My schedule", "Notifications"],
+    nav: ["Today", "My queue", "My patients", "My follow-ups", "My schedule", "My bills", "Assistant", "Notifications", "Appearance"],
     actions: ["Open my queue", "My patients", "My follow-ups"],
   });
   expect(seen["desk"]).toEqual({
-    nav: ["Today", "Queue", "Patients", "Follow-ups", "Notifications"],
+    nav: ["Today", "Queue", "Booking requests", "Patients", "Follow-ups", "Bills", "Dues", "Collection", "Assistant", "Notifications", "Appearance"],
     actions: ["Register a patient", "Book an appointment", "Add a walk-in"],
   });
 });
@@ -102,7 +106,7 @@ test("FR-UX-06: a practising owner switches to Doctor and sees only their own se
   await view.getByText("Doctor", { exact: true }).click();
   await expect(view.getByRole("radio", { name: "Doctor" })).toBeChecked();
   const doctor = await home(page);
-  expect(doctor.nav).toEqual(["Today", "My queue", "My patients", "My follow-ups", "My schedule", "Notifications"]);
+  expect(doctor.nav).toEqual(["Today", "My queue", "My patients", "My follow-ups", "My schedule", "My bills", "Assistant", "Notifications", "Appearance"]);
   const sessions = page.getByRole("region", { name: "Your sessions" });
   await expect(sessions).toContainText(OWNER_DOCTOR_NAME);
   await expect(sessions).not.toContainText(COLLEAGUE_NAME);

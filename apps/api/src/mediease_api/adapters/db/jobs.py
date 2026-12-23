@@ -40,6 +40,8 @@ _CLAIM = text(
     WITH due AS (
         SELECT id FROM jobs
         WHERE state = 'queued' AND run_at <= :now
+          AND (cardinality(CAST(:only AS text[])) = 0 OR kind = ANY(CAST(:only AS text[])))
+          AND NOT (kind = ANY(CAST(:skip AS text[])))
         ORDER BY run_at, id
         LIMIT :limit
         FOR UPDATE SKIP LOCKED
@@ -111,14 +113,36 @@ class SqlAlchemyJobQueue:
 
 
 class SqlAlchemyJobStore:
-    """``JobStore`` for the worker: each call is one short, committed transaction."""
+    """``JobStore`` for the worker: each call is one short, committed transaction.
 
-    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+    M7b (prescription-uploads R4): a store claims only ``only`` kinds (when given) and never
+    ``skip`` kinds, so the upload worker and the default worker split the queue between them
+    (``WORKER_QUEUE``) and a slow scan never holds up a reminder.
+    """
+
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        *,
+        only: frozenset[str] = frozenset(),
+        skip: frozenset[str] = frozenset(),
+    ) -> None:
         self._session_factory = session_factory
+        self._only = sorted(only)
+        self._skip = sorted(skip)
 
     def claim(self, worker: str, now: datetime, limit: int) -> Sequence[ClaimedJob]:
         with self._session_factory() as session:
-            rows = session.execute(_CLAIM, {"now": now, "limit": limit, "worker": worker}).all()
+            rows = session.execute(
+                _CLAIM,
+                {
+                    "now": now,
+                    "limit": limit,
+                    "worker": worker,
+                    "only": self._only,
+                    "skip": self._skip,
+                },
+            ).all()
             session.commit()  # before any handler runs (R9a)
         return [
             ClaimedJob(
@@ -279,6 +303,23 @@ class SqlAlchemyRetentionRepository:
                 {"cutoff": cutoffs.notifications},
             )
             notifications = gone.rowcount  # type: ignore[attr-defined]
+        patient_notices = 0
+        if cutoffs.notifications is not None:
+            # M6b-P6 (portal R61): the patients' notices follow the staff ones.
+            gone_patient = self._session.execute(
+                text("DELETE FROM patient_notifications WHERE created_at < :cutoff"),
+                {"cutoff": cutoffs.notifications},
+            )
+            patient_notices = gone_patient.rowcount  # type: ignore[attr-defined]
+        doses = 0
+        if cutoffs.dose_records is not None:
+            # M6b-P3b (R53): a year after the course end, or the dose date when open-ended
+            # (keep_until, set when the dose was marked). Selected by that date alone.
+            gone_doses = self._session.execute(
+                text("DELETE FROM dose_records WHERE keep_until < :cutoff"),
+                {"cutoff": cutoffs.dose_records},
+            )
+            doses = gone_doses.rowcount  # type: ignore[attr-defined]
         return PurgeCounts(
             refresh_tokens=tokens.rowcount + patient_tokens.rowcount,  # type: ignore[attr-defined]
             patient_links=links.rowcount,  # type: ignore[attr-defined]
@@ -286,6 +327,8 @@ class SqlAlchemyRetentionRepository:
             webhook_events=events,
             email_tokens=email_tokens.rowcount,  # type: ignore[attr-defined]
             notifications=notifications,
+            dose_records=doses,
+            patient_notifications=patient_notices,
         )
 
 

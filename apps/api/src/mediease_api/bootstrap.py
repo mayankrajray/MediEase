@@ -30,10 +30,15 @@ from mediease_api.adapters.db.readiness import SqlAlchemyDatabaseCheck
 from mediease_api.adapters.db.unit_of_work import SqlAlchemyUnitOfWork, build_session_factory
 from mediease_api.adapters.email.console import ConsoleEmailAdapter
 from mediease_api.adapters.email.smtp import SmtpEmailAdapter
+from mediease_api.adapters.extraction.identifier import PrescriptionIdentifierReader
 from mediease_api.adapters.ids.uuid7 import Uuid7Generator
+from mediease_api.adapters.llm.console import ConsoleLlm
+from mediease_api.adapters.llm.openai_compatible import OpenAICompatibleLlm
+from mediease_api.adapters.malware.clamd import ClamdScanner
 from mediease_api.adapters.messaging.catalog import YamlTemplateCatalog
 from mediease_api.adapters.messaging.console import ConsoleMessagingAdapter
 from mediease_api.adapters.messaging.console_sms import ConsoleSmsAdapter
+from mediease_api.adapters.messaging.disabled import DisabledMessagingAdapter
 from mediease_api.adapters.messaging.prices import load_price_table
 from mediease_api.adapters.messaging.whatsapp_cloud import WhatsAppCloudAdapter
 from mediease_api.adapters.messaging.whatsapp_webhook import PROVIDER as WHATSAPP_PROVIDER
@@ -44,22 +49,34 @@ from mediease_api.adapters.messaging.whatsapp_webhook import (
 from mediease_api.adapters.oidc.fake import FakeOidcProvider
 from mediease_api.adapters.oidc.google import GoogleOidcProvider
 from mediease_api.adapters.pdf.weasy import WeasyPrintRenderer
+from mediease_api.adapters.push.console import ConsolePushAdapter
+from mediease_api.adapters.push.webpush import PyWebPushAdapter
 from mediease_api.adapters.security.argon2_hasher import Argon2PasswordHasher
 from mediease_api.adapters.security.ip_hash import HmacIpHasher
 from mediease_api.adapters.security.jwt_flow import JwtFlowSealer
 from mediease_api.adapters.security.jwt_tokens import PORTAL_AUDIENCE, JwtAccessTokenIssuer
 from mediease_api.adapters.security.link_signer import HmacLinkSigner
 from mediease_api.adapters.security.phone_cipher import FernetPhoneCipher
+from mediease_api.adapters.security.proposal_signer import HmacProposalSigner
 from mediease_api.adapters.security.refresh_secrets import Sha256RefreshTokenSecrets
+from mediease_api.adapters.security.text_cipher import FernetTextCipher
 from mediease_api.adapters.storage.local import LocalBlobStorage
 from mediease_api.adapters.storage.s3 import S3BlobStorage
 from mediease_api.application.appointments.book import BookAppointment
 from mediease_api.application.appointments.cancel import CancelAppointment
+from mediease_api.application.appointments.live import (
+    GetLiveQueue,
+    IssuePortalLiveLink,
+    IssueStaffLiveLink,
+)
 from mediease_api.application.appointments.no_show import MarkNoShows, SweepNoShows
 from mediease_api.application.appointments.queries import GetAppointment, ListPatientAppointments
 from mediease_api.application.appointments.queue import AddWalkIn, GetQueue, TransitionAppointment
 from mediease_api.application.appointments.reschedule import RescheduleAppointment
 from mediease_api.application.appointments.to_move import ListBookingsToMove
+from mediease_api.application.assistant.engine import AssistantEngine
+from mediease_api.application.assistant.patient import PatientAssistant
+from mediease_api.application.assistant.staff import StaffAssistant
 from mediease_api.application.audit_log.use_cases import ExportAuditEvents, ListAuditEvents
 from mediease_api.application.auth._session import SessionIssuer
 from mediease_api.application.auth.authenticate import AuthenticateRequest
@@ -71,13 +88,67 @@ from mediease_api.application.auth.password_reset import (
     ResendVerification,
     VerifyEmail,
 )
+from mediease_api.application.auth.rate_limit import SIGN_IN_PER_MINUTE
 from mediease_api.application.auth.refresh_session import RefreshSession
 from mediease_api.application.auth.sign_in import SignIn
 from mediease_api.application.auth.sign_out import SignOut
+from mediease_api.application.billing.bills import (
+    ChangeBill,
+    CreditBill,
+    DiscardBill,
+    DraftBill,
+    GetBill,
+    IssueBill,
+    ListBills,
+)
+from mediease_api.application.billing.collection import ExportCollection, GetCollection
+from mediease_api.application.billing.fees import (
+    AddService,
+    ChangeService,
+    GetFees,
+    SetDoctorPrice,
+)
+from mediease_api.application.billing.payments import ListDues, RecordPayment, VoidPayment
+from mediease_api.application.billing.receipts import (
+    DownloadReceipt,
+    GetReceiptLink,
+    ListPortalBills,
+    PortalReceiptPdf,
+    ReceiptFiles,
+    ReceiptPdfByLink,
+    ResetReceiptLink,
+    ViewReceipt,
+)
+from mediease_api.application.booking.answers import (
+    AcceptBookingRequest,
+    AcceptProposal,
+    DeclineBookingRequest,
+    DeclineProposal,
+    ListRequestCandidates,
+    ProposeBookingTime,
+)
+from mediease_api.application.booking.expiry import ExpireBookingRequests, SweepRequestExpiry
+from mediease_api.application.booking.limits import READS_PER_MINUTE_PER_IP
+from mediease_api.application.booking.public import (
+    GetAvailability,
+    GetPublicClinic,
+    GetSitemap,
+)
+from mediease_api.application.booking.requests import (
+    CreateBookingRequest,
+    ListBookingRequests,
+    ListMyBookingRequests,
+)
 from mediease_api.application.clinics.change_staff_role import ChangeStaffRole
 from mediease_api.application.clinics.deactivate_staff import DeactivateStaff
 from mediease_api.application.clinics.invite_email import SendStaffInvite
 from mediease_api.application.clinics.invite_staff import InviteStaff, ResendStaffInvite
+from mediease_api.application.clinics.listing import (
+    GetListing,
+    SetDoctorProfile,
+    SetDoctorVisibility,
+    SetListing,
+)
 from mediease_api.application.clinics.onboard_clinic import (
     AddDoctor,
     CreateClinic,
@@ -86,6 +157,7 @@ from mediease_api.application.clinics.onboard_clinic import (
 )
 from mediease_api.application.clinics.queries import GetClinic, GetDoctor, ListDoctors, ListStaff
 from mediease_api.application.dashboard.today import GetToday
+from mediease_api.application.discovery.search import SearchClinics, SearchDoctors
 from mediease_api.application.identity.accept_invite import AcceptInvite, DescribeInvite
 from mediease_api.application.jobs.purge import PurgeExpired
 from mediease_api.application.jobs.run import JobHandler, RunJob
@@ -94,6 +166,7 @@ from mediease_api.application.links.use_cases import (
     DescribeLink,
     GetLink,
     LinkTokens,
+    ProveWithLink,
     ReplaceLink,
     ResetLink,
     VerifyChallenge,
@@ -118,17 +191,69 @@ from mediease_api.application.notifications.use_cases import (
     ReadNotification,
     SetNotificationPreferences,
 )
+from mediease_api.application.onboarding.approve import (
+    ApproveApplication,
+    VerifyClinic,
+    VerifyDoctor,
+)
+from mediease_api.application.onboarding.jobs import PurgeApplications, SendApplicationEmail
+from mediease_api.application.onboarding.review import (
+    CheckDoctor,
+    GetApplication,
+    GetCertificate,
+    ListReviewQueue,
+    RejectApplication,
+    TakeApplication,
+)
+from mediease_api.application.onboarding.submit import ConfirmApplication, SubmitApplication
 from mediease_api.application.ops.queries import GetClinicOnboarding, ListClinics, MessagingCosts
+from mediease_api.application.ops.suspension import ReactivateClinic, SuspendClinic
+from mediease_api.application.ops.usage import GetClinicUsage
 from mediease_api.application.patients.consent import OptIn, OptOut, RecordConsent
+from mediease_api.application.patients.data_requests import ErasePatient, ExportPatientData
 from mediease_api.application.patients.import_patients import ImportPatients
 from mediease_api.application.patients.my_patients import ListMyPatients
 from mediease_api.application.patients.queries import GetPatient, LookupPatients
 from mediease_api.application.patients.register_patient import RegisterPatient
 from mediease_api.application.patients.update_patient import UpdatePatient
+from mediease_api.application.portal.doses import ClearDose, GetDoseHistory, MarkDose
+from mediease_api.application.portal.linking import (
+    AcceptPortalInvite,
+    DescribePortalInvite,
+    GetPortalStatus,
+    InviteToPortal,
+    LinkByPrescription,
+    UnlinkPatient,
+    UnlinkPortal,
+)
+from mediease_api.application.portal.medicine_due import NotifyMedicineDue, SweepMedicineDue
+from mediease_api.application.portal.medicines import (
+    GetMedicinePlan,
+    ListMedicineCourses,
+    SetMedicineReminder,
+)
+from mediease_api.application.portal.patient_email import SendPatientEmail
+from mediease_api.application.portal.patient_notifications import (
+    GetPatientNotificationSummary,
+    GetPatientPreferences,
+    ListPatientNotifications,
+    MarkAllPatientNotificationsRead,
+    MarkPatientNotificationRead,
+    SetPatientPreference,
+)
+from mediease_api.application.portal.records import (
+    GetPortalPrescription,
+    ListPortalAppointments,
+    ListPortalLinks,
+    ListPortalPrescriptions,
+    ListPortalReminders,
+    PortalPrescriptionPdf,
+)
 from mediease_api.application.portal.sessions import PatientSessionIssuer
 from mediease_api.application.portal.use_cases import (
     AuthenticatePatient,
     RefreshPatientSession,
+    SetPortalLanguage,
     SignInPatient,
     SignOutPatient,
     SignUpPatient,
@@ -153,6 +278,13 @@ from mediease_api.application.prescriptions.use_cases import (
     ReplaceDraft,
     RevisePrescription,
 )
+from mediease_api.application.push.delivery import SendPush
+from mediease_api.application.push.subscriptions import (
+    GetPushConfig,
+    ListDevices,
+    RemoveDevice,
+    SubscribeDevice,
+)
 from mediease_api.application.reminders.fallback import SendSmsFallback, SmsFallback
 from mediease_api.application.reminders.send import SendReminder
 from mediease_api.application.reminders.use_cases import (
@@ -165,6 +297,25 @@ from mediease_api.application.reminders.use_cases import (
 from mediease_api.application.scheduling.exceptions import AddException, RemoveException
 from mediease_api.application.scheduling.schedules import GetSchedule, ReplaceSchedule
 from mediease_api.application.scheduling.sessions import ListSessions
+from mediease_api.application.subscriptions.plans import GetSubscription, SetPlan
+from mediease_api.application.uploads.assistant import ReadVerifiedUpload
+from mediease_api.application.uploads.intake import TypePrescriptionCode, UploadPrescription
+from mediease_api.application.uploads.processing import ProcessUpload, SweepUploads
+from mediease_api.application.uploads.verify import (
+    AnswerChallenge,
+    ChooseVersion,
+    GetUpload,
+    WithdrawUpload,
+)
+from mediease_api.application.visits.attachments import (
+    AddAttachment,
+    DeleteAttachment,
+    ListAttachments,
+    ListPortalAttachments,
+    OpenAttachment,
+    PortalAttachmentFile,
+    ShareAttachment,
+)
 from mediease_api.application.visits.use_cases import (
     AddAddendum,
     CompleteVisit,
@@ -178,40 +329,77 @@ from mediease_api.config.settings import AppEnv, AppSettings
 from mediease_api.delivery.errors import register_error_handlers
 from mediease_api.delivery.http.access import check_every_route_has_policy, register_access_control
 from mediease_api.delivery.http.appointments import create_appointments_blueprint
+from mediease_api.delivery.http.assistant import create_assistant_blueprint
+from mediease_api.delivery.http.attachments import create_attachments_blueprint
 from mediease_api.delivery.http.audit_log import create_audit_log_blueprint
 from mediease_api.delivery.http.auth import create_auth_blueprint
+from mediease_api.delivery.http.bills import create_bills_blueprint, create_dues_blueprint
+from mediease_api.delivery.http.booking_requests import create_booking_requests_blueprint
 from mediease_api.delivery.http.clinic import create_clinic_blueprint
+from mediease_api.delivery.http.collection import create_collection_blueprint
 from mediease_api.delivery.http.csrf import register_csrf_protection
 from mediease_api.delivery.http.dashboard import create_dashboard_blueprint
+from mediease_api.delivery.http.fees import create_fees_blueprint
 from mediease_api.delivery.http.google import create_google_blueprint
 from mediease_api.delivery.http.invites import create_invite_blueprint
+from mediease_api.delivery.http.listing import create_listing_blueprint
 from mediease_api.delivery.http.me import create_me_blueprint
 from mediease_api.delivery.http.notifications import create_notifications_blueprint
 from mediease_api.delivery.http.ops import create_ops_blueprint
+from mediease_api.delivery.http.ops_applications import (
+    create_ops_applications_blueprint,
+    create_ops_verification_blueprint,
+)
+from mediease_api.delivery.http.ops_suspension import create_ops_suspension_blueprint
+from mediease_api.delivery.http.patient_portal import (
+    create_patient_portal_blueprint,
+    create_portal_records_blueprint,
+)
 from mediease_api.delivery.http.patients import (
     create_my_patients_blueprint,
     create_patients_blueprint,
 )
 from mediease_api.delivery.http.platform import create_platform_blueprint
 from mediease_api.delivery.http.portal import create_portal_blueprint
+from mediease_api.delivery.http.prescription_uploads import create_prescription_uploads_blueprint
 from mediease_api.delivery.http.prescriptions import create_prescriptions_blueprint
+from mediease_api.delivery.http.public_applications import create_public_applications_blueprint
+from mediease_api.delivery.http.public_clinics import (
+    create_public_clinics_blueprint,
+    create_public_sitemap_blueprint,
+)
 from mediease_api.delivery.http.public_links import create_public_links_blueprint
+from mediease_api.delivery.http.public_queue import create_public_queue_blueprint
+from mediease_api.delivery.http.public_search import create_public_search_blueprint
+from mediease_api.delivery.http.push import create_push_blueprints
 from mediease_api.delivery.http.reminders import create_reminders_blueprint
 from mediease_api.delivery.http.request_info import register_request_info
 from mediease_api.delivery.http.rx_library import create_rx_library_blueprint
 from mediease_api.delivery.http.scheduling import create_scheduling_blueprint
+from mediease_api.delivery.http.subscriptions import create_subscriptions_blueprint
 from mediease_api.delivery.http.visits import create_visits_blueprint
 from mediease_api.delivery.middleware import register_request_middleware
 from mediease_api.delivery.webhooks.whatsapp import create_whatsapp_webhook_blueprint
 from mediease_api.delivery.worker.heartbeat import beat
 from mediease_api.delivery.worker.loop import LockRenewer, Worker
 from mediease_api.domain.jobs.job import (
+    APPLICATION_EMAIL_KIND,
+    APPLICATION_PURGE_KIND,
     AUTH_EMAIL_KIND,
+    EXPIRE_REQUESTS_KIND,
     MARK_NO_SHOWS_KIND,
+    MEDICINE_DUE_SWEEP_KIND,
     NO_SHOW_SWEEP_KIND,
+    NOTIFY_MEDICINE_DUE_KIND,
+    PATIENT_EMAIL_KIND,
+    PROCESS_UPLOAD_KIND,
     PURGE_KIND,
+    PUSH_KIND,
     RECONCILE_KIND,
+    REQUEST_EXPIRY_SWEEP_KIND,
     STAFF_INVITE_KIND,
+    UPLOAD_KINDS,
+    UPLOAD_SWEEP_KIND,
     WEBHOOK_KIND,
 )
 from mediease_api.domain.messaging.jobs import (
@@ -225,9 +413,11 @@ from mediease_api.domain.messaging.jobs import (
 from mediease_api.ports.clock import ClockPort
 from mediease_api.ports.email import EmailPort
 from mediease_api.ports.ids import IdPort
+from mediease_api.ports.llm import LlmPort
 from mediease_api.ports.messaging import MessagingPort, PhoneCipherPort
 from mediease_api.ports.oidc import OidcPort
 from mediease_api.ports.pdf import PdfRendererPort
+from mediease_api.ports.push import TextCipherPort, WebPushPort
 from mediease_api.ports.readiness import DatabaseCheck
 from mediease_api.ports.security import AccessTokenIssuer, FlowSealer, PasswordHasher
 from mediease_api.ports.storage import BlobStoragePort
@@ -273,6 +463,117 @@ class _UseCases:
     whatsapp_verify_token: str = ""
     # M5-P5: a STOP sender's number is stored encrypted until processed (decision 1A).
     phones: PhoneCipherPort | None = None
+    # M6b-P6: the live token link's address (PUBLIC_BASE_URL/q/<token>).
+    public_base_url: str = ""
+    # M7e: the public page, availability and search limit per address (booking-requests R15).
+    public_reads_per_minute: int = READS_PER_MINUTE_PER_IP
+    # M9-P3: password sign-ins a minute per address, staff and patients (SIGN_INS_PER_MINUTE).
+    sign_ins_per_minute: int = SIGN_IN_PER_MINUTE
+    # M7e-E2 (ADR-0025): push devices' secrets at rest, and the key browsers subscribe with.
+    push_cipher: TextCipherPort | None = None
+    vapid_public_key: str = ""
+
+    # --- M7e: web push devices (spec web-push) ---------------------------------------------------
+    def push_config(self) -> GetPushConfig:
+        return GetPushConfig(public_key=self.vapid_public_key)
+
+    def subscribe_device(self) -> SubscribeDevice:
+        assert self.push_cipher is not None
+        return SubscribeDevice(
+            uow=self._uow(), clock=self.clock, ids=self.ids, cipher=self.push_cipher
+        )
+
+    def list_devices(self) -> ListDevices:
+        return ListDevices(uow=self._uow())
+
+    def remove_device(self) -> RemoveDevice:
+        return RemoveDevice(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    # M7a (ADR-0013, ADR-0024): the assistant's model and its proposal signer.
+    llm: LlmPort | None = None
+    proposal_signer: HmacProposalSigner | None = None
+
+    # --- M7a: the assistant (spec assistant) -----------------------------------------------------
+    def _assistant_engine(self) -> AssistantEngine:
+        assert self.llm is not None and self.proposal_signer is not None
+        return AssistantEngine(
+            llm=self.llm,
+            signer=self.proposal_signer,
+            clock=self.clock,
+            ids=self.ids,
+            uow=self._uow(),
+        )
+
+    def patient_assistant(self) -> PatientAssistant:
+        return PatientAssistant(
+            engine=self._assistant_engine(),
+            use_cases=self,
+            clock=self.clock,
+            # M7b (R16): a verified upload's database prescription, never the file.
+            uploads=ReadVerifiedUpload(uow=self._uow(), clock=self.clock),
+        )
+
+    # --- M7b: verified prescription uploads (spec prescription-uploads) -------------------------
+    def upload_prescription(self) -> UploadPrescription:
+        return UploadPrescription(
+            uow=self._uow(), clock=self.clock, ids=self.ids, storage=self.blob_storage
+        )
+
+    def type_prescription_code(self) -> TypePrescriptionCode:
+        return TypePrescriptionCode(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def get_upload(self) -> GetUpload:
+        return GetUpload(uow=self._uow())
+
+    def answer_upload_challenge(self) -> AnswerChallenge:
+        return AnswerChallenge(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def choose_upload_version(self) -> ChooseVersion:
+        return ChooseVersion(uow=self._uow(), clock=self.clock)
+
+    def withdraw_upload(self) -> WithdrawUpload:
+        return WithdrawUpload(uow=self._uow(), clock=self.clock, storage=self.blob_storage)
+
+    def staff_assistant(self) -> StaffAssistant:
+        return StaffAssistant(engine=self._assistant_engine(), use_cases=self, clock=self.clock)
+
+    # --- M6b-P6: patient notifications and the live token link ---------------------------------
+    def list_patient_notifications(self) -> ListPatientNotifications:
+        return ListPatientNotifications(uow=self._uow())
+
+    def patient_notification_summary(self) -> GetPatientNotificationSummary:
+        return GetPatientNotificationSummary(uow=self._uow())
+
+    def mark_patient_notification_read(self) -> MarkPatientNotificationRead:
+        return MarkPatientNotificationRead(uow=self._uow(), clock=self.clock)
+
+    def mark_all_patient_notifications_read(self) -> MarkAllPatientNotificationsRead:
+        return MarkAllPatientNotificationsRead(uow=self._uow(), clock=self.clock)
+
+    def get_patient_preferences(self) -> GetPatientPreferences:
+        return GetPatientPreferences(uow=self._uow())
+
+    def set_patient_preference(self) -> SetPatientPreference:
+        return SetPatientPreference(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def issue_portal_live_link(self) -> IssuePortalLiveLink:
+        return IssuePortalLiveLink(
+            uow=self._uow(),
+            clock=self.clock,
+            tokens=self.link_tokens,
+            base_url=self.public_base_url,
+        )
+
+    def issue_staff_live_link(self) -> IssueStaffLiveLink:
+        return IssueStaffLiveLink(
+            uow=self._uow(),
+            clock=self.clock,
+            tokens=self.link_tokens,
+            base_url=self.public_base_url,
+        )
+
+    def get_live_queue(self) -> GetLiveQueue:
+        return GetLiveQueue(uow=self._uow(), clock=self.clock, tokens=self.link_tokens)
 
     def schedule_reminder(self) -> ScheduleReminder:
         return ScheduleReminder(uow=self._uow(), clock=self.clock, ids=self.ids)
@@ -311,6 +612,7 @@ class _UseCases:
             hasher=self.hasher,
             sessions=self.sessions,
             dummy_password_hash=self.dummy_password_hash,
+            sign_ins_per_minute=self.sign_ins_per_minute,
         )
 
     def refresh(self) -> RefreshSession:
@@ -354,6 +656,7 @@ class _UseCases:
             hasher=self.hasher,
             sessions=self.patient_sessions,
             dummy_password_hash=self.dummy_password_hash,
+            sign_ins_per_minute=self.sign_ins_per_minute,
         )
 
     def refresh_patient(self) -> RefreshPatientSession:
@@ -652,6 +955,117 @@ class _UseCases:
             storage=self.blob_storage,
         )
 
+    def set_portal_language(self) -> SetPortalLanguage:
+        return SetPortalLanguage(uow=self._uow(), clock=self.clock)
+
+    # M6b-P1: linking a patient account and the portal's reads.
+    def invite_to_portal(self) -> InviteToPortal:
+        return InviteToPortal(
+            uow=self._uow(), clock=self.clock, ids=self.ids, secrets=self.invite_secrets
+        )
+
+    def get_portal_status(self) -> GetPortalStatus:
+        return GetPortalStatus(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def unlink_patient(self) -> UnlinkPatient:
+        return UnlinkPatient(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def describe_portal_invite(self) -> DescribePortalInvite:
+        return DescribePortalInvite(
+            uow=self._uow(), clock=self.clock, ids=self.ids, secrets=self.invite_secrets
+        )
+
+    def accept_portal_invite(self) -> AcceptPortalInvite:
+        return AcceptPortalInvite(
+            uow=self._uow(), clock=self.clock, ids=self.ids, secrets=self.invite_secrets
+        )
+
+    def link_by_prescription(self) -> LinkByPrescription:
+        proof = ProveWithLink(
+            uow=self._uow(), clock=self.clock, ids=self.ids, tokens=self.link_tokens
+        )
+        return LinkByPrescription(clock=self.clock, ids=self.ids, proof=proof)
+
+    def unlink_portal(self) -> UnlinkPortal:
+        return UnlinkPortal(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def list_portal_links(self) -> ListPortalLinks:
+        return ListPortalLinks(uow=self._uow())
+
+    def list_portal_appointments(self) -> ListPortalAppointments:
+        return ListPortalAppointments(uow=self._uow(), clock=self.clock)
+
+    def list_portal_prescriptions(self) -> ListPortalPrescriptions:
+        return ListPortalPrescriptions(uow=self._uow())
+
+    def get_portal_prescription(self) -> GetPortalPrescription:
+        return GetPortalPrescription(uow=self._uow())
+
+    def portal_prescription_pdf(self) -> PortalPrescriptionPdf:
+        return PortalPrescriptionPdf(uow=self._uow(), pdf=self.download_prescription_pdf())
+
+    # M6b-P4: the public page, booking requests and the staff list.
+    def get_public_clinic(self) -> GetPublicClinic:
+        return GetPublicClinic(
+            uow=self._uow(), clock=self.clock, reads_per_minute=self.public_reads_per_minute
+        )
+
+    def get_availability(self) -> GetAvailability:
+        return GetAvailability(
+            uow=self._uow(), clock=self.clock, reads_per_minute=self.public_reads_per_minute
+        )
+
+    def create_booking_request(self) -> CreateBookingRequest:
+        return CreateBookingRequest(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def list_my_booking_requests(self) -> ListMyBookingRequests:
+        return ListMyBookingRequests(uow=self._uow(), clock=self.clock)
+
+    def list_booking_requests(self) -> ListBookingRequests:
+        return ListBookingRequests(uow=self._uow(), clock=self.clock)
+
+    # M6b-P5: answering requests (spec R31-R47).
+    def accept_booking_request(self) -> AcceptBookingRequest:
+        return AcceptBookingRequest(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def decline_booking_request(self) -> DeclineBookingRequest:
+        return DeclineBookingRequest(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def propose_booking_time(self) -> ProposeBookingTime:
+        return ProposeBookingTime(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def list_request_candidates(self) -> ListRequestCandidates:
+        return ListRequestCandidates(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def accept_proposal(self) -> AcceptProposal:
+        return AcceptProposal(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def decline_proposal(self) -> DeclineProposal:
+        return DeclineProposal(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def list_portal_reminders(self) -> ListPortalReminders:
+        return ListPortalReminders(uow=self._uow())
+
+    # M6b-P3: the medicine plan and the person's reminder choices.
+    def get_medicine_plan(self) -> GetMedicinePlan:
+        return GetMedicinePlan(uow=self._uow(), clock=self.clock)
+
+    def list_medicine_courses(self) -> ListMedicineCourses:
+        return ListMedicineCourses(uow=self._uow(), clock=self.clock)
+
+    def set_medicine_reminder(self) -> SetMedicineReminder:
+        return SetMedicineReminder(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    # M6b-P3b: the patient's own dose marks.
+    def mark_dose(self) -> MarkDose:
+        return MarkDose(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def clear_dose(self) -> ClearDose:
+        return ClearDose(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def dose_history(self) -> GetDoseHistory:
+        return GetDoseHistory(uow=self._uow(), clock=self.clock)
+
     def list_printable(self) -> ListPrintable:
         return ListPrintable(uow=self._uow())
 
@@ -680,13 +1094,229 @@ class _UseCases:
         return SuggestMedicines(uow=self._uow(), clock=self.clock, ids=self.ids)
 
     def list_clinics(self) -> ListClinics:
-        return ListClinics(uow=self._uow())
+        return ListClinics(uow=self._uow(), clock=self.clock)
 
     def get_clinic_onboarding(self) -> GetClinicOnboarding:
         return GetClinicOnboarding(uow=self._uow())
 
     def messaging_costs(self) -> MessagingCosts:
         return MessagingCosts(uow=self._uow())
+
+    def clinic_usage(self) -> GetClinicUsage:
+        return GetClinicUsage(uow=self._uow(), clock=self.clock)
+
+    # --- M6c-P1: clinic applications ------------------------------------------------------------
+    def submit_application(self) -> SubmitApplication:
+        return SubmitApplication(
+            uow=self._uow(), clock=self.clock, ids=self.ids, storage=self.blob_storage
+        )
+
+    def confirm_application(self) -> ConfirmApplication:
+        return ConfirmApplication(
+            uow=self._uow(), clock=self.clock, ids=self.ids, secrets=self.refresh_secrets
+        )
+
+    # --- M6c-P2: the reviewer's workflow ---------------------------------------------------------
+    def list_review_queue(self) -> ListReviewQueue:
+        return ListReviewQueue(uow=self._uow())
+
+    def get_application(self) -> GetApplication:
+        return GetApplication(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def get_application_certificate(self) -> GetCertificate:
+        return GetCertificate(
+            uow=self._uow(), clock=self.clock, ids=self.ids, storage=self.blob_storage
+        )
+
+    def take_application(self) -> TakeApplication:
+        return TakeApplication(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def check_application_doctor(self) -> CheckDoctor:
+        return CheckDoctor(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def reject_application(self) -> RejectApplication:
+        return RejectApplication(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    # --- M6c-P3: approval and verification ---------------------------------------------------
+    def approve_application(self) -> ApproveApplication:
+        return ApproveApplication(
+            uow=self._uow(), clock=self.clock, ids=self.ids, secrets=self.invite_secrets
+        )
+
+    def verify_clinic_doctor(self) -> VerifyDoctor:
+        return VerifyDoctor(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def verify_clinic(self) -> VerifyClinic:
+        return VerifyClinic(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    # --- M6c-P4: suspension and the listing ---------------------------------------------------
+    def suspend_clinic(self) -> SuspendClinic:
+        return SuspendClinic(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def reactivate_clinic(self) -> ReactivateClinic:
+        return ReactivateClinic(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def get_listing(self) -> GetListing:
+        return GetListing(uow=self._uow(), clock=self.clock)
+
+    def set_listing(self) -> SetListing:
+        return SetListing(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def set_doctor_profile(self) -> SetDoctorProfile:
+        return SetDoctorProfile(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    # --- M6c-P6: directory search -------------------------------------------------------------
+    def search_clinics(self) -> SearchClinics:
+        return SearchClinics(
+            uow=self._uow(), clock=self.clock, reads_per_minute=self.public_reads_per_minute
+        )
+
+    def search_doctors(self) -> SearchDoctors:
+        return SearchDoctors(
+            uow=self._uow(), clock=self.clock, reads_per_minute=self.public_reads_per_minute
+        )
+
+    # --- M6d-P1: the fee schedule ---------------------------------------------------------------
+    def get_fees(self) -> GetFees:
+        return GetFees(uow=self._uow())
+
+    def add_service(self) -> AddService:
+        return AddService(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def change_service(self) -> ChangeService:
+        return ChangeService(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def set_doctor_price(self) -> SetDoctorPrice:
+        return SetDoctorPrice(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    # --- M6d-P2: bills and credit notes ----------------------------------------------------
+    def list_bills(self) -> ListBills:
+        return ListBills(uow=self._uow())
+
+    def get_bill(self) -> GetBill:
+        return GetBill(uow=self._uow())
+
+    def draft_bill(self) -> DraftBill:
+        return DraftBill(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def change_bill(self) -> ChangeBill:
+        return ChangeBill(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def discard_bill(self) -> DiscardBill:
+        return DiscardBill(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def issue_bill(self) -> IssueBill:
+        return IssueBill(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def credit_bill(self) -> CreditBill:
+        return CreditBill(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    # --- M6d-P3: payments, refunds and dues --------------------------------------------------
+    def record_payment(self) -> RecordPayment:
+        return RecordPayment(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def void_payment(self) -> VoidPayment:
+        return VoidPayment(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def list_dues(self) -> ListDues:
+        return ListDues(uow=self._uow())
+
+    # --- M6d-P4: receipts, receipt links and the portal's bills -----------------------------
+    def _receipt_files(self) -> ReceiptFiles:
+        return ReceiptFiles(renderer=self.pdf_renderer, storage=self.blob_storage)
+
+    def download_receipt(self) -> DownloadReceipt:
+        return DownloadReceipt(
+            uow=self._uow(), clock=self.clock, ids=self.ids, files=self._receipt_files()
+        )
+
+    def get_receipt_link(self) -> GetReceiptLink:
+        return GetReceiptLink(
+            uow=self._uow(),
+            clock=self.clock,
+            ids=self.ids,
+            tokens=self.link_tokens,
+            ttl_days=self.link_ttl_days,
+        )
+
+    def reset_receipt_link(self) -> ResetReceiptLink:
+        return ResetReceiptLink(
+            uow=self._uow(),
+            clock=self.clock,
+            ids=self.ids,
+            tokens=self.link_tokens,
+            ttl_days=self.link_ttl_days,
+        )
+
+    def view_link_receipt(self) -> ViewReceipt:
+        return ViewReceipt(uow=self._uow(), clock=self.clock, ids=self.ids, tokens=self.link_tokens)
+
+    def link_receipt_pdf(self) -> ReceiptPdfByLink:
+        return ReceiptPdfByLink(
+            uow=self._uow(),
+            clock=self.clock,
+            ids=self.ids,
+            tokens=self.link_tokens,
+            files=self._receipt_files(),
+        )
+
+    # --- M6d-P5: the daily collection --------------------------------------------------------
+    def get_collection(self) -> GetCollection:
+        return GetCollection(uow=self._uow(), clock=self.clock)
+
+    def export_collection(self) -> ExportCollection:
+        return ExportCollection(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def list_portal_bills(self) -> ListPortalBills:
+        return ListPortalBills(uow=self._uow())
+
+    def portal_receipt_pdf(self) -> PortalReceiptPdf:
+        return PortalReceiptPdf(uow=self._uow(), files=self._receipt_files())
+
+    # --- M6d-P7: plans and the trial ------------------------------------------------------------
+    def get_subscription(self) -> GetSubscription:
+        return GetSubscription(uow=self._uow(), clock=self.clock)
+
+    def set_plan(self) -> SetPlan:
+        return SetPlan(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    # --- M6d-P6: reports on visits ------------------------------------------------------------
+    def add_attachment(self) -> AddAttachment:
+        return AddAttachment(
+            uow=self._uow(), clock=self.clock, ids=self.ids, storage=self.blob_storage
+        )
+
+    def list_attachments(self) -> ListAttachments:
+        return ListAttachments(
+            uow=self._uow(), clock=self.clock, ids=self.ids, storage=self.blob_storage
+        )
+
+    def open_attachment(self) -> OpenAttachment:
+        return OpenAttachment(
+            uow=self._uow(), clock=self.clock, ids=self.ids, storage=self.blob_storage
+        )
+
+    def delete_attachment(self) -> DeleteAttachment:
+        return DeleteAttachment(
+            uow=self._uow(), clock=self.clock, ids=self.ids, storage=self.blob_storage
+        )
+
+    def share_attachment(self) -> ShareAttachment:
+        return ShareAttachment(
+            uow=self._uow(), clock=self.clock, ids=self.ids, storage=self.blob_storage
+        )
+
+    def list_portal_attachments(self) -> ListPortalAttachments:
+        return ListPortalAttachments(uow=self._uow())
+
+    def portal_attachment_file(self) -> PortalAttachmentFile:
+        return PortalAttachmentFile(uow=self._uow(), storage=self.blob_storage)
+
+    def get_sitemap(self) -> GetSitemap:
+        return GetSitemap(uow=self._uow(), clock=self.clock)
+
+    def set_doctor_visibility(self) -> SetDoctorVisibility:
+        return SetDoctorVisibility(uow=self._uow(), clock=self.clock, ids=self.ids)
 
     def _uow(self) -> SqlAlchemyUnitOfWork:
         return SqlAlchemyUnitOfWork(self.session_factory)
@@ -748,6 +1378,34 @@ def build_seed_dependencies(settings: AppSettings) -> SeedDependencies:
     )
 
 
+def build_support_uow(settings: AppSettings) -> UnitOfWork:
+    """A unit of work for the support commands (``delivery/cli/dose_data.py``, M6b-P3b)."""
+    configure_logging(settings)
+    return SqlAlchemyUnitOfWork(build_session_factory(build_engine(settings)))
+
+
+@dataclass(frozen=True, slots=True)
+class PatientDataRequests:
+    export: ExportPatientData
+    erase: ErasePatient
+
+
+def build_patient_data_requests(settings: AppSettings) -> PatientDataRequests:
+    """M9-P3 (RUNBOOK §43): the use cases behind ``delivery/cli/patient_data.py``."""
+    configure_logging(settings)
+    factory = build_session_factory(build_engine(settings))
+    storage = build_blob_storage(settings)
+    clock, ids = SystemClock(), Uuid7Generator()
+    return PatientDataRequests(
+        export=ExportPatientData(
+            uow=SqlAlchemyUnitOfWork(factory), storage=storage, clock=clock, ids=ids
+        ),
+        erase=ErasePatient(
+            uow=SqlAlchemyUnitOfWork(factory), storage=storage, clock=clock, ids=ids
+        ),
+    )
+
+
 def _interruptible_sleep(stop: threading.Event) -> Callable[[float], None]:
     """Sleep that ends at once when the worker is told to stop."""
 
@@ -757,8 +1415,37 @@ def _interruptible_sleep(stop: threading.Event) -> Callable[[float], None]:
     return sleep
 
 
+def build_llm(settings: AppSettings) -> LlmPort:
+    """The assistant's model (M7a-P2, ADR-0013, ADR-0024; spec assistant R1).
+
+    ``console`` answers by rules and is refused in production. A real provider in staging or
+    production also needs ``LLM_PATIENT_DATA_ALLOWED`` (the provider contract and privacy review).
+    """
+    if settings.LLM_PROVIDER == "console":
+        if settings.APP_ENV is AppEnv.PRODUCTION:
+            raise ValueError("LLM_PROVIDER=console answers by rules; refused in production")
+        return ConsoleLlm()
+    if settings.APP_ENV.is_deployed and not settings.LLM_PATIENT_DATA_ALLOWED:
+        raise ValueError(
+            "a real LLM_PROVIDER needs LLM_PATIENT_DATA_ALLOWED=true when deployed "
+            "(provider contract and privacy review, SECURITY_AND_COMPLIANCE.md §4)"
+        )
+    return OpenAICompatibleLlm(
+        provider=settings.LLM_PROVIDER,
+        api_key=settings.LLM_API_KEY.get_secret_value(),
+        base_url=settings.LLM_BASE_URL,
+        model=settings.LLM_MODEL,
+        timeout_seconds=float(settings.LLM_TIMEOUT_SECONDS),
+    )
+
+
 def build_messaging(settings: AppSettings) -> MessagingPort:
-    """The provider named by ``MESSAGING_PROVIDER`` (M5-P3); console is refused in production."""
+    """The provider named by ``MESSAGING_PROVIDER`` (M5-P3); console is refused in production.
+
+    M9-P1: ``disabled`` sends nothing and says so on each message, so it is allowed there.
+    """
+    if settings.MESSAGING_PROVIDER == "disabled":
+        return DisabledMessagingAdapter()
     if settings.MESSAGING_PROVIDER == "whatsapp_cloud":
         return WhatsAppCloudAdapter(
             phone_number_id=settings.WHATSAPP_PHONE_NUMBER_ID,
@@ -785,6 +1472,19 @@ def build_email(settings: AppSettings) -> EmailPort:
     if settings.APP_ENV is AppEnv.PRODUCTION:
         raise ValueError("EMAIL_PROVIDER=console sends nothing; refused in production")
     return ConsoleEmailAdapter()
+
+
+def build_push(settings: AppSettings) -> WebPushPort:
+    """M7e-E3 (ADR-0025): web push, or the console (sends nothing; refused in production)."""
+    if settings.PUSH_PROVIDER == "webpush":
+        return PyWebPushAdapter(
+            private_key=settings.VAPID_PRIVATE_KEY.get_secret_value(),
+            public_key=settings.VAPID_PUBLIC_KEY,
+            subject=settings.VAPID_SUBJECT,
+        )
+    if settings.APP_ENV is AppEnv.PRODUCTION:
+        raise ValueError("PUSH_PROVIDER=console sends nothing; refused in production")
+    return ConsolePushAdapter()
 
 
 def build_sms(settings: AppSettings) -> MessagingPort | None:
@@ -851,6 +1551,20 @@ def _messaging_handlers(
         REMINDER_KIND: SendReminder(sender=sender, ids=ids, fallback=fallback),
         NO_SHOW_SWEEP_KIND: SweepNoShows(uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids),
         MARK_NO_SHOWS_KIND: MarkNoShows(uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids),
+        # M6b-P5 (booking-requests R32): persist the expiry of unanswered requests.
+        REQUEST_EXPIRY_SWEEP_KIND: SweepRequestExpiry(
+            uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids
+        ),
+        EXPIRE_REQUESTS_KIND: ExpireBookingRequests(
+            uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids
+        ),
+        # M6b-P6 (portal R65, R66): medicine-due notices from the reminder choices.
+        MEDICINE_DUE_SWEEP_KIND: SweepMedicineDue(
+            uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids
+        ),
+        NOTIFY_MEDICINE_DUE_KIND: NotifyMedicineDue(
+            uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids
+        ),
         BOOKING_CONFIRMATION_KIND: SendBookingConfirmation(sender=sender),
         # M6a-P8 (decision 7A): a visit the clinic cancelled.
         CANCELLATION_NOTICE_KIND: SendCancellationNotice(sender=sender),
@@ -873,10 +1587,16 @@ def build_worker(settings: AppSettings, stop: threading.Event) -> Worker:
     factory = build_session_factory(build_engine(settings))
     clock = SystemClock()
     ids = Uuid7Generator()
-    store = SqlAlchemyJobStore(factory)
+    store = SqlAlchemyJobStore(
+        factory,
+        # M7b (prescription-uploads R4): the upload worker and the default worker split the queue.
+        only=UPLOAD_KINDS if settings.WORKER_QUEUE == "uploads" else frozenset(),
+        skip=UPLOAD_KINDS if settings.WORKER_QUEUE == "default" else frozenset(),
+    )
     # Jitter only spreads retries out; it needs no cryptographic randomness.
     rand = random.SystemRandom().random
     email = build_email(settings)
+    blobs = build_blob_storage(settings)
     handlers: dict[str, JobHandler] = {
         PURGE_KIND: PurgeExpired(uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids),
         AUTH_EMAIL_KIND: SendAuthEmail(
@@ -894,6 +1614,44 @@ def build_worker(settings: AppSettings, stop: threading.Event) -> Worker:
             secrets=Sha256RefreshTokenSecrets(),
             email=email,
             public_base_url=settings.PUBLIC_BASE_URL,
+        ),
+        # M6b-P6 (portal R63): a booking answer by email, at most once per notice.
+        PATIENT_EMAIL_KIND: SendPatientEmail(
+            uow=SqlAlchemyUnitOfWork(factory), email=email, public_base_url=settings.PUBLIC_BASE_URL
+        ),
+        # M7e-E3 (web-push R30-R37): one push to one device for one notice.
+        PUSH_KIND: SendPush(
+            uow=SqlAlchemyUnitOfWork(factory),
+            clock=clock,
+            push=build_push(settings),
+            cipher=FernetTextCipher(settings.messaging_phone_keys()),
+        ),
+        # M6c-P1 (clinic-onboarding R11-R14): an application's emails, and unconfirmed ones deleted.
+        APPLICATION_EMAIL_KIND: SendApplicationEmail(
+            uow=SqlAlchemyUnitOfWork(factory),
+            clock=clock,
+            secrets=Sha256RefreshTokenSecrets(),
+            email=email,
+            public_base_url=settings.PUBLIC_BASE_URL,
+        ),
+        APPLICATION_PURGE_KIND: PurgeApplications(
+            uow=SqlAlchemyUnitOfWork(factory), clock=clock, storage=blobs
+        ),
+        # M7b (prescription-uploads R4-R8, R18): claimed only where WORKER_QUEUE allows.
+        PROCESS_UPLOAD_KIND: ProcessUpload(
+            uow=SqlAlchemyUnitOfWork(factory),
+            clock=clock,
+            ids=ids,
+            storage=blobs,
+            scanner=ClamdScanner(
+                host=settings.CLAMD_HOST,
+                port=settings.CLAMD_PORT,
+                timeout_seconds=float(settings.CLAMD_TIMEOUT_SECONDS),
+            ),
+            reader=PrescriptionIdentifierReader(),
+        ),
+        UPLOAD_SWEEP_KIND: SweepUploads(
+            uow=SqlAlchemyUnitOfWork(factory), clock=clock, storage=blobs
         ),
         **_messaging_handlers(settings, factory, clock, ids),
     }
@@ -929,6 +1687,7 @@ def create_app(
     pdf_renderer: PdfRendererPort | None = None,
     blob_storage: BlobStoragePort | None = None,
     oidc: OidcPort | None = None,
+    llm: LlmPort | None = None,
 ) -> Flask:
     """Build and wire the Flask application from validated settings.
 
@@ -989,6 +1748,13 @@ def create_app(
         whatsapp_app_secret=settings.WHATSAPP_APP_SECRET.get_secret_value(),
         whatsapp_verify_token=settings.WHATSAPP_VERIFY_TOKEN.get_secret_value(),
         phones=FernetPhoneCipher(settings.messaging_phone_keys()),
+        public_base_url=settings.PUBLIC_BASE_URL,
+        public_reads_per_minute=settings.PUBLIC_READS_PER_MINUTE,
+        sign_ins_per_minute=settings.SIGN_INS_PER_MINUTE,
+        push_cipher=FernetTextCipher(settings.messaging_phone_keys()),
+        vapid_public_key=settings.VAPID_PUBLIC_KEY,
+        llm=llm or build_llm(settings),
+        proposal_signer=HmacProposalSigner(signing_key),
     )
 
     # static_folder=None: the API serves JSON only, so there is no static route
@@ -1002,7 +1768,11 @@ def create_app(
     # each route's access policy decides who may continue; error handlers wrap
     # everything so failures still carry the request_id.
     register_request_middleware(app)
-    register_request_info(app, HmacIpHasher(settings.AUDIT_IP_SALT.get_secret_value()))
+    register_request_info(
+        app,
+        HmacIpHasher(settings.AUDIT_IP_SALT.get_secret_value()),
+        proxy_secret=settings.TRUSTED_PROXY_SECRET.get_secret_value(),
+    )
     register_csrf_protection(app)
     register_access_control(app, use_cases)
     register_error_handlers(app)
@@ -1019,20 +1789,51 @@ def create_app(
         create_ops_blueprint(use_cases, public_base_url=settings.PUBLIC_BASE_URL)
     )
     app.register_blueprint(create_patients_blueprint(use_cases))
+    app.register_blueprint(
+        create_patient_portal_blueprint(use_cases, public_base_url=settings.PUBLIC_BASE_URL)
+    )
+    app.register_blueprint(create_portal_records_blueprint(use_cases))
     app.register_blueprint(create_my_patients_blueprint(use_cases))
     app.register_blueprint(create_scheduling_blueprint(use_cases))
     app.register_blueprint(create_appointments_blueprint(use_cases))
     app.register_blueprint(create_visits_blueprint(use_cases))
+    app.register_blueprint(create_attachments_blueprint(use_cases))
+    app.register_blueprint(create_subscriptions_blueprint(use_cases))
     app.register_blueprint(
         create_prescriptions_blueprint(use_cases, public_base_url=settings.PUBLIC_BASE_URL)
     )
     app.register_blueprint(create_public_links_blueprint(use_cases))
+    app.register_blueprint(create_public_clinics_blueprint(use_cases))
+    app.register_blueprint(create_public_applications_blueprint(use_cases))
+    app.register_blueprint(create_ops_applications_blueprint(use_cases))
+    app.register_blueprint(create_ops_verification_blueprint(use_cases))
+    app.register_blueprint(create_ops_suspension_blueprint(use_cases))
+    app.register_blueprint(create_listing_blueprint(use_cases))
+    app.register_blueprint(create_fees_blueprint(use_cases))
+    app.register_blueprint(
+        create_bills_blueprint(use_cases, public_base_url=settings.PUBLIC_BASE_URL)
+    )
+    app.register_blueprint(create_dues_blueprint(use_cases))
+    app.register_blueprint(create_collection_blueprint(use_cases))
+    app.register_blueprint(create_public_search_blueprint(use_cases))
+    app.register_blueprint(
+        create_public_sitemap_blueprint(use_cases, public_base_url=settings.PUBLIC_BASE_URL)
+    )
+    app.register_blueprint(create_public_queue_blueprint(use_cases))
+    app.register_blueprint(create_booking_requests_blueprint(use_cases))
     app.register_blueprint(create_rx_library_blueprint(use_cases))
     app.register_blueprint(create_whatsapp_webhook_blueprint(use_cases))
     app.register_blueprint(create_reminders_blueprint(use_cases))
     app.register_blueprint(create_dashboard_blueprint(use_cases))
     app.register_blueprint(create_notifications_blueprint(use_cases))
     app.register_blueprint(create_audit_log_blueprint(use_cases))
+    # M7a (spec assistant): the patient and staff assistants.
+    app.register_blueprint(create_assistant_blueprint(use_cases))
+    # M7b (spec prescription-uploads): verified uploads and typed codes.
+    app.register_blueprint(create_prescription_uploads_blueprint(use_cases))
+    # M7e-E2 (ADR-0025): web push devices for patients and staff, and the public config.
+    for push_blueprint in create_push_blueprints(use_cases):
+        app.register_blueprint(push_blueprint)
     # Default deny: refuse to start with an undeclared route (spec R6-R10).
     check_every_route_has_policy(app)
 

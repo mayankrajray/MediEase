@@ -32,7 +32,7 @@ export interface AppointmentApi {
   readonly sessions: (date: string, doctorId?: string) => Promise<readonly DoctorSession[]>;
   readonly book: (body: S["NewAppointment"]) => Promise<Appointment>;
   readonly cancel: (id: string, reason: CancelReason, note?: string) => Promise<Appointment>;
-  readonly reschedule: (id: string, sessionId: string, slotStart?: string) => Promise<Appointment>;
+  readonly reschedule: (id: string, sessionId: string, slotStart?: string, overrideHold?: boolean) => Promise<Appointment>;
   readonly transition: (id: string, from: AppointmentStatus, to: AppointmentStatus) => Promise<Appointment>;
   readonly walkIn: (doctorId: string, patientId: string) => Promise<Appointment>;
   readonly patientAppointments: (patientId: string) => Promise<readonly Appointment[]>;
@@ -45,6 +45,30 @@ export interface AppointmentApi {
   readonly toMove: (doctorId?: string) => Promise<readonly BookingToMove[]>;
   /** M6a-P8 (FR-APT-08): the clinic's appointment reminders (owners). */
   readonly setReminders: (change: ReminderSettings) => Promise<unknown>;
+  /** M6b-P4, P5 (R44, R45): the inbox, open (oldest first) or answered (last 7 days), with counts. */
+  readonly bookingRequests: (state?: "open" | "answered") => Promise<BookingInbox>;
+  /** M6b-P5 (R36): the records that may be the request's patient. */
+  readonly requestCandidates: (id: string) => Promise<RequestCandidates>;
+  readonly acceptRequest: (id: string, record: RecordChoice) => Promise<RequestAnswer>;
+  readonly declineRequest: (id: string, reason: StaffDeclineReason, note?: string) => Promise<RequestAnswer>;
+  readonly proposeTime: (id: string, sessionId: string, slotStart: string | undefined, record: RecordChoice) => Promise<RequestAnswer>;
+  /** M6b-P4 (R20): how long a request holds its slot, and whether the form asks age and sex (owners). */
+  readonly setRequestSettings: (change: RequestSettings) => Promise<unknown>;
+  /** M6b-P6 (R69): the appointment's live token link, to send to the patient (APPOINTMENTS_MANAGE). */
+  readonly liveLink: (id: string) => Promise<LiveLink>;
+}
+
+export type LiveLink = S["LiveLink"];
+
+export type StaffBookingRequest = S["StaffBookingRequest"];
+export type BookingInbox = S["StaffBookingRequestList"];
+export type RequestCandidates = S["RequestCandidateList"];
+export type RequestAnswer = S["RequestAnswer"];
+export type RecordChoice = S["RequestRecordChoice"];
+export type StaffDeclineReason = S["RequestDecline"]["reason"];
+export interface RequestSettings {
+  readonly request_hold_minutes?: number;
+  readonly request_requires_age_sex?: boolean;
 }
 
 export type BookingToMove = S["BookingToMove"];
@@ -75,11 +99,15 @@ export function useAppointmentApi(): AppointmentApi {
             appt(id),
           )
         ).data,
-      reschedule: async (id, sessionId, slotStart) =>
+      reschedule: async (id, sessionId, slotStart, overrideHold) =>
         (
           await sessionPost(
             "/api/v1/appointments/{appointment_id}/reschedule",
-            { session_id: sessionId, ...(slotStart === undefined ? {} : { slot_start: slotStart }) },
+            {
+              session_id: sessionId,
+              ...(slotStart === undefined ? {} : { slot_start: slotStart }),
+              ...(overrideHold === true ? { override_hold: true } : {}),
+            },
             appt(id),
           )
         ).data,
@@ -117,6 +145,30 @@ export function useAppointmentApi(): AppointmentApi {
           })
         ).data.items,
       setReminders: async (change) => (await sessionPatch("/api/v1/clinic", change, base)).data,
+      bookingRequests: async (state = "open") =>
+        (await sessionGet("/api/v1/booking-requests", { ...base, query: { state } })).data,
+      requestCandidates: async (id) =>
+        (await sessionGet("/api/v1/booking-requests/{request_id}/candidates", { ...base, pathParams: { request_id: id } })).data,
+      acceptRequest: async (id, record) =>
+        (await sessionPost("/api/v1/booking-requests/{request_id}/accept", record, { ...base, pathParams: { request_id: id } })).data,
+      declineRequest: async (id, reason, note) =>
+        (
+          await sessionPost(
+            "/api/v1/booking-requests/{request_id}/decline",
+            { reason, ...(note === undefined || note.trim() === "" ? {} : { note: note.trim() }) },
+            { ...base, pathParams: { request_id: id } },
+          )
+        ).data,
+      proposeTime: async (id, sessionId, slotStart, record) =>
+        (
+          await sessionPost(
+            "/api/v1/booking-requests/{request_id}/propose",
+            { session_id: sessionId, ...(slotStart === undefined ? {} : { slot_start: slotStart }), ...record },
+            { ...base, pathParams: { request_id: id } },
+          )
+        ).data,
+      setRequestSettings: async (change) => (await sessionPatch("/api/v1/clinic", change, base)).data,
+      liveLink: async (id) => (await sessionGet("/api/v1/appointments/{appointment_id}/live-link", appt(id))).data,
     };
   }, [clinicId]);
 }

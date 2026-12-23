@@ -23,6 +23,7 @@ issued before M4-P5), reset a locked link, replace a link. IDs only in audit and
 from __future__ import annotations
 
 import hmac
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
@@ -42,7 +43,7 @@ from mediease_api.domain.links.errors import (
     LinkLocked,
     LinkRateLimited,
 )
-from mediease_api.domain.links.link import PatientLink
+from mediease_api.domain.links.link import LinkPurpose, PatientLink
 from mediease_api.domain.links.token import Kind, LinkClaims, ViewClaims
 from mediease_api.domain.patients.patient import Language
 from mediease_api.domain.prescriptions.errors import NotIssued
@@ -94,7 +95,7 @@ class LinkTokens:
         claims = LinkClaims(
             jti=link.id,
             cid=link.clinic_id,
-            rid=link.prescription_id,
+            rid=link.resource_id,
             purpose=link.purpose,
             exp=link.expires_at,
         )
@@ -107,6 +108,14 @@ class LinkTokens:
     def view_token(self, link: PatientLink, expires_at: datetime) -> str:
         claims = ViewClaims(jti=link.id, exp=expires_at.replace(microsecond=0))
         return self._sign(Kind.VIEW, self.current_key_id, tokens.view_claims_bytes(claims))
+
+    def queue_token(self, claims: tokens.QueueClaims) -> str:
+        """M6b-P6 (R69): a live-queue link, signed with the current key."""
+        return self._sign(Kind.QUEUE, self.current_key_id, tokens.queue_claims_bytes(claims))
+
+    def queue_claims(self, token: str) -> tokens.QueueClaims:
+        """``LinkInvalid`` for anything that is not a live-queue link signed by a known key."""
+        return tokens.read_queue_claims(self._verified(token, Kind.QUEUE))
 
     def check_view(self, token: str | None, link: PatientLink, now: datetime) -> None:
         if not token:
@@ -132,6 +141,7 @@ class LinkSummary:
     clinic_name: str
     language: Language
     locked: bool
+    purpose: LinkPurpose = LinkPurpose.RX_VIEW
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,13 +190,14 @@ def _patient_audit(
     action: AuditAction,
     link: PatientLink,
     now: datetime,
+    actor_type: ActorType = ActorType.PATIENT_LINK,
     **metadata: str,
 ) -> None:
     uow.audit.record(
         AuditEvent.record(
             id=ids.new_id(),
             action=action,
-            actor_type=ActorType.PATIENT_LINK,
+            actor_type=actor_type,
             now=now,
             clinic_id=link.clinic_id,
             entity_type=ENTITY_TYPE,
@@ -196,6 +207,54 @@ def _patient_audit(
             metadata=metadata,
         )
     )
+
+
+def check_last4(
+    uow: UnitOfWork,
+    tenant: TenantRepositories,
+    link: PatientLink,
+    last4: str,
+    *,
+    ids: IdPort,
+    info: RequestInfo,
+    now: datetime,
+    actor_type: ActorType,
+) -> None:
+    """R10, AC3: the last-4 check, on a link locked for update by the caller.
+
+    A wrong answer counts (the fifth locks the link), is audited and **committed** here, then
+    raises ``LINK_CHALLENGE_FAILED`` or ``LINK_LOCKED``. A right answer returns with nothing
+    changed; the caller records it (an open on the page, a success in the portal, M6b-P1).
+    """
+    if link.is_locked:
+        logger.info("patient_link.locked_attempt", link_id=str(link.id))
+        raise LinkLocked()
+    patient = tenant.patients.get(link.patient_id)
+    assert patient is not None
+    expected = patient.phone.e164[-4:].encode()
+    if hmac.compare_digest(expected, last4.encode()):
+        return
+    left = link.record_failure(now)
+    tenant.patient_links.update(link)
+    attempt = str(link.failed_challenges)
+    _patient_audit(
+        uow,
+        ids,
+        info,
+        AuditAction.PATIENT_LINK_CHALLENGE_FAILED,
+        link,
+        now,
+        actor_type,
+        attempt=attempt,
+    )
+    if link.is_locked:
+        _patient_audit(uow, ids, info, AuditAction.PATIENT_LINK_LOCKED, link, now, actor_type)
+    uow.commit()
+    logger.info("patient_link.challenge_failed", link_id=str(link.id), attempt=attempt)
+    if link.is_locked:
+        logger.info("patient_link.locked", link_id=str(link.id))
+        raise LinkLocked()
+    raise ChallengeFailed(left)
 
 
 class _Public:
@@ -237,7 +296,7 @@ class _Public:
         link = tenant.patient_links.get(claims.jti, for_update=for_update)
         if (
             link is None
-            or link.prescription_id != claims.rid
+            or link.resource_id != claims.rid
             or link.purpose is not claims.purpose
             or link.expires_at != claims.exp
             or self._tokens.link_token(link) != token
@@ -259,7 +318,7 @@ class DescribeLink(_Public):
             patient = tenant.patients.get(link.patient_id)
             assert patient is not None
             clinic = load_clinic(uow, link.clinic_id)
-        return LinkSummary(clinic.name, patient.language, link.is_locked)
+        return LinkSummary(clinic.name, patient.language, link.is_locked, link.purpose)
 
 
 class VerifyChallenge(_Public):
@@ -270,48 +329,43 @@ class VerifyChallenge(_Public):
         with self._uow as uow:
             tenant = uow.tenant(claims.cid)
             link = self._load(tenant, token, claims, for_update=True)
-            if link.is_locked:
-                logger.info("patient_link.locked_attempt", link_id=str(link.id))
-                raise LinkLocked()
-            patient = tenant.patients.get(link.patient_id)
-            assert patient is not None
             now = self._clock.now()
-            expected = patient.phone.e164[-4:].encode()
-            if not hmac.compare_digest(expected, last4.encode()):
-                left = link.record_failure(now)
-                tenant.patient_links.update(link)
-                attempt = str(link.failed_challenges)
+            check_last4(
+                uow,
+                tenant,
+                link,
+                last4,
+                ids=self._ids,
+                info=info,
+                now=now,
+                actor_type=ActorType.PATIENT_LINK,
+            )
+            link.record_open(now)
+            tenant.patient_links.update(link)
+            if link.purpose is LinkPurpose.RECEIPT:
+                # M6d-P4 (billing R50): a receipt link opened; the bill, nothing else.
                 _patient_audit(
                     uow,
                     self._ids,
                     info,
-                    AuditAction.PATIENT_LINK_CHALLENGE_FAILED,
+                    AuditAction.RECEIPT_LINK_OPENED,
                     link,
                     now,
-                    attempt=attempt,
+                    bill_id=str(link.resource_id),
                 )
-                if link.is_locked:
-                    _patient_audit(uow, self._ids, info, AuditAction.PATIENT_LINK_LOCKED, link, now)
-                uow.commit()
-                logger.info("patient_link.challenge_failed", link_id=str(link.id), attempt=attempt)
-                if link.is_locked:
-                    logger.info("patient_link.locked", link_id=str(link.id))
-                    raise LinkLocked()
-                raise ChallengeFailed(left)
-            link.record_open(now)
-            tenant.patient_links.update(link)
-            latest = latest_issued(_chain(tenant, _first(tenant, link)))
-            assert latest is not None
-            _patient_audit(
-                uow,
-                self._ids,
-                info,
-                AuditAction.PATIENT_LINK_OPENED,
-                link,
-                now,
-                version=str(latest.version),
-                prescription_id=str(latest.id),
-            )
+            else:
+                latest = latest_issued(_chain(tenant, _first(tenant, link)))
+                assert latest is not None
+                _patient_audit(
+                    uow,
+                    self._ids,
+                    info,
+                    AuditAction.PATIENT_LINK_OPENED,
+                    link,
+                    now,
+                    version=str(latest.version),
+                    prescription_id=str(latest.id),
+                )
             uow.commit()
         logger.info("patient_link.opened", link_id=str(link.id))
         expires = link.view_expiry(now).replace(microsecond=0)
@@ -343,9 +397,49 @@ class ViewPrescription(_Public):
 
 
 def _first(tenant: TenantRepositories, link: PatientLink) -> Prescription:
-    rx = tenant.prescriptions.get(link.prescription_id)
+    rx = tenant.prescriptions.get(link.rx_id)
     assert rx is not None  # the foreign key keeps it
     return rx
+
+
+class ProveWithLink(_Public):
+    """M6b-P1 (patient portal spec R6): the page's own last-4 check, for linking an account.
+
+    The same token checks, rate limits, row lock, counter and lockout as ``VerifyChallenge``; a
+    wrong answer is audited as the signed-in ``PATIENT``. A right answer clears the count (no
+    open is counted: the page was not shown) and runs ``then`` in the same transaction, which
+    commits only if ``then`` returns.
+    """
+
+    def execute[T](
+        self,
+        token: str,
+        last4: str,
+        info: RequestInfo,
+        then: Callable[[UnitOfWork, TenantRepositories, PatientLink], T],
+    ) -> T:
+        claims = self._claims(token, info)
+        with self._uow as uow:
+            tenant = uow.tenant(claims.cid)
+            link = self._load(tenant, token, claims, for_update=True)
+            # Only a prescription link links an account (a receipt link does not, M6d-P4).
+            link.rx_id  # noqa: B018 - raises LinkInvalid for any other link
+            now = self._clock.now()
+            check_last4(
+                uow,
+                tenant,
+                link,
+                last4,
+                ids=self._ids,
+                info=info,
+                now=now,
+                actor_type=ActorType.PATIENT,
+            )
+            link.record_success(now)
+            tenant.patient_links.update(link)
+            result = then(uow, tenant, link)
+            uow.commit()
+        return result
 
 
 # --- Staff (decision 6A) -------------------------------------------------------------------------
@@ -401,7 +495,7 @@ class _Staff:
             clinic_id=ctx.clinic_id,
             entity_type=ENTITY_TYPE,
             entity_id=link.id,
-            metadata={"prescription_id": str(link.prescription_id), **meta},
+            metadata={"prescription_id": str(link.rx_id), **meta},
         )
 
     def _new(

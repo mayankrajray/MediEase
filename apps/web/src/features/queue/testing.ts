@@ -52,6 +52,7 @@ export function session(overrides: Partial<DoctorSession> = {}): DoctorSession {
     available: 11,
     next_token: 2,
     slots: [],
+    held: [],
     ...overrides,
   };
 }
@@ -100,6 +101,7 @@ export function queueOf(entries: readonly Partial<Appointment>[], name = "Asha R
           wait_minutes: e.status === "ARRIVED" ? 0 : null,
           visit_id: null,
           prescription: null,
+          dues_paise: 0,
           ...(extras[i] ?? {}),
         })),
       },

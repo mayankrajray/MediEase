@@ -37,6 +37,19 @@ Alembic revisions in `apps/api/migrations/versions/` (how to add one: `apps/api/
 | `0011` | `rx_favourites`, `rx_templates`; `prescription_items.favourite_id`, `prescriptions.template_id`; the medicine-name prefix index | M4-P3 |
 | `0012` | `clinics.rx_paper_size` (`A5` for existing clinics; `A5` \| `A4`) | M4-P4 |
 | `0013` | `patient_links`, `public_rate_limits`; `prescriptions.layout_version` (1 for existing rows) | M4-P5 |
+| `0032` | `clinic_applications`, `clinic_application_doctors`, the reference sequence; actor `APPLICANT`; two system job kinds | M6c-P1 |
+| `0033` | `users.ops_roles`; the review columns on `clinic_applications`; `clinic_application_checks` | M6c-P2 |
+| `0035` | The `pg_trgm` extension (directory search, ADR-0021) | M6c-P6 |
+| `0034` | Verification on `clinics` and `doctors`; `clinics.listed`, `listed_at`, `search_indexing`; `doctors.visible`, `languages`, `fee_paise`; decline reason `CLINIC_UNAVAILABLE` | M6c-P3..P5 |
+| `0036` | `clinic_services`, `doctor_service_prices`; `doctors.show_fee`; the starting services and the M6c fees carried over (`doctors.fee_paise` deprecated) | M6d-P1 |
+| `0037` | `bills` (bills and credit notes), `bill_lines` | M6d-P2 |
+| `0038` | `payments` (payments and refunds, voids) | M6d-P3 |
+| `0039` | `patient_links.bill_id` and purpose `RECEIPT`; `prescription_id` nullable | M6d-P4 |
+| `0040` | `visit_attachments` (reports on visits) | M6d-P6 |
+| `0041` | `clinic_subscriptions` (plans and trials); every existing clinic on `PLUS` with no trial | M6d-P7 |
+| `0042` | `prescription_uploads`; `ck_jobs_system_kind` gains `process_prescription_upload` and `purge_prescription_uploads` | M7b-P6 |
+| `0043` | `push_subscriptions`; `PUSH` in the channel CHECKs of `notification_preferences` and `patient_notification_preferences` | M7e-E2 |
+| `0044` | `appointment.reminder` and `follow_up.due` in the kind CHECKs of `patient_notifications` and `patient_notification_preferences`; `SENT_IN_APP` in `ck_reminders_status` | M7e-E4 |
 
 Constraint names follow one convention (`adapters/db/models/base.py`): `pk_<table>`,
 `fk_<table>_<column>_<referred table>`, `uq_<table>_<columns>`, `ck_<table>_<name>`,
@@ -406,6 +419,7 @@ One version of a visit's prescription chain (spec R4-R6, R14; decisions 1A-6A).
 | revision | integer not null default 1 | +1 per save; `PUT`/issue must send it (`RX_STALE`) |
 | advice | jsonb not null | `{diet[], activity[], return_if[], notes}` — **clinical**, as written |
 | follow_up_date | date null | After the issue date, within a year; for M5's reminders |
+| starts_on | date null | M6b-P3 (migration `0027`, prescriptions R24): the course's first day, within 30 days of the issue day; **null = the issue day** on the clinic's calendar (not backfilled: issued rows are immutable) |
 | language | text null | `en` \| `hi`: the patient's preference at issue; the PDF uses it (R20) |
 | issued_at | timestamptz null | |
 | doctor_snapshot | jsonb null | Name, qualification, registration number and council, specialty **as printed** |
@@ -432,9 +446,14 @@ row under the same key.
 
 ### `prescription_items` (migration `0010`, M4-P2)
 `id, clinic_id, prescription_id, position (UNIQUE per prescription, from 1), medicine_name
-(1–200), form, strength, dose, quantity (≤ 100 each), frequency (spec §3 codes, CHECK),
-frequency_text (≤ 100; set ⇔ frequency CUSTOM), timing (BEFORE_FOOD | AFTER_FOOD | WITH_FOOD |
-EMPTY_STOMACH | BEDTIME | ANY), duration_days (1–365), preparation jsonb [{code, text}],
+(1–200), form, strength, dose, quantity (≤ 100 each), frequency (CHECK `ck_prescription_items_frequency`:
+from M6b-P3 / migration `0027` a 0/1 pattern of 3 or 4 slots with at least one 1, or SOS, ONCE,
+CUSTOM; `domain/prescriptions/schedule.py`), frequency_text (≤ 100; set ⇔ frequency CUSTOM),
+timing (BEFORE_FOOD | AFTER_FOOD | WITH_FOOD | EMPTY_STOMACH | BEDTIME | ANY), duration_days
+(1–365), duration_kind (M6b-P3: DAYS | UNTIL_REVIEW | ONGOING | null = not stated; DAYS ⇔
+duration_days, `ck_prescription_items_duration_days_with_kind`; rows from before 0027 keep a
+null kind and read as DAYS when they have days), preparation jsonb [{code, text}] (M6b-P3 adds
+WITH_WATER, WITH_WARM_WATER, WITH_MILK),
 storage jsonb [{code, days}], warnings (≤ 500), notes (≤ 1,000)` — all clinical, never logged.
 Trigger `prescription_items_frozen` allows `INSERT`/`UPDATE`/`DELETE` only while the parent is a
 draft; `TRUNCATE` refused.
@@ -498,7 +517,7 @@ Tenant-scoped (`SqlAlchemyReminderRepository`).
 | appointment_id | uuid null FK appointments | M6a-P8: set exactly when the source is `APPOINTMENT` (`ck_reminders_appointment_id`); index `ix_reminders_appointment_id` |
 | follow_up_date | date | The follow-up date; for an appointment reminder, the visit date |
 | due_at | timestamptz | Follow-up: 09:00 clinic time the day before (now if past). Appointment: 19:00 the day before, or N hours before the visit (`clinics.reminder_*`). Never 21:00–08:00 |
-| status | text | `SCHEDULED` \| `SENT` \| `CANCELLED` \| `SKIPPED_NO_CONSENT` \| `FAILED`; once `SENT`, the visible status is the message's (decision 3A) |
+| status | text | `SCHEDULED` \| `SENT` \| `CANCELLED` \| `SKIPPED_NO_CONSENT` \| `FAILED` \| `SENT_IN_APP` (M7e-E4: no WhatsApp consent, the linked app account was told); once `SENT`, the visible status is the message's (decision 3A) |
 | revision | smallint | Bumped by every move, deferral or cancel; each `send_reminder` job carries the revision it was made for (decision 1A) |
 | error_code | text null | `REM_CLINIC_PHONE_MISSING` on `FAILED`; from M6a-P8 `REM_APPOINTMENT_CHANGED` or `REM_TOO_LATE` on an appointment reminder the system cancelled at send time |
 | created_by, cancelled_by | uuid null FK users | `created_by` null (from `0024`) when the system scheduled it (every appointment reminder); `cancelled_by` null when the system cancelled it |
@@ -610,6 +629,8 @@ clinic. It holds no clinic data until a clinic links it (M6b, FR-PRT-06).
 | status | text not null | `ACTIVE` \| `DISABLED` |
 | password_hash | text null | Argon2id, the staff policy |
 | failed_login_count, locked_until, last_login_at | | The staff lockout (FR-AUTH-04) |
+| language | text not null default `'en'` | M6b-P2 (migration `0026`): the portal's language, `en` \| `hi` (`ck_patient_accounts_language`); set at sign-up from the page, changed by `PATCH /portal/me` |
+| morning_time, afternoon_time, evening_time, night_time | time not null, defaults 08:00, 14:00, 18:00, 21:00 | M6b-P3 (migration `0027`, portal R34): the person's times of day for the medicine plan; 05:00–23:30 and increasing (`ck_patient_accounts_slot_times_in_order`). They never change a prescription |
 | created_at, updated_at | timestamptz | |
 
 ### `patient_refresh_tokens`
@@ -699,6 +720,385 @@ M6a-P8 adds no table for *Bookings to move* (FR-APT-09): the list is derived fro
 (`BOOKED` or `ARRIVED`, from today) whose `sessions` row is `CLOSED`. The clinic job kind
 `send_cancellation_notice` (key `appointment_cancelled:<appointment>`) needs no migration either.
 
+## M6b — Patient account links (migration `0025`, M6b-P1)
+
+Patient portal spec R1-R9. Both tables are **tenant data** with scoped repositories
+(`SqlAlchemyPortalLinkRepository`, `SqlAlchemyPortalInviteRepository`). The portal's one
+cross-clinic start, `SqlAlchemyPortalLookup` (`uow.portal_lookup`), is a reviewed tenancy
+exception: an account's active links (IDs, method, dates) and an invite digest's clinic ID only.
+
+### `patient_account_links`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| patient_id | uuid FK patients not null | The clinic's record |
+| account_id | uuid FK patient_accounts not null | The patient's account |
+| method | text not null | `INVITE` \| `RX_LINK` (CHECK); `BOOKING` arrives in P5 |
+| created_at | timestamptz not null | |
+| created_by_user_id | uuid FK users null | The staff member behind an invite; null for a prescription link |
+| revoked_at, revoked_by | timestamptz, text null | Both or neither (`ck_patient_account_links_revoked_together`); `PATIENT` \| `STAFF` |
+
+One **active** link per record (`uq_patient_account_links_patient_active` on
+`(clinic_id, patient_id) WHERE revoked_at IS NULL`) and per account in a clinic
+(`uq_patient_account_links_account_active`); `ix_patient_account_links_account_id_active` serves
+the portal scope. Revoked rows are kept as history and never deleted.
+
+### `patient_portal_invites`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| patient_id | uuid FK patients not null | |
+| token_hash | text unique | SHA-256 of a 256-bit secret; the secret is returned once and never stored |
+| expires_at, created_at | timestamptz not null | Seven days |
+| used_at, used_by_account_id | timestamptz, uuid FK patient_accounts null | Both or neither (`ck_patient_portal_invites_used_together`) |
+| superseded_at | timestamptz null | A newer invite replaced it; never both used and superseded |
+| created_by | uuid FK users not null | |
+
+One pending invite per record (`uq_patient_portal_invites_patient_pending`, partial on
+`used_at IS NULL AND superseded_at IS NULL`). Expired invites are kept (a few rows per patient);
+a purge can be added with the retention job if they ever matter.
+
+## M6b — Medicine reminder choices (migration `0027`, M6b-P3)
+
+Patient portal spec R38–R40, decision D6. **Tenant data** (`SqlAlchemyReminderPrefRepository`,
+`tenant.reminder_prefs`), reached only through `PortalScope`. Delivered in the app by M6b-P6's medicine-due sweep.
+
+### `medicine_reminder_prefs`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| patient_id | uuid FK patients not null | The linked record |
+| account_id | uuid FK patient_accounts not null | Whose choice it is |
+| prescription_id | uuid FK prescriptions not null | The **version**; a revision starts with none |
+| item_id | uuid not null | The line. No foreign key: an issued version's items can never be deleted, and a key would stand in front of the `prescription_items_frozen` TRUNCATE refusal |
+| slot | text not null | `MORNING` \| `AFTERNOON` \| `EVENING` \| `NIGHT` (CHECK); only a slot the line's pattern marks (use case) |
+| enabled | boolean not null | Default off when no row exists |
+| remind_at | time null | 05:00–23:30 (`ck_medicine_reminder_prefs_remind_at_range`); null = the account's time for the slot |
+| created_at, updated_at | timestamptz | |
+
+Unique `uq_medicine_reminder_prefs_line_slot (account_id, prescription_id, item_id, slot)`; index
+`(clinic_id, patient_id)`. Deleted when the link ends (patient or staff unlink). Holds no
+medicine name, dose or instruction.
+
+## M6b — Dose records (migration `0028`, M6b-P3b)
+
+Patient portal spec R45–R54, decisions D4, D5. **Tenant data and health data (C3)**
+(`SqlAlchemyDoseRecordRepository`, `tenant.dose_records`), reached only from the patient's own
+routes through `PortalScope`. The one cross-clinic reader is `SqlAlchemyDoseLifecycle`
+(`uow.dose_lifecycle`), a reviewed exception used only by the support command for the patient's
+export or deletion on request.
+
+### `dose_records`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| patient_id | uuid FK patients not null | The linked record |
+| account_id | uuid FK patient_accounts not null | Whose mark it is |
+| prescription_id | uuid FK prescriptions not null | The **version**; a revision starts with none (R49) |
+| item_id | uuid not null | The line; no foreign key (issued items are never deleted) |
+| on_date | date not null | The dose's day on the clinic's calendar |
+| slot | text not null | `MORNING` \| `AFTERNOON` \| `EVENING` \| `NIGHT` (CHECK) |
+| state | text not null | `TAKEN` \| `SKIPPED` (CHECK). "Not recorded" is never stored |
+| marked_at | timestamptz not null | When the patient marked it (moves with a change) |
+| keep_until | date not null | Course end (or the dose's day when open-ended) + 365 days; the purge deletes after it (R53, **subject to privacy and legal review**) |
+| created_at, updated_at | timestamptz | |
+
+Unique `uq_dose_records_dose (account_id, prescription_id, item_id, on_date, slot)`; indexes
+`(account_id, prescription_id)` and `keep_until`. No reason, no free text, no medicine name.
+Kept on unlink (hidden by the scope; a relink of the same record shows them again).
+
+---
+
+## M6b - Booking requests (migration `0029`, M6b-P4, ADR-0018)
+
+Spec `docs/specs/booking-requests.md`. **Tenant data**; the `reason` is clinical text (C3) and is
+never logged, audited or put in a notification (`SqlAlchemyBookingRequestRepository`,
+`tenant.booking_requests`; the cross-clinic reads for one account's own requests and the per-phone
+count go through `uow.booking_request_lookup`, a reviewed exception like `dose_lifecycle`).
+
+### `booking_requests`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| doctor_id | uuid FK doctors not null | |
+| session_id | uuid FK sessions not null | The session row is created (and locked) by the request if it did not exist |
+| slot_start | timestamptz null | Slot mode only |
+| account_id | uuid FK patient_accounts not null | Who asked; a verified account |
+| contact_phone | text not null | E.164; masked in logs; the clinic's only way to reach them until accepted |
+| age_years | smallint null | 0-120 (CHECK); required only if the clinic asks |
+| sex | text null | `FEMALE` \| `MALE` \| `OTHER` \| `UNDISCLOSED` (CHECK) |
+| reason | text null | 1-200 characters (CHECK); clinical text |
+| status | text not null | `PENDING` (CHECK; P5 adds the outcomes) |
+| hold_expires_at | timestamptz not null | The soft hold: `min(now + request_hold_minutes, respond_by)`; <= `respond_by` (CHECK) |
+| respond_by | timestamptz not null | `min(now + 4 h, slot - 1 h)` |
+| hold_overridden_at, hold_overridden_by | timestamptz, uuid FK users null | Set together (CHECK) when staff book over the hold |
+| created_at, updated_at | timestamptz | |
+
+Unique partial index `uq_booking_requests_account_session_pending (account_id, session_id) WHERE
+status = 'PENDING'`; indexes on `session_id`, `(clinic_id, status, created_at)` and `account_id`.
+There is **no unique index per slot**: the hold is counted under the session's row lock (ADR-0018).
+A session with a `PENDING` request is never deleted or retired by a schedule change.
+
+### `clinics` (additions)
+| Column | Type | Notes |
+|---|---|---|
+| request_hold_minutes | smallint not null default 120 | 30-480 (CHECK `request_hold_minutes_range`) |
+| request_requires_age_sex | boolean not null default false | Whether the public form must ask age and sex |
+
+`notifications.kind` and `notification_preferences.kind` CHECKs now include `booking.requested`.
+
+### `booking_requests` (migration `0030`, M6b-P5)
+
+| Column | Type | Notes |
+|---|---|---|
+| status | text not null | `PENDING` \| `PROPOSED` (open) \| `ACCEPTED` \| `DECLINED` \| `EXPIRED`; an open row past `respond_by` reads as expired before the sweep writes it |
+| patient_id | uuid FK patients null | The record chosen at accept or propose |
+| appointment_id | uuid FK appointments null | Set exactly when `ACCEPTED` (CHECK) |
+| answered_at, answered_by | timestamptz, uuid FK users null | The staff member's first answer (accept, decline, propose): the response rate |
+| decided_at, decided_by_type | timestamptz, text null | When it became final and by whom (`STAFF` \| `PATIENT` \| `SYSTEM`); null exactly while open (CHECK) |
+| decline_reason | text null | `TIME_UNAVAILABLE` \| `DOCTOR_UNAVAILABLE` \| `PLEASE_CALL` \| `NOT_ONLINE` \| `DUPLICATE` \| `OTHER` \| `PATIENT_DECLINED`; set exactly when `DECLINED` |
+| decline_note | text null | 1-200 characters, staff only; never shown to the patient, logged or notified |
+| original_session_id, original_slot_start | uuid FK sessions, timestamptz null | A proposal's first-asked time; `session_id`/`slot_start` then hold the proposed time |
+
+The unique open-request index now covers `PENDING` and `PROPOSED`. A proposal's `respond_by` is
+its hold's end. `patient_account_links.method` gains `BOOKING`; `jobs` gains the system kind
+`schedule_request_expiry` (and the clinic kind `expire_booking_requests`).
+
+---
+
+## M6b - Patient notifications (migration `0031`, M6b-P6)
+
+Patient portal spec R55-R66. **Tenant data** (`SqlAlchemyPatientNotificationRepository`,
+`tenant.patient_notifications`); one account's notices across its clinics are read through
+`uow.patient_notification_lookup`, a reviewed cross-clinic exception filtered by the portal scope
+(an unlinked or suspended clinic's appointment and prescription notices disappear).
+
+### `patient_notifications`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | One row per notification |
+| clinic_id | uuid FK not null | |
+| account_id | uuid FK patient_accounts not null | The one recipient |
+| kind | text not null | `booking.accepted` \| `booking.declined` \| `booking.proposed` \| `booking.expired` \| `appointment.confirmed` \| `appointment.moved` \| `appointment.cancelled` \| `prescription.ready` \| `medicine.due` \| (M7e-E4) `appointment.reminder` \| `follow_up.due` (CHECK) |
+| event_key | text not null | What happened, e.g. `booking.accepted:{request}` or `medicine.due:{clinic}:{date}:{slot}` |
+| entity_type, entity_id | text, uuid not null | The request, appointment or prescription |
+| link | text not null | A portal path (starts with `/portal`) |
+| params | jsonb not null | Only `at`, `token`, `doctor_id`, `reason` (a code), `slot`, `time`; never text |
+| created_at | timestamptz not null | |
+| read_at | timestamptz null | |
+
+Unique `uq_patient_notifications_account_id_event_key (account_id, event_key)`: inserts are
+`ON CONFLICT DO NOTHING`, so a replayed or concurrent event writes nothing (R58). Indexes
+`(account_id, created_at DESC)` and `created_at`. The title is rendered on read in the account's
+language; nothing clinical is stored.
+
+### `patient_notification_preferences`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| account_id | uuid FK patient_accounts not null | The account's own (no clinic) |
+| kind | text not null | As above (CHECK) |
+| channel | text not null | `IN_APP` \| `EMAIL` (CHECK); `EMAIL` only for the four `booking.*` kinds (use case, 422) |
+| enabled | boolean not null | No row means on |
+| created_at, updated_at | timestamptz | |
+
+Unique `(account_id, kind, channel)`. `jobs` gains the system kind `schedule_medicine_due` (and
+the clinic kinds `notify_medicine_due` and `send_patient_email`). The live token link is a
+stateless signed token (`Kind.QUEUE`) and has no table.
+
+---
+
+## M6c - Clinic applications (migration `0032`, M6c-P1, ADR-0020)
+
+Spec `docs/specs/clinic-onboarding.md`. **Platform data**, not tenant data: an application belongs
+to no clinic until a reviewer approves it (FR-ONB-02). Reached only through
+`SqlAlchemyApplicationRepository` (`uow.applications`), used by the public application routes,
+the application jobs and the ops routes. Personal data (C2): the owner's contact details and each
+doctor's registration; certificates are private blobs.
+
+### `clinic_applications`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| reference | text unique | `MA-<year>-NNNN` from `clinic_application_reference_seq` |
+| kind | text | `CLINIC` \| `SOLO_DOCTOR` (CHECK) |
+| status | text | `PENDING` \| `UNDER_REVIEW` \| `APPROVED` \| `REJECTED` (CHECK); not `PENDING` only once confirmed (CHECK) |
+| clinic_name, address_line, city, state | text | |
+| pincode | text | Six digits, not starting with 0 (CHECK) |
+| clinic_phone_e164, owner_phone_e164 | text | E.164; the owner's is an Indian mobile |
+| specialties | text[] | From the published list |
+| owner_name, owner_email | text | Email lower-case |
+| owner_practises | boolean | The owner is one of the doctors |
+| email_verified_at | timestamptz null | Set when the emailed link is used; then in the reviewer queue |
+| confirm_digest | text null unique | SHA-256 of the link's secret; cleared when used (CHECK) |
+| duplicate_of | text[] | References or `clinic:<id>` with the same registration (R17) |
+| ip_hash | text null | HMAC of the caller's address (the per-address limit) |
+| submitted_at, updated_at | timestamptz | The link expires 48 hours after `submitted_at` |
+
+Indexes on `owner_email`, `owner_phone_e164`, `ip_hash` and `submitted_at` (the limits and the
+purge).
+
+### `clinic_application_doctors`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| application_id | uuid FK clinic_applications, cascade | |
+| position | smallint | 1-10 (CHECK), unique per application |
+| name, qualification | text | |
+| registration_council | text | The National Medical Commission or a state medical council |
+| registration_number | text | Normalised: spaces removed, upper case; unique per application and council |
+| is_owner | boolean | |
+| certificate_key | text | `applications/{application_id}/doctor-{position}` in private blob storage |
+| certificate_content_type | text | `application/pdf` \| `image/jpeg` \| `image/png` (CHECK), from the first bytes |
+| certificate_size | integer | 1 to 5 242 880 (CHECK) |
+| certificate_sha256 | text | |
+
+Index `(registration_council, registration_number)` for the duplicate check.
+`audit_events.actor_type` gains `APPLICANT`; `jobs` gains the system kinds
+`send_application_email` and `purge_applications`.
+
+### The review (migration `0033`, M6c-P2)
+`users.ops_roles text[]` (`OPS_ADMIN`, `OPS_REVIEWER`; empty for clinic staff; every ops user
+before 0033 backfilled with both). `clinic_applications` gains `taken_by`, `taken_at`,
+`decided_by`, `decided_at`, `decision_reason` (the reject reason, CHECK; set exactly when
+`REJECTED`), `decision_message` and `created_clinic_id` (FK clinics: the clinic an approval created;
+deliberately not named `clinic_id`, so the table stays outside the tenant-table guard). CHECK:
+`decided_at` is set exactly when `APPROVED` or `REJECTED`.
+
+`clinic_application_checks`: one row per application doctor (unique `doctor_id`; cascade from the
+application and the doctor): `checked_by`, `checked_at`, `register_checked`,
+`certificate_matches`, `result` (`VERIFIED` \| `NOT_VERIFIED`; `VERIFIED` needs both answers,
+CHECK) and `note` (the reviewer's, up to 500, never sent).
+
+### Verification, listing and profiles (migration `0034`, M6c-P3..P5)
+`clinics` and `doctors` gain `verified_at`, `verified_by` (FK users) and `verification_source`
+(`APPLICATION` \| `OPS_CHECK`, CHECK); `clinics.application_id` (FK clinic_applications). Existing
+rows stay unverified. Also (used from P4 and P5): `clinics.listed` (default false; CHECK `NOT
+listed OR verified_at IS NOT NULL`), `listed_at`, `search_indexing` (default true);
+`doctors.visible` (default false), `languages text[]`, `fee_paise` (0 to 1 000 000, CHECK).
+`booking_requests.decline_reason` gains `CLINIC_UNAVAILABLE` (P4).
+
+### Search (migration `0035`, M6c-P6)
+`CREATE EXTENSION pg_trgm` only. Search reads the live `clinics` and `doctors` tables through the
+reviewed `SqlAlchemyDirectoryReader` (published columns, IDs out); no read model and no trigram
+index yet (ADR-0021 says when to add them).
+
+---
+
+## M6d — Fee schedule (migration `0036`, M6d-P1)
+
+Spec `docs/specs/billing.md` R1–R12. **Tenant data** (`SqlAlchemyFeeRepository`, `tenant.fees`;
+the prices through `SqlAlchemyDoctorPriceRepository` inside it). Money is integer paise (B1).
+
+### `clinic_services`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| name | text not null | 1–80 characters (CHECK) |
+| kind | text not null | `CONSULTATION` \| `FOLLOW_UP` \| `PROCEDURE` \| `OTHER` (CHECK) |
+| default_price_paise | integer null | 0 to 10 000 000 (CHECK); null: no default price |
+| active | boolean not null | Default true; a retired service is never deleted |
+| position | smallint not null | 1–100 (CHECK); the schedule's order |
+| created_at, updated_at | timestamptz | |
+
+Unique partial index `uq_clinic_services_clinic_id_name (clinic_id, lower(name)) WHERE active`.
+The migration gives every existing clinic *Consultation* and *Follow-up* without prices (R2).
+
+### `doctor_service_prices`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| service_id | uuid FK clinic_services not null | |
+| doctor_id | uuid FK doctors not null | |
+| price_paise | integer not null | 0 to 10 000 000 (CHECK) |
+| created_at, updated_at | timestamptz | |
+
+Unique `uq_doctor_service_prices_service_id_doctor_id`. Removing a doctor's own price deletes the
+row (the default applies).
+
+### `doctors` (additions)
+`show_fee boolean not null default false` (D8): the public profile shows the doctor's
+consultation price. The migration copies each `doctors.fee_paise` into a *Consultation* price
+and sets `show_fee` where there was one. **`doctors.fee_paise` is deprecated** from 0036: kept
+(expand-only), never written or read; a later contract migration may drop it.
+
+## M6d — Bills and credit notes (migration `0037`, M6d-P2, ADR-0022)
+
+Spec `docs/specs/billing.md` R13–R30. **Tenant data** (`SqlAlchemyBillRepository`, `tenant.bills`;
+the lines through `SqlAlchemyBillLineRepository` inside it). Nothing clinical is stored (B3).
+
+### `bills`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| kind | text not null | `BILL` \| `CREDIT_NOTE` (CHECK) |
+| status | text not null | `DRAFT` \| `ISSUED` \| `CANCELLED` (CHECK); a credit note is always `ISSUED` |
+| patient_id | uuid FK patients not null | |
+| visit_id | uuid FK visits null | A completed visit; one open bill per visit (`uq_bills_visit_id`, partial) |
+| doctor_id | uuid FK doctors null | A doctor reaches only their own (R21) |
+| discount_kind, discount_value | text, integer | The bill discount: `NONE` \| `AMOUNT` (paise) \| `PERCENT` (hundredths) |
+| subtotal_paise, discount_paise, total_paise | integer | 0 to 100 000 000 (CHECK) |
+| credited_paise, paid_paise, refunded_paise | integer default 0 | Kept on the bill; paid and refunded from P3 |
+| notes | text null | Up to 500; printed, never clinical |
+| number, financial_year, seq, bill_date, issued_at, issued_by | | Set together at issue (CHECK `numbered_when_issued`); unique `(clinic_id, kind, financial_year, seq)` |
+| credits_bill_id | uuid FK bills null | A credit note's bill (CHECK `credit_note_shape`) |
+| reason | text null | A credit note's reason, up to 200 |
+| created_by | uuid FK users | |
+| created_at, updated_at | timestamptz | |
+
+Indexes: `(clinic_id, created_at)`, `(clinic_id, patient_id)`, `credits_bill_id`.
+
+### `bill_lines`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| bill_id | uuid FK bills not null, on delete cascade | |
+| position | smallint | 1–50, unique per bill |
+| service_id | uuid FK clinic_services null | The service it was drafted from |
+| description | text | 1–80, a snapshot |
+| unit_price_paise, quantity | integer, smallint | 0–10 000 000; 1–99 |
+| discount_kind, discount_value, discount_paise | | The line's own discount |
+| bill_discount_paise | integer | Its share of the bill discount (largest remainder) |
+| amount_paise | integer | `unit_price × quantity − discount_paise − bill_discount_paise` (CHECK) |
+| credits_line_id | uuid FK bill_lines null, unique | On a credit note: the line it reverses, at most once |
+
+## M6d — Payments (migration `0038`, M6d-P3)
+
+Spec billing R31–R42. **Tenant data** (`SqlAlchemyPaymentRepository`, `tenant.payments`). The
+bill's `paid_paise` and `refunded_paise` are updated in the same transaction under the bill row lock.
+
+### `payments`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| clinic_id | uuid FK not null | |
+| bill_id | uuid FK bills not null | |
+| patient_id, doctor_id | uuid FKs | Copied from the bill (the collection by doctor, P5) |
+| kind | text | `PAYMENT` \| `REFUND` (CHECK) |
+| mode | text | `CASH` \| `UPI` \| `CARD` (CHECK) |
+| amount_paise | integer | 1 to 100 000 000 (CHECK) |
+| reference | text null | Up to 40 (a UPI or card reference) |
+| received_by, received_at | uuid FK users, timestamptz | |
+| local_date | date | The clinic-local day: the collection it belongs to |
+| voided_at, voided_by, void_reason | | All or none (CHECK `voided_together`); the reason up to 200 |
+
+Indexes: `bill_id`, `(clinic_id, local_date)`. Rows are never deleted.
+
+### `patient_links` (changes, migration `0039`, M6d-P4)
+`bill_id uuid FK bills null`; `purpose` adds `RECEIPT`; `prescription_id` becomes nullable; CHECK
+`resource_of_purpose` (`RX_VIEW` has a prescription, `RECEIPT` has a bill); partial unique index
+`uq_patient_links_bill_id_active` (one live receipt link per bill). Receipt PDFs are blobs under
+`receipt/<clinic>/<bill>/s<state>.pdf` (no column).
+
 ---
 
 ## Retention and erasure
@@ -707,11 +1107,121 @@ M6a-P8 adds no table for *Bookings to move* (FR-APT-09): the list is derived fro
 |---|---|---|
 | Clinical records (visits, prescriptions) | As required of the clinic by law; clinic-configurable, default indefinite while the clinic is active | Export + delete on contract end |
 | Messages | 18 months | Scheduled purge job |
+| Dose records (M6b-P3b) | One year after the course ends, or after the dose's day when open-ended (`keep_until`); a product period subject to privacy and legal review | The daily purge (`PurgeExpired`); export or delete on the patient's request with `make dose-data` (RUNBOOK) until FR-PRT-10 |
 | Audit events | 3 years minimum | Partitioned by month (post-pilot) |
 | Refresh tokens | 30 days after expiry | Purge job (staff and, from M6a-P3, portal sessions) |
 | Email tokens | 30 days after expiry | Purge job (M6a-P4) |
+| Patient notifications (M6b-P6) | 90 days, as staff notifications | The daily purge (`PurgeExpired`, count in its audit row) |
+| Clinic applications, unconfirmed (M6c-P1) | 72 hours after submission, with their certificates | The hourly `purge_applications` job |
+| Clinic applications, rejected or approved (M6c-P2) | Rejected 180 days after the decision, with their certificates; approved while the clinic exists (the verification evidence) | The hourly `purge_applications` job |
 | Patient links | 30 days after expiry | Purge job |
 | Notifications | 90 days after creation | Purge job (M6a-P7) |
 
-Erasure requests are executed by a reviewed, audited procedure (`scripts/erase_patient.py`, M6)
-that respects legally required clinical retention — confirm with counsel (L-04).
+Erasure requests are executed by a reviewed, audited procedure (`make patient-data ARGS="erase
+<clinic-slug> <code>"`, `delivery/cli/patient_data.py`, M9-P3; RUNBOOK §43) that anonymises the
+patient and keeps the clinical record the clinic must retain — confirm with counsel (L-04).
+
+## M6d — Reports on visits (migration `0040`, M6d-P6)
+
+Spec `docs/specs/visit-attachments.md` R1–R13. **Tenant data** (`SqlAlchemyVisitAttachmentRepository`,
+`tenant.visit_attachments`). The file is a private blob under `storage_key` (ADR-0012); the row is
+never deleted. The file name is clinical: shown, never logged.
+
+### `visit_attachments`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | UUIDv7 |
+| clinic_id | uuid FK clinics not null | Tenancy |
+| visit_id | uuid FK visits not null | |
+| patient_id | uuid FK patients not null | The visit's patient (the portal's scope) |
+| storage_key | text not null, unique | `attachments/{clinic}/{visit}/{id}` |
+| content_type | text not null | `application/pdf` \| `image/jpeg` \| `image/png` (CHECK), decided by the first bytes |
+| size_bytes | integer not null | 1 to 10,485,760 (CHECK) |
+| filename | text not null | Cleaned, 1–120 characters (CHECK) |
+| uploaded_by | uuid FK users not null | May delete within 24 hours |
+| uploaded_at | timestamptz not null | |
+| shared_at, shared_by | timestamptz, uuid FK users null | Shown in the patient's portal; both or neither (CHECK `shared_together`) |
+| deleted_at, deleted_by | timestamptz, uuid FK users null | A delete; both or neither (CHECK `deleted_together`) |
+
+Indexes: `(visit_id, uploaded_at)` for the visit's list; partial `(clinic_id, patient_id, shared_at)`
+`WHERE shared_at IS NOT NULL AND deleted_at IS NULL` for the portal. At most 20 rows per visit that are
+not deleted, checked under the visit row lock.
+
+## M6d — Plans and trials (migration `0041`, M6d-P7)
+
+Spec `docs/specs/plans-and-trial.md` R1–R10. **Platform data**, one row per clinic
+(`SqlAlchemySubscriptionRepository`, `uow.subscriptions`; a reviewed exception in
+`tests/tenancy/test_repository_scoping.py`). Every limit check locks the clinic's row.
+
+### `clinic_subscriptions`
+| Column | Type | Notes |
+|---|---|---|
+| clinic_id | uuid PK, FK clinics | One row per clinic |
+| plan | text not null | `SOLO` \| `CLINIC` \| `PLUS` (CHECK) |
+| has_trial | boolean not null, default true | False for the clinics that existed before plans |
+| trial_started_at, trial_ends_at | timestamptz null | Both or neither; exactly 14 days apart (CHECKs); set when the clinic first becomes active |
+| plan_changed_at, plan_changed_by | timestamptz, uuid FK users null | The last change by ops |
+| created_at, updated_at | timestamptz not null | |
+
+## M7b — Prescription uploads (migration `0042`, M7b-P6)
+
+Spec `docs/specs/prescription-uploads.md` §3; ADR-0023. **Platform data owned by a patient
+account**, not a clinic's (`SqlAlchemyPrescriptionUploadRepository`, `uow.prescription_uploads`;
+a reviewed exception in `tests/tenancy/test_repository_scoping.py`). The portal reads filter by
+account, the worker by upload ID. An upload is a temporary pointer: it holds a file key only while
+the file is checked, then IDs and a state. Nothing read from the file is stored.
+
+### `prescription_uploads`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | UUIDv7 |
+| account_id | uuid not null, FK patient_accounts (cascade) | The uploader |
+| source | text not null | `FILE` \| `CODE` (a typed code) |
+| state | text not null | `QUARANTINED` → `SCANNING` → `EXTRACTING` → `NEEDS_CHALLENGE` \| `VERIFIED` \| `REJECTED` |
+| content_type, size_bytes, sha256 | text, integer, text null | Set exactly for `FILE` (the type sniffed from the bytes; 1 B–10 MB) |
+| quarantine_key | text null, unique | `uploads/<account>/<upload>`; only in `QUARANTINED`, `SCANNING`, `EXTRACTING` (CHECK); cleared, and the file deleted, as the upload leaves them |
+| candidate_id | uuid null | The ID read, only while `NEEDS_CHALLENGE` (CHECK); never shown |
+| clinic_id, prescription_id | uuid null, FKs | The verified version and its clinic |
+| access | text null | `OWN` \| `REPRESENTATIVE` |
+| selected_id | uuid null, FK prescriptions | The version the assistant uses: the uploaded or the chain's latest; null until a superseded upload is chosen |
+| rejection_code | text null | `UPL_INFECTED`, `UPL_SCAN_UNAVAILABLE`, `UPL_NO_IDENTIFIER`, `UPL_AMBIGUOUS`, `UPL_UNREADABLE`, `UPL_LOCKED`, `UPL_ABANDONED`, `UPL_EXPIRED`, `UPL_WITHDRAWN`, `UPL_FILE_MISSING`; set exactly when `REJECTED` |
+| failed_challenges | smallint not null, 0–5 | Wrong last-4 answers on this upload |
+| verified_at, expires_at | timestamptz null | Set exactly when `VERIFIED` (with clinic, prescription and access); the grant lasts 24 hours |
+| created_at, updated_at, finished_at | timestamptz | |
+
+Indexes: `(account_id, created_at DESC)`; unfinished uploads by `created_at` (partial); all by
+`created_at` for retention. The sweep (`purge_prescription_uploads`, every 10 minutes) rejects
+uploads still checking after 1 hour (`UPL_ABANDONED`) and checks pending for 24 hours
+(`UPL_EXPIRED`), deleting any file, and deletes rows 30 days after creation.
+
+## M7e — Web push (migration `0043`, M7e-E2)
+
+Spec `web-push.md` §3, ADR-0025. **Platform data owned by a person:** each row belongs to exactly
+one patient account or one staff user, never a clinic, so the table has no `clinic_id` and no
+clinic read reaches it. The endpoint and keys are stored only encrypted (Fernet, the
+`MESSAGING_PHONE_KEYS` keys and rotation). The API never returns them, and logs and audit rows
+never hold them.
+
+### `push_subscriptions`
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid pk | UUIDv7 |
+| account_id | uuid null → patient_accounts.id, on delete cascade | Set for a patient's device |
+| user_id | uuid null → users.id, on delete cascade | Set for a staff member's device; `ck_push_subscriptions_one_owner`: exactly one of the two |
+| endpoint_digest | text not null, unique | SHA-256 hex of the endpoint (`ck_..._endpoint_digest_hex`); one browser is one row |
+| endpoint_encrypted | text not null | The push service URL |
+| p256dh_encrypted, auth_encrypted | text not null | The browser's public key and auth secret |
+| label | text not null, 1–60 | Fixed vocabulary from the user agent ("Chrome on Android"); never the agent itself |
+| last_success_at | timestamptz null | Set by delivery (E3) |
+| disabled_at, disabled_reason | timestamptz null, text null (`EXPIRED`) | Both or neither (`ck_..._disabled_has_reason`); set when the push service says the browser unsubscribed |
+| created_at, updated_at | timestamptz not null | |
+
+Indexes: `ix_push_subscriptions_account_id`, `ix_push_subscriptions_user_id`.
+
+`notification_preferences.channel` and `patient_notification_preferences.channel` also allow
+`PUSH`. A missing row means on.
+
+M7e-E3 adds no table. `jobs` gains the clinic kind `send_push` (one per device per notice, dedupe
+`push:{device_id}:{first 32 hex of sha256(event_key)}`; payload: owner kind and ID, device ID,
+notice kind, link). Delivery sets `last_success_at`, or `disabled_at` with `EXPIRED` on 404/410.

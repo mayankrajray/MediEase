@@ -45,6 +45,10 @@ class AuditAction(StrEnum):
     PATIENT_OPTED_IN = "patient.opted_in"
     # M2-P4: one row per imported patient, by the ops user. Metadata: the code and the import ID.
     PATIENT_IMPORTED = "patient.imported"
+    # M9-P3 (RUNBOOK §43): a data request run by support on the clinic owner's written request.
+    # Written as SYSTEM (the support command has no session). Metadata: the code and counts only.
+    PATIENT_DATA_EXPORTED = "patient.data_exported"
+    PATIENT_ERASED = "patient.erased"
     # M3-P1: schedules. Metadata: counts, dates and kinds only.
     SCHEDULE_CHANGED = "schedule.changed"
     SCHEDULE_EXCEPTION_ADDED = "schedule.exception_added"
@@ -123,3 +127,75 @@ class AuditAction(StrEnum):
     # M6a-P8 (FR-AUD-01 "data exports", FR-AUD-03): an owner exported the clinic's audit log.
     # Metadata: the range and the row count.
     AUDIT_EXPORTED = "audit.exported"
+    # M6b-P1 (patient portal spec §7): linking a patient account to a clinic record, on the
+    # ``patient`` entity. Invited is STAFF; linked is PATIENT; unlinked is PATIENT or STAFF.
+    # Metadata: the link or invite ID, the method, who unlinked, the invite's expiry; never an
+    # email, a name or a digit. Reading the portal is not audited (decision 7A).
+    # M6b-P4: a patient's booking request (PATIENT), and staff booking over its hold (STAFF).
+    BOOKING_REQUEST_CREATED = "booking_request.created"
+    # M6c-P1 (clinic-onboarding R20): an application and its confirmed email (APPLICANT, no
+    # clinic). Metadata: the application ID, kind and doctor count only.
+    APPLICATION_SUBMITTED = "application.submitted"
+    APPLICATION_EMAIL_VERIFIED = "application.email_verified"
+    # M6c-P2 (R26-R34): the review, by an OPS_REVIEWER (OPS actor, no clinic). Metadata: IDs, the
+    # check's result and the rejection reason code; never the note or the message.
+    APPLICATION_VIEWED = "application.viewed"
+    APPLICATION_CERTIFICATE_VIEWED = "application.certificate_viewed"
+    APPLICATION_TAKEN = "application.taken"
+    APPLICATION_DOCTOR_CHECKED = "application.doctor_checked"
+    APPLICATION_REJECTED = "application.rejected"
+    # M6c-P3 (R41): approval creates the clinic; verification of clinics and doctors.
+    APPLICATION_APPROVED = "application.approved"
+    CLINIC_VERIFIED = "clinic.verified"
+    DOCTOR_VERIFIED = "doctor.verified"
+    # M6c-P4 (R50-R58): suspension and listing.
+    CLINIC_SUSPENDED = "clinic.suspended"
+    CLINIC_REACTIVATED = "clinic.reactivated"
+    CLINIC_LISTING_CHANGED = "clinic.listing_changed"
+    DOCTOR_VISIBILITY_CHANGED = "doctor.visibility_changed"
+    # M6d-P1 (FR-BIL-01): the fee schedule. IDs, the kind and amounts in paise only.
+    FEES_SERVICE_ADDED = "fees.service_added"
+    FEES_SERVICE_CHANGED = "fees.service_changed"
+    FEES_DOCTOR_PRICE_SET = "fees.doctor_price_set"
+    # M6d-P2 (FR-BIL-02, 07): bills and credit notes. IDs, numbers and amounts only.
+    BILL_DRAFTED = "bill.drafted"
+    BILL_CHANGED = "bill.changed"
+    BILL_DISCARDED = "bill.discarded"
+    BILL_ISSUED = "bill.issued"
+    BILL_CREDITED = "bill.credited"
+    # M6d-P3 (FR-BIL-03): payments and refunds. IDs, the kind, mode and amount only.
+    PAYMENT_RECORDED = "payment.recorded"
+    PAYMENT_VOIDED = "payment.voided"
+    # M6d-P4 (FR-BIL-04): receipts and their patient links. IDs and the state only.
+    BILL_RECEIPT_DOWNLOADED = "bill.receipt_downloaded"
+    RECEIPT_LINK_CREATED = "receipt_link.created"
+    RECEIPT_LINK_OPENED = "receipt_link.opened"
+    RECEIPT_LINK_DOWNLOADED = "receipt_link.downloaded"
+    # M6d-P5 (FR-BIL-06): the day's collection exported as CSV (the day and the row count).
+    COLLECTION_EXPORTED = "collection.exported"
+    # M6d-P6 (FR-VIS-04): reports on visits. IDs, the type and size only, never the file name.
+    VISIT_ATTACHMENT_ADDED = "visit.attachment_added"
+    VISIT_ATTACHMENT_OPENED = "visit.attachment_opened"
+    VISIT_ATTACHMENT_DELETED = "visit.attachment_deleted"
+    VISIT_ATTACHMENT_SHARED = "visit.attachment_shared"
+    VISIT_ATTACHMENT_UNSHARED = "visit.attachment_unshared"
+    # M6d-P7 (FR-SUB-01): ops changed a clinic's plan (from and to).
+    SUBSCRIPTION_PLAN_CHANGED = "subscription.plan_changed"
+    # M6b-P5 (R34-R43, R32): the answers. IDs and the decline reason code only, never the note.
+    BOOKING_REQUEST_ACCEPTED = "booking_request.accepted"
+    BOOKING_REQUEST_DECLINED = "booking_request.declined"
+    BOOKING_REQUEST_PROPOSED = "booking_request.proposed"
+    BOOKING_REQUEST_EXPIRED = "booking_request.expired"
+    APPOINTMENT_HOLD_OVERRIDDEN = "appointment.hold_overridden"
+    PATIENT_PORTAL_INVITED = "patient.portal_invited"
+    PATIENT_PORTAL_LINKED = "patient.portal_linked"
+    PATIENT_PORTAL_UNLINKED = "patient.portal_unlinked"
+    # M7b (prescription-uploads R11, R12, R19): an upload verified (the clinic, the prescription and
+    # the access) and a wrong last-4 answer on one (the attempt number). Actor PATIENT; IDs only.
+    PRESCRIPTION_UPLOAD_VERIFIED = "prescription_upload.verified"
+    PRESCRIPTION_UPLOAD_CHALLENGE_FAILED = "prescription_upload.challenge_failed"
+    # M7e-E2 (ADR-0025): a device added for web push or removed, by its owner (actor PATIENT or
+    # STAFF; no clinic). Metadata holds the device's ID and fixed-vocabulary label only, never the
+    # endpoint or keys.
+    PUSH_DEVICE_ADDED = "push_device.added"
+    PUSH_DEVICE_REMOVED = "push_device.removed"

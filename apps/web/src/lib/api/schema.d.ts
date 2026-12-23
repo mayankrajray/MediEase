@@ -4,6 +4,221 @@
  */
 
 export interface paths {
+    readonly "/api/v1/portal/assistant/turns": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * One patient assistant turn
+         * @description Spec assistant R3-R12. @patient. A request for medical advice gets the fixed
+         *     referral (kind REFERRAL) without reaching the model. context names one chosen
+         *     prescription (an ISSUED version of a linked record) or one verified upload; anything
+         *     else is 404 REQ_NOT_FOUND. 12 turns a minute (429 AI_RATE_LIMITED). Needs
+         *     X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly post: operations["patientAssistantTurn"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/assistant/confirm": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Confirm a patient assistant proposal
+         * @description Spec assistant R8. @patient. Runs the proposed write once as this account: 404
+         *     AI_PROPOSAL_INVALID for another account's, an expired or an altered token; 409
+         *     AI_PROPOSAL_USED the second time. The action's own errors (for example 409
+         *     APT_SLOT_TAKEN) come back as they would from its endpoint.
+         */
+        readonly post: operations["patientAssistantConfirm"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/prescription-uploads": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Upload a prescription to verify
+         * @description Spec prescription-uploads R1-R4. @patient. multipart/form-data with one part `file`: a
+         *     PDF, JPEG or PNG recognised by its bytes, at most 10 MB (422 UPL_FILE_REJECTED,
+         *     details.reason type, size or missing; a larger request is 413 unread, also through the
+         *     web origin). Held in quarantine and checked in the background: poll GET until the state
+         *     is VERIFIED, NEEDS_CHALLENGE or REJECTED. 10 uploads or codes an hour per account (429
+         *     UPL_RATE_LIMITED); at most 3 being checked at once (409 UPL_TOO_MANY). Needs X-CSRF-Token.
+         */
+        readonly post: operations["uploadPrescription"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/prescription-uploads/by-code": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Verify a prescription by its printed code
+         * @description Spec prescription-uploads R9. @patient. The printed verification code (any case, with or
+         *     without dashes) or the QR payload. Resolved at once: VERIFIED for the account's own
+         *     record, else NEEDS_CHALLENGE, whether or not the prescription exists. 422
+         *     REQ_VALIDATION_FAILED for anything that is not a code. Same hourly limit as uploads.
+         */
+        readonly post: operations["typePrescriptionCode"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/prescription-uploads/{upload_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly upload_id: components["parameters"]["UploadPath"];
+            };
+            readonly cookie?: never;
+        };
+        /**
+         * An upload's state
+         * @description @patient. The account's own upload; another account's is 404 REQ_NOT_FOUND. Says nothing
+         *     about the prescription until it is verified.
+         */
+        readonly get: operations["getPrescriptionUpload"];
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Withdraw an upload
+         * @description Spec prescription-uploads R17. @patient. Deletes the file if it is still held and ends any
+         *     access it gave (state REJECTED, UPL_WITHDRAWN). Needs X-CSRF-Token.
+         */
+        readonly delete: operations["withdrawPrescriptionUpload"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/prescription-uploads/{upload_id}/challenge": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly upload_id: components["parameters"]["UploadPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * The last 4 digits of the patient's phone, for someone else's prescription
+         * @description Spec prescription-uploads R11-R14. @patient, verified email (403 PRT_UNVERIFIED_ACCOUNT).
+         *     Checked against the prescription's own link with its lockout. Every failure, whatever
+         *     the reason, is 401 UPL_CHALLENGE_FAILED with details.attempts_left; the fifth rejects the
+         *     upload (UPL_LOCKED). Passing gives that prescription chain for 24 hours and links nothing.
+         *     409 UPL_NOT_AWAITING when the upload is not waiting for the digits.
+         */
+        readonly post: operations["answerUploadChallenge"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/prescription-uploads/{upload_id}/selection": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly upload_id: components["parameters"]["UploadPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Use the uploaded (historical) version or the latest
+         * @description Spec prescription-uploads R15. @patient. A superseded upload is never mapped to the latest
+         *     version silently: the assistant refuses it (409 UPL_SELECTION_REQUIRED) until the user
+         *     chooses. The choice can be changed. 409 UPL_NOT_VERIFIED before verification.
+         */
+        readonly post: operations["choosePrescriptionUploadVersion"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/assistant/turns": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * One staff assistant turn
+         * @description Spec assistant R3-R12. @clinic(APPOINTMENTS_MANAGE). The model is offered only the
+         *     tools the member's role allows; no clinical tools; phone numbers masked.
+         */
+        readonly post: operations["staffAssistantTurn"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/assistant/confirm": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Confirm a staff assistant proposal
+         * @description Spec assistant R8. @clinic(APPOINTMENTS_MANAGE). Bound to the user and the clinic
+         *     it was proposed in; the use case re-checks every permission and rule.
+         */
+        readonly post: operations["staffAssistantConfirm"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/auth/sign-in": {
         readonly parameters: {
             readonly query?: never;
@@ -370,9 +585,903 @@ export interface paths {
         /**
          * The signed-in patient account
          * @description @patient: only a portal session (audience mediease-portal); a staff session is 401.
-         *     The account holds no clinic data yet (linking is M6b). Cache-Control: no-store.
+         *     The account holds no clinic data; linked records are under /portal/links (M6b-P1).
+         *     Cache-Control: no-store.
          */
         readonly get: operations["getPortalMe"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        /**
+         * Change the account's portal language or slot times
+         * @description M6b-P2 (spec R21, decision 2A). @patient. The language every portal screen uses, kept
+         *     across devices; the prescription page in the portal opens in it. M6b-P3 (R34): the
+         *     medicine plan's times of day. Logged, not audited. Needs X-CSRF-Token equal to
+         *     me_pt_csrf.
+         */
+        readonly patch: operations["updatePortalMe"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/links": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The clinics whose records this account is linked to
+         * @description M6b-P1 (FR-PRT-02, spec R10). @patient. The account's active links, oldest first: the
+         *     clinic (name, phone, address, city), the record's first name and code, how it was linked
+         *     and since when. A suspended clinic is left out until it is active again. Not audited.
+         */
+        readonly get: operations["listPortalLinks"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/links/{link_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * End one of this account's links
+         * @description Spec R8. @patient. The record is unchanged; the clinic's data is hidden from the next
+         *     request on. Another account's link, or one already ended, is 404 REQ_NOT_FOUND. Records
+         *     patient.portal_unlinked (PATIENT). Needs X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly delete: operations["unlinkPortalLink"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/links/prescription": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Link the record a prescription link names, after the last-4 check
+         * @description FR-PRT-06 (c), spec R5, R6. @patient with a verified account (Google, or a verified
+         *     email), else 403 PRT_UNVERIFIED_ACCOUNT before any check. The same check as the
+         *     prescription page: the same counter and five-try lockout (a wrong answer here counts for
+         *     the page too). The link is RX_LINK. 409 PRT_ALREADY_LINKED when the record or this
+         *     account is already linked in that clinic. Records patient.portal_linked (PATIENT); a
+         *     wrong answer patient_link.challenge_failed. Needs X-CSRF-Token.
+         */
+        readonly post: operations["linkPortalByPrescription"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/invites/{token}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Who a clinic's invite is for, before accepting it
+         * @description Spec R2. @patient. The clinic's name and the record's first name and code. An unknown,
+         *     used, superseded or expired invite is 404 PRT_INVITE_INVALID, the same answer for each.
+         */
+        readonly get: operations["describePortalInvite"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/invites/{token}/accept": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Link the invited record to this account
+         * @description FR-PRT-06 (b), spec R3, R4. @patient; no email verification needed (the clinic handed
+         *     over the invite). One transaction under a lock on the invite: an INVITE link, the invite
+         *     used. A second accept is 404 PRT_INVITE_INVALID; 409 PRT_ALREADY_LINKED leaves the invite
+         *     usable. Records patient.portal_linked (PATIENT). Needs X-CSRF-Token.
+         */
+        readonly post: operations["acceptPortalInvite"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/appointments": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The linked records' appointments, grouped by clinic
+         * @description FR-PRT-03, spec R11. @patient. Per linked clinic, at most 50: every status, upcoming
+         *     first (soonest first), then past (newest first). The doctor, date, slot time or token and
+         *     status; never the reason or a staff note. Not audited.
+         */
+        readonly get: operations["listPortalAppointments"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/booking-requests": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The signed-in account's open booking requests
+         * @description M6b-P4, spec R23. @patient. Shown as "Requested" in My Appointments, also for clinics the
+         *     account is not linked to. Never the reason or phone. Not audited.
+         */
+        readonly get: operations["listPortalBookingRequests"];
+        readonly put?: never;
+        /**
+         * Ask a clinic for a time
+         * @description M6b-P4, spec R9-R15. @patient, a verified account (403 PRT_UNVERIFIED_ACCOUNT). Holds the
+         *     slot (or a place) for the clinic's hold time under the session's row lock (ADR-0018);
+         *     a taken or held time is 409 APT_SLOT_TAKEN, APT_SESSION_FULL or APT_SLOT_HELD. Age and sex
+         *     are optional unless the clinic requires them. Records booking_request.created (PATIENT).
+         *     Needs X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly post: operations["createBookingRequest"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/booking-requests/{request_id}/accept-proposal": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Take the time the clinic proposed
+         * @description M6b-P5, R42. @patient, the account's own PROPOSED request (else 404). Books and
+         *     links as a staff accept, actor PATIENT. 409 BKG_ALREADY_ANSWERED when it is no
+         *     longer a live proposal. Needs X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly post: operations["acceptBookingProposal"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/booking-requests/{request_id}/decline-proposal": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * No thanks to the time the clinic proposed
+         * @description M6b-P5, R43. PROPOSED -> DECLINED (PATIENT_DECLINED), the proposed hold ended at
+         *     once. Needs X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly post: operations["declineBookingProposal"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/notifications": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The account's notifications, newest first
+         * @description M6b-P6, R55, R60, R68. @patient. The newest 50 of the linked clinics (and the account's
+         *     own booking answers), never a suspended clinic's; titles in the account's language,
+         *     with no diagnosis, medicine, reason text, note or phone (R59). Not audited.
+         */
+        readonly get: operations["listPortalNotifications"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/notifications/summary": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The bell's unread count
+         * @description M6b-P6, R67. @patient. Strong ETag; If-None-Match answers 304 with no body while it
+         *     is unchanged. The portal polls it every 30 seconds while the tab is visible.
+         */
+        readonly get: operations["getPortalNotificationSummary"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/notifications/{notification_id}/read": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Mark one notification read
+         * @description M6b-P6, R68. @patient. Another account's (or a hidden) ID is 404 REQ_NOT_FOUND.
+         *     Needs X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly post: operations["readPortalNotification"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/notifications/read-all": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Mark every visible notification read
+         * @description M6b-P6, R68. @patient. Needs X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly post: operations["readAllPortalNotifications"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/notification-preferences": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The account's notification switches
+         * @description M6b-P6, R62, R63. @patient. Every kind with its in-app switch (on by default) and,
+         *     for the four booking answers only, its email switch (null where email is not offered).
+         */
+        readonly get: operations["listPortalNotificationPreferences"];
+        /**
+         * Turn one switch on or off
+         * @description M6b-P6, R62, R63. @patient. EMAIL for a kind other than the booking answers is 422.
+         *     PUSH (M7e-E2) is offered for every kind.
+         *     Returns every switch. Logged, not audited. Needs X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly put: operations["setPortalNotificationPreference"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/appointments/{appointment_id}/live-link": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The live token link of the account's own appointment
+         * @description M6b-P6, R69, ADR-0019. @patient. Only for an appointment of a record linked to the
+         *     account (else 404). Valid from the start of the session's day until 2 hours after it
+         *     ends; 422 when the appointment is cancelled or has ended.
+         */
+        readonly get: operations["getPortalLiveLink"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/attachments": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Reports the doctor shared with the linked records
+         * @description M6d-P6, spec visit-attachments R11. @patient. Newest share first, 50 per clinic; the
+         *     name, type, size, clinic and the visit's day. Not audited (portal reads, decision 7A).
+         */
+        readonly get: operations["listPortalAttachments"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/attachments/{attachment_id}/file": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Open a shared report
+         * @description M6d-P6, spec visit-attachments R12. @patient. Served as the clinic's is (inline, nosniff,
+         *     sandbox CSP). Not shared, deleted or out of scope is 404.
+         */
+        readonly get: operations["getPortalAttachmentFile"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/bills": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The linked records' issued bills
+         * @description M6d-P4, spec billing R52. @patient. Numbers, dates and amounts; never a draft. Not audited.
+         */
+        readonly get: operations["listPortalBills"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/bills/{bill_id}/receipt.pdf": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * An issued bill's receipt PDF
+         * @description M6d-P4, spec billing R52. @patient. The same file the clinic prints. Out of scope is 404.
+         */
+        readonly get: operations["getPortalBillReceipt"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/prescriptions": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The linked records' current prescriptions
+         * @description Spec R12. @patient. Each chain's latest issued version (never a draft or a superseded
+         *     version), newest issue first: the doctor, the date and the version, no content.
+         */
+        readonly get: operations["listPortalPrescriptions"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/prescriptions/{rx_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A current prescription as the patient page shows it
+         * @description Spec R12. @patient. The prescription link's page (labels in the chosen language, the
+         *     doctor's text as written). A draft, a superseded version or another record's ID is 404
+         *     REQ_NOT_FOUND. Never visit notes, vitals, diagnosis or addenda. Not audited.
+         */
+        readonly get: operations["getPortalPrescription"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/prescriptions/{rx_id}/pdf": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A current prescription's PDF
+         * @description Spec R12. @patient. The same file the clinic prints, rendered once (prescriptions R18).
+         *     Not audited (decision 7A). Out of scope is 404 REQ_NOT_FOUND.
+         */
+        readonly get: operations["getPortalPrescriptionPdf"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/reminders": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The linked records' reminders
+         * @description FR-REM-05, spec R13. @patient. At most 50 per linked clinic, soonest due first: the
+         *     kind, date, due time and visible status (the message's once sent).
+         */
+        readonly get: operations["listPortalReminders"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/medicine-plan": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One day's medicine plan across the linked records
+         * @description M6b-P3 (FR-REM-03, spec R28-R37, R42, R44). @patient. Laid out by the one engine from
+         *     each linked record's current versions: timed entries by slot (with the account's time
+         *     for it), then "As the doctor wrote" (SOS, ONCE, CUSTOM, no frequency). Words in the
+         *     account's language; medicine names, doses and the doctor's text as written. Never a
+         *     merged, inferred or changed instruction. Not audited.
+         */
+        readonly get: operations["getMedicinePlan"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/medicine-plan/courses": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Each current prescription's course
+         * @description M6b-P3 (spec R32, R35, R36, R39). @patient. Newest start first; a course whose lines all
+         *     have a number of days and that ended more than 7 days ago is left out. Each line's slots
+         *     carry the person's reminder choice. Not audited.
+         */
+        readonly get: operations["listMedicineCourses"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/medicine-plan/reminders": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Turn a reminder on or off for one medicine at one time of day
+         * @description M6b-P3 (spec R38-R41). @patient. For a line of a current version in one of the slots its
+         *     frequency marks. 422 for an untimed line (item_id) or a slot the line does not have
+         *     (slot); a version outside the account's records, or no longer current, is 404. Stored
+         *     only (delivery is M6b-P6); never changes the prescription; not audited. Needs
+         *     X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly put: operations["setMedicineReminder"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/medicine-plan/doses": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Mark a scheduled dose Taken or Skipped
+         * @description M6b-P3b (spec R45, R46, R51). @patient. A timed line of a current version, a slot its
+         *     frequency marks, a day of its course (else 422 on item_id, slot or on_date), from 00:00 of
+         *     that day to 48 hours after its time (else 409 PRT_DOSE_NOT_MARKABLE). Marking again
+         *     changes it and the time marked. Private to the account; not audited; logs carry IDs and
+         *     a count only. Needs X-CSRF-Token equal to me_pt_csrf.
+         */
+        readonly put: operations["markDose"];
+        readonly post?: never;
+        /**
+         * Clear a dose's mark within its window
+         * @description M6b-P3b (R46). @patient. The same rules as marking; afterwards the dose is Not recorded
+         *     (its time has passed) or Upcoming. Clearing an unmarked dose changes nothing.
+         */
+        readonly delete: operations["clearDose"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/medicine-plan/history": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A version's doses by day
+         * @description M6b-P3b (R47, R49). @patient. An issued or superseded version of a linked record: each
+         *     day and slot as Taken, Skipped, Not recorded or Upcoming, with counts per state. Not
+         *     audited.
+         */
+        readonly get: operations["getDoseHistory"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/public/applications": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Apply to join MediEase (a clinic or a doctor with their own practice)
+         * @description M6c-P1, spec clinic-onboarding R1-R10, R13, R16, R17. No sign-in, not CSRF-checked
+         *     (no session gives it authority). multipart/form-data: a part `application` (JSON,
+         *     ClinicApplicationInput) and one file `certificate_<n>` per doctor position n (from 1),
+         *     a PDF, JPEG or PNG of at most 5 MB recognised by its first bytes; at most 30 MB in all.
+         *     Stores the application PENDING with the email unconfirmed and emails a confirmation
+         *     link; creates no clinic, user or doctor. A registration already applied or registered
+         *     is flagged for the reviewer, never told. Never cached, noindex.
+         */
+        readonly post: operations["submitClinicApplication"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/public/applications/confirm": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Confirm the application's email with the emailed link's token
+         * @description M6c-P1, spec R11, R12, R16. The token works once, until 48 hours after the application;
+         *     an unknown, used or expired token is the same 404 ONB_CONFIRM_INVALID. The application
+         *     then waits for a reviewer and a "received" email is sent. 20 attempts a minute per
+         *     caller.
+         */
+        readonly post: operations["confirmClinicApplication"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/public/clinics/{slug}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A clinic's public page
+         * @description M6b-P4, spec booking-requests R1-R4. No sign-in. Only what a clinic publishes (an
+         *     allow-list: name, address, phone, booking mode, specialties, public doctors with their
+         *     weekly hours, languages and fee). An unknown slug and a clinic without a public page
+         *     (ACTIVE and verified, M6c-P3) are the same 404 REQ_NOT_FOUND. Never cached; the JSON is
+         *     noindex (the web page follows `indexable`, M6c-P5). Rate limited per caller (429).
+         */
+        readonly get: operations["getPublicClinic"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/public/clinics/{slug}/availability": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One doctor's bookable times over the next 14 days
+         * @description M6b-P4, spec R5-R8. Computed without writing. A slot or session is offered only if it
+         *     starts at least 2 hours from now, and a slot or place under a live hold (ADR-0018) is not
+         *     offered. Days without a session are omitted.
+         */
+        readonly get: operations["getPublicAvailability"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/booking-requests": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The clinic's inbox of online booking requests
+         * @description M6b-P4, P5 (spec R22, R44, R45). Permission: APPOINTMENTS_MANAGE. `state=open` (default):
+         *     pending and proposed requests not past their deadline, oldest first; `state=answered`:
+         *     requests made final in the last 7 days and open ones past their deadline (expired), newest
+         *     first; at most 100. With the open count and the requests expired unanswered in 7 days.
+         *     The reason and the staff note are for this clinic's staff only. Not audited.
+         */
+        readonly get: operations["listBookingRequests"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/booking-requests/{request_id}/candidates": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The clinic's records that may be this request's patient
+         * @description M6b-P5, R36, R47. Permission: APPOINTMENTS_MANAGE. The records with the request's
+         *     phone (at most 10) with their no-show count, or only the record the account is
+         *     already linked to. Phone only suggests; staff choose. Not audited.
+         */
+        readonly get: operations["listRequestCandidates"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/booking-requests/{request_id}/accept": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Accept a pending request: book it and link the account
+         * @description M6b-P5, R34-R38. Permission: APPOINTMENTS_MANAGE (and PATIENTS_MANAGE for a new
+         *     record). One transaction under the session and request locks: books the request's
+         *     time (source PUBLIC_PAGE; its own hold excluded, other holds counted), links the
+         *     account (method BOOKING), records booking_request.accepted. 409 when answered
+         *     already or expired (BKG_ALREADY_ANSWERED), when the time has gone (APT_SLOT_TAKEN,
+         *     APT_SESSION_FULL, APT_SLOT_HELD) or the record is linked elsewhere
+         *     (PRT_ALREADY_LINKED). Needs X-CSRF-Token.
+         */
+        readonly post: operations["acceptBookingRequest"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/booking-requests/{request_id}/decline": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Decline an open request with a reason the patient sees
+         * @description M6b-P5, R39. Permission: APPOINTMENTS_MANAGE. Ends the hold at once and records
+         *     booking_request.declined with the reason code (never the note). 409
+         *     BKG_ALREADY_ANSWERED when answered already or expired. Needs X-CSRF-Token.
+         */
+        readonly post: operations["declineBookingRequest"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/booking-requests/{request_id}/propose": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Offer the patient another time with the same doctor
+         * @description M6b-P5, R40, R41. Permission: APPOINTMENTS_MANAGE (and PATIENTS_MANAGE for a new
+         *     record). Once, for a pending request: the status becomes PROPOSED and the hold
+         *     moves to the new time in one transaction (the clinic's hold time, never past an
+         *     hour before it). The record is chosen now and linked when the patient accepts.
+         *     Records booking_request.proposed. Needs X-CSRF-Token.
+         */
+        readonly post: operations["proposeBookingTime"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/appointments/{appointment_id}/live-link": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The patient's live token link, to send by hand
+         * @description M6b-P6, R69, ADR-0019. Permission: APPOINTMENTS_MANAGE. Another clinic's appointment is
+         *     404; a cancelled or ended one is 422. Not audited.
+         */
+        readonly get: operations["getStaffLiveLink"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/public/queue/{token}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Where an appointment is in the queue (no sign-in)
+         * @description M6b-P6, R70, R71, ADR-0019. The clinic, the doctor, the patient's own token or slot, how
+         *     many BOOKED or ARRIVED entries are ahead, what is being seen and a state; never a name,
+         *     phone, reason or age, nor anything about other patients. Strong ETag (304 while
+         *     unchanged), never cached, noindex. 404 LINK_INVALID, 410 LINK_EXPIRED (outside the
+         *     session's day until 2 hours after it), 429 LINK_RATE_LIMITED with Retry-After.
+         */
+        readonly get: operations["getLiveQueue"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -458,7 +1567,8 @@ export interface paths {
          * @description FR-ORG-02. Permission: CLINIC_MANAGE (owners). Only the fields sent are changed; send
          *     at least one. The required fields can be corrected but not emptied (I3). Setting
          *     is_active to false stops offering the doctor for new work; history keeps referring to
-         *     them. Records doctor.updated. Needs X-CSRF-Token.
+         *     them; true brings them back if the plan has room (M6d-P7, 409 SUB_LIMIT_REACHED).
+         *     Records doctor.updated. Needs X-CSRF-Token.
          */
         readonly patch: operations["updateDoctor"];
         readonly trace?: never;
@@ -970,6 +2080,72 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/patients/{patient_id}/portal-invite": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Invite the patient to link this record to the patient app
+         * @description M6b-P1 (FR-PRT-06 b, spec R1). Permission: PATIENTS_MANAGE. A single-use link valid for
+         *     seven days, returned once and never stored (only its digest is); a new invite supersedes
+         *     the pending one. 409 PRT_ALREADY_LINKED when the record is already linked. Records
+         *     patient.portal_invited. Needs X-CSRF-Token.
+         */
+        readonly post: operations["invitePatientToPortal"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/patients/{patient_id}/portal": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Whether the record is linked to a patient account
+         * @description Spec R14. Permission: PATIENTS_MANAGE. NOT_LINKED, INVITED (with the invite's expiry) or
+         *     LINKED (with the method and since when); never the account's email or name.
+         */
+        readonly get: operations["getPatientPortalStatus"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/patients/{patient_id}/portal-link": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * End the record's link to a patient account
+         * @description Spec R8. Permission: PATIENTS_MANAGE. The account sees nothing of this clinic from its
+         *     next request; the record is unchanged. 404 REQ_NOT_FOUND when it is not linked. Returns
+         *     the new status. Records patient.portal_unlinked. Needs X-CSRF-Token.
+         */
+        readonly delete: operations["unlinkPatientFromPortal"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/patients/{patient_id}/opt-in": {
         readonly parameters: {
             readonly query?: never;
@@ -1194,6 +2370,787 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/ops/applications": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Confirmed clinic applications, oldest first
+         * @description M6c-P1, P2, spec clinic-onboarding R18, R25. OPS_REVIEWER only. A summary per
+         *     application: no phone, email, registration number or certificate. `queue` waiting
+         *     (PENDING), review (UNDER_REVIEW) or decided; all when absent. Unconfirmed applications
+         *     are never listed.
+         */
+        readonly get: operations["listOpsApplications"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/applications/{application_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One clinic application for a reviewer (audited)
+         * @description M6c-P2, spec clinic-onboarding R26. OPS_REVIEWER only. The whole application, each
+         *     doctor's registration and latest check. Opening it is audited (application.viewed).
+         */
+        readonly get: operations["getOpsApplication"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/applications/{application_id}/doctors/{doctor_id}/certificate": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A doctor's registration certificate (audited)
+         * @description M6c-P2, spec R26. OPS_REVIEWER only. The stored file with its stored type, inline,
+         *     nosniff and a sandboxing CSP; never a public link. Each download is audited.
+         */
+        readonly get: operations["getOpsApplicationCertificate"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/applications/{application_id}/take": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Start reviewing a confirmed application
+         * @description M6c-P2, spec R27. PENDING -> UNDER_REVIEW with the reviewer and time; 409
+         *     ONB_ALREADY_TAKEN when another reviewer took it first.
+         */
+        readonly post: operations["takeOpsApplication"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/applications/{application_id}/doctors/{doctor_id}/check": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Record a doctor's registration check
+         * @description M6c-P2, spec R29, R30. Only UNDER_REVIEW (409 ONB_NOT_UNDER_REVIEW); VERIFIED needs both
+         *     the register and the certificate checked (422). A new check replaces the earlier one.
+         */
+        readonly put: operations["checkOpsApplicationDoctor"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/applications/{application_id}/reject": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Reject an application with a reason the applicant reads
+         * @description M6c-P2, spec R33, R34. UNDER_REVIEW -> REJECTED; OTHER needs a message (1-500). The
+         *     applicant is emailed the reason's words and the message, and may apply again.
+         */
+        readonly post: operations["rejectOpsApplication"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/applications/{application_id}/approve": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Approve an application, creating its clinic, doctors and owner invitation
+         * @description M6c-P3, spec clinic-onboarding R41-R44 (FR-ONB-04, FR-ONB-08). UNDER_REVIEW with every
+         *     doctor's check VERIFIED (else 422). In one transaction: the clinic (ONBOARDING, verified
+         *     with source APPLICATION), every doctor (verified), the owner's invitation sent by email
+         *     (the owner linked to their doctor when they practise) and the application APPROVED. The
+         *     reviewer chooses the slug, booking mode and time zone and may correct the clinic's
+         *     details. A slug already used is 409 and nothing is created. The clinic becomes ACTIVE
+         *     when the owner accepts the invitation.
+         */
+        readonly post: operations["approveOpsApplication"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/clinics/{clinic_id}/doctors/{doctor_id}/verify": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Verify an ops-created clinic's doctor
+         * @description M6c-P3, spec R45 (FR-ONB-06). OPS_REVIEWER only. Both checks must be true (else 422).
+         *     Records the doctor as verified with source OPS_CHECK; idempotent.
+         */
+        readonly post: operations["verifyOpsClinicDoctor"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/clinics/{clinic_id}/verify": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Verify an ops-created clinic
+         * @description M6c-P3, spec R45 (FR-ONB-06). OPS_REVIEWER only. Needs at least one active verified
+         *     doctor (else 422). A verified ACTIVE clinic has a public page.
+         */
+        readonly post: operations["verifyOpsClinic"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/listing": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The directory listing and what stands in its way
+         * @description M6c-P4, spec R50, R51. CLINIC_VIEW.
+         */
+        readonly get: operations["getClinicListing"];
+        /**
+         * List or unlist the clinic in the MediEase directory
+         * @description M6c-P4, spec R52. CLINIC_MANAGE (owners). Listing needs no problem (409
+         *     CLN_LISTING_BLOCKED with details.problems, comma-separated); unlisting always works.
+         */
+        readonly put: operations["setClinicListing"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/listing/doctors/{doctor_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Show or hide a doctor on the public page and in the directory
+         * @description M6c-P4, spec R53. CLINIC_MANAGE. Showing needs an active doctor verified by MediEase
+         *     (409 CLN_DOCTOR_NOT_VERIFIED). Another clinic's doctor is 404.
+         */
+        readonly put: operations["setDoctorVisibility"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/clinics/{clinic_id}/suspend": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Suspend a clinic
+         * @description M6c-P4, spec R56, R57 (FR-ONB-05). OPS_ADMIN. ACTIVE -> SUSPENDED (409 otherwise). In the
+         *     same transaction every open booking request is declined with CLINIC_UNAVAILABLE and its
+         *     patient told in the portal. The clinic leaves every public surface at once and its staff
+         *     are refused (CLN_SUSPENDED). OTHER needs a note (422); the note is not audited.
+         */
+        readonly post: operations["suspendOpsClinic"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/clinics/{clinic_id}/reactivate": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Reactivate a suspended clinic
+         * @description M6c-P4, spec R58. OPS_ADMIN. SUSPENDED -> ACTIVE (422 otherwise; 409 CLN_OWNER_REQUIRED
+         *     without an active owner). The owner's listing choice is kept.
+         */
+        readonly post: operations["reactivateOpsClinic"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/subscription": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The clinic's plan, its limits, what is used and the trial
+         * @description M6d-P7, FR-SUB-01; spec plans-and-trial R6. Permission CLINIC_MANAGE (owners). Users
+         *     are invited or active members (the owner counts); doctors are active profiles. A clinic
+         *     from before plans is Plus with trial_state NONE.
+         */
+        readonly get: operations["getClinicSubscription"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/clinics/{clinic_id}/plan": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Set a clinic's plan
+         * @description M6d-P7, spec plans-and-trial R8. OPS_ADMIN. Never smaller than what the clinic already
+         *     uses (409 SUB_PLAN_TOO_SMALL, details.limit, allowed and used). The trial is unchanged.
+         *     Records subscription.plan_changed (from, to). Needs X-CSRF-Token.
+         */
+        readonly put: operations["setOpsClinicPlan"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/public/search/clinics": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Find clinics in the MediEase directory
+         * @description M6c-P6, spec discovery R1-R10 (FR-DIS-01, 02, 04, 05; ADR-0021). No session; rate
+         *     limited per caller (PRT_RATE_LIMITED). Only discoverable clinics and their public
+         *     doctors, ordered by relevance, then place, then the earliest free day. At most 20.
+         *     An allow-list body. A bad filter is 422 naming it.
+         */
+        readonly get: operations["searchClinics"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/public/search/doctors": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Find doctors in the MediEase directory
+         * @description M6c-P6, spec discovery R1-R10 (FR-DIS-01, 02, 04, 05; ADR-0021). No session; rate
+         *     limited per caller (PRT_RATE_LIMITED). Only discoverable clinics and their public
+         *     doctors, ordered by relevance, then place, then the earliest free day. At most 20.
+         *     An allow-list body. A bad filter is 422 naming it.
+         */
+        readonly get: operations["searchDoctors"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/public/sitemap": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The indexable public profiles, for sitemap.xml
+         * @description M6c-P5, spec clinic-onboarding R63 (FR-DIS-06). No session. The clinic page and each shown
+         *     doctor's profile of every discoverable clinic that has not opted out of search engines, as
+         *     absolute URLs under PUBLIC_BASE_URL. Unlisted, unverified, suspended and opted-out clinics
+         *     are absent. Cacheable for an hour; the JSON itself is noindex.
+         */
+        readonly get: operations["getPublicSitemap"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/listing/doctors/{doctor_id}/profile": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * A doctor's published languages and whether the fee is shown
+         * @description M6c-P5, spec R61; M6d-P1 (D8). CLINIC_MANAGE. Only the fields sent change. Languages
+         *     from language_options (422 otherwise). show_fee publishes the doctor's consultation
+         *     price from the fee schedule (GET /api/v1/clinic/fees); the fee itself is set there, so
+         *     fee_paise is refused (422). Another clinic's doctor is 404.
+         */
+        readonly put: operations["setDoctorProfile"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/fees": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The clinic's fee schedule
+         * @description M6d-P1, FR-BIL-01, spec billing R1-R4. BILLING_MANAGE (every role). Every service, active
+         *     or retired, in schedule order, with each active doctor's own and effective price in paise.
+         */
+        readonly get: operations["getFees"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/fees/services": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Add a service to the fee schedule
+         * @description M6d-P1, spec billing R1, R3. FEES_MANAGE (owners). 409 BIL_SERVICE_NAME_TAKEN (another
+         *     active service has the name, ignoring case) or BIL_TOO_MANY_SERVICES (100 at most).
+         */
+        readonly post: operations["addService"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/fees/services/{service_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        /**
+         * Rename, reprice, reorder, retire or restore a service
+         * @description M6d-P1, spec billing R3, R5. FEES_MANAGE. Only the fields sent change;
+         *     default_price_paise null removes the default price. Prices change from now on only: an
+         *     issued bill keeps its lines (B3). Another clinic's service is 404.
+         */
+        readonly patch: operations["changeService"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/fees/services/{service_id}/doctors/{doctor_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Set or remove a doctor's own price for a service
+         * @description M6d-P1, spec billing R4. FEES_MANAGE. price_paise null removes the doctor's own price, so
+         *     the service's default applies. Another clinic's service or doctor is 404.
+         */
+        readonly put: operations["setDoctorPrice"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/bills": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The clinic's bills, newest first
+         * @description M6d-P2, spec billing R21, R22. BILLING_MANAGE. 50 at a time with next_cursor. A doctor
+         *     sees only their own bills (doctor_id of another doctor is 403 BIL_NOT_YOURS).
+         */
+        readonly get: operations["listBills"];
+        readonly put?: never;
+        /**
+         * Start a draft bill for a patient
+         * @description M6d-P2, spec billing R13-R16. BILLING_MANAGE. With visit_id (a completed visit of the
+         *     patient; 409 BIL_VISIT_NOT_COMPLETED, BIL_VISIT_BILLED) the bill is the visit's doctor's
+         *     and, without lines, starts with their consultation price. A doctor bills only
+         *     themselves (403 BIL_NOT_YOURS). A line with service_id takes the service's name and the
+         *     doctor's price unless given. Nothing clinical is copied.
+         */
+        readonly post: operations["draftBill"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/bills/{bill_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A bill with its lines and credit notes
+         * @description M6d-P2. BILLING_MANAGE. Another clinic's or another doctor's bill is 404 (R21).
+         */
+        readonly get: operations["getBill"];
+        /**
+         * Replace a draft's lines, discount and notes
+         * @description M6d-P2, spec billing R18. BILLING_MANAGE. Drafts only (409 BIL_NOT_DRAFT). A visit's
+         *     bill and a doctor's own bill keep their doctor (422).
+         */
+        readonly put: operations["changeBill"];
+        readonly post?: never;
+        /**
+         * Discard a draft
+         * @description M6d-P2, spec billing R19. BILLING_MANAGE. Drafts only (409 BIL_NOT_DRAFT).
+         */
+        readonly delete: operations["discardBill"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/bills/{bill_id}/issue": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Issue a draft, numbering and freezing it
+         * @description M6d-P2, spec billing R20; B5, D1. BILLING_MANAGE. The next number of the clinic's
+         *     financial year (PREFIX/26-27/0001). 409 BIL_NOT_DRAFT, BIL_EMPTY.
+         */
+        readonly post: operations["issueBill"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/bills/{bill_id}/credit-notes": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Issue a credit note for some or all of a bill's lines
+         * @description M6d-P2, spec billing R23-R26; B4. BILLING_MANAGE. Each line is credited at most once
+         *     (409 BIL_LINE_ALREADY_CREDITED); without line_ids every open line is credited and the
+         *     bill becomes CANCELLED. Only issued bills (409 BIL_NOT_ISSUED). Numbered
+         *     PREFIX/CN/26-27/0001.
+         */
+        readonly post: operations["creditBill"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/bills/{bill_id}/payments": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Record a payment or a refund on an issued bill
+         * @description M6d-P3, spec billing R31-R34; B6, D2. BILLING_MANAGE (a doctor on their own bills). A
+         *     payment never exceeds the balance; a refund never exceeds what is owed back after a
+         *     credit note (409 BIL_PAYMENT_TOO_LARGE with details.most_paise). Only issued bills (a
+         *     cancelled bill takes refunds only; 409 BIL_NOT_ISSUED).
+         */
+        readonly post: operations["recordPayment"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/bills/{bill_id}/payments/{payment_id}/void": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Void a payment or refund recorded today
+         * @description M6d-P3, spec billing R35, R36. BILLING_MANAGE. The same clinic-local day only (409
+         *     BIL_VOID_TOO_LATE), once (BIL_ALREADY_VOIDED), and never a payment a refund came out of
+         *     (BIL_VOID_REFUNDED: void the refund first).
+         */
+        readonly post: operations["voidPayment"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/dues": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Patients who owe the clinic, the largest first
+         * @description M6d-P3, spec billing R39. COLLECTION_VIEW (owners and the front desk). Positive balances
+         *     on issued bills, 200 patients at most.
+         */
+        readonly get: operations["listDues"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/bills/{bill_id}/receipt.pdf": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The bill and its receipts as a PDF on the clinic's letterhead
+         * @description M6d-P4, spec billing R43-R47. BILLING_MANAGE (a doctor their own bills). The bill as it
+         *     stands (lines, credit notes, payments, balance), rendered once per state and audited
+         *     (bill.receipt_downloaded). A draft is 409 BIL_RECEIPT_NOT_READY.
+         */
+        readonly get: operations["downloadBillReceipt"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/bills/{bill_id}/link": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The bill's receipt link, for the QR code at the desk
+         * @description M6d-P4, spec billing R48. BILLING_MANAGE. One link per bill, made on first ask
+         *     (receipt_link.created); its url is PUBLIC_BASE_URL/r/<token>. The patient opens it
+         *     with the last 4 digits of their phone, as for a prescription link.
+         */
+        readonly get: operations["getReceiptLink"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/bills/{bill_id}/link/reset": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Unlock a receipt link after five wrong answers
+         * @description M6d-P4, spec billing R51. BILLING_MANAGE. 409 LINK_NOT_LOCKED when it is not locked.
+         */
+        readonly post: operations["resetReceiptLink"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/collection": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One day's collection by mode and doctor
+         * @description M6d-P5, spec billing R55-R59; FR-BIL-06. COLLECTION_VIEW (owners and the front desk).
+         *     Every payment and refund recorded that clinic-local day; voided ones listed but not counted.
+         */
+        readonly get: operations["getCollection"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/collection/export": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One day's collection as CSV
+         * @description M6d-P5, spec billing R60. COLLECTION_VIEW. The same list, every cell safe for a
+         *     spreadsheet (no formula), audited (collection.exported).
+         */
+        readonly get: operations["exportCollection"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/ops/messaging-costs": {
         readonly parameters: {
             readonly query?: never;
@@ -1213,6 +3170,34 @@ export interface paths {
          *     no message, patient or number.
          */
         readonly get: operations["getOpsMessagingCosts"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/clinic-usage": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Each clinic's activity in counts, by week
+         * @description Spec ops-clinic-usage (M9-P4; FR-OPS-03; PRD 11.2). Ops only. For every clinic, newest
+         *     first: its staff, the members active in the last 7 days (signed in or did something
+         *     audited there), when it was last used, the patients registered, appointments booked
+         *     (not cancelled), visits, prescriptions issued and bills issued, all time and in each of
+         *     the last `weeks` weeks (Monday to Sunday, India time, the current week last), and its
+         *     failed messages and failed jobs in the last 7 days. Messages held back because
+         *     messaging is switched off (MSG_CHANNEL_DISABLED) are counted apart as not sent.
+         *     Counts, dates and clinic names only: never a patient, a person, a number or anything
+         *     clinical.
+         */
+        readonly get: operations["getOpsClinicUsage"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -1354,6 +3339,105 @@ export interface paths {
          *     visit.addendum_added. Permission CLINICAL_WRITE, the visit's doctor. Needs X-CSRF-Token.
          */
         readonly post: operations["addVisitAddendum"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/visits/{visit_id}/attachments": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A visit's reports, oldest first
+         * @description M6d-P6, spec visit-attachments R6. Permission CLINICAL_VIEW. Deleted ones are not
+         *     listed. can_delete is for the caller (the uploader, within 24 hours).
+         */
+        readonly get: operations["listVisitAttachments"];
+        readonly put?: never;
+        /**
+         * Attach a report (PDF, JPEG or PNG) to a visit
+         * @description M6d-P6, FR-VIS-04; spec visit-attachments R1-R5, D7. Permission ATTACHMENTS_ADD (every
+         *     role: the front desk scans at the counter, without being able to open it afterwards).
+         *     multipart/form-data with one part `file`: a PDF, JPEG or PNG recognised by its first
+         *     bytes (never its name or declared type), at most 10 MB (422 VIS_FILE_REJECTED,
+         *     details.reason type, size or missing; a request much larger is 413 unread). At most 20
+         *     per visit (409 VIS_ATTACHMENT_LIMIT). Any visit status. The name is cleaned (last path
+         *     segment, no control characters, the real type's extension). Records
+         *     visit.attachment_added (IDs, type and size; never the name). Needs X-CSRF-Token.
+         */
+        readonly post: operations["addVisitAttachment"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/visits/{visit_id}/attachments/{attachment_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Delete a report you attached in the last 24 hours
+         * @description M6d-P6, spec visit-attachments R8. Permission ATTACHMENTS_ADD and the uploader (403
+         *     VIS_ATTACHMENT_NOT_YOURS); within 24 hours of upload (409 VIS_ATTACHMENT_LOCKED). The
+         *     row stays with the time and author; the file is removed. Records
+         *     visit.attachment_deleted. Needs X-CSRF-Token.
+         */
+        readonly delete: operations["deleteVisitAttachment"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/visits/{visit_id}/attachments/{attachment_id}/file": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Open a report (audited)
+         * @description M6d-P6, spec visit-attachments R7, R13. Permission CLINICAL_VIEW. The stored file with
+         *     its recognised type, inline, nosniff and a sandboxing CSP, never cached. Each open is
+         *     audited (visit.attachment_opened).
+         */
+        readonly get: operations["getVisitAttachmentFile"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/visits/{visit_id}/attachments/{attachment_id}/share": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Show a report in the patient's portal, or stop showing it
+         * @description M6d-P6, spec visit-attachments R10. Permission CLINICAL_WRITE, the visit's doctor (403
+         *     VIS_NOT_YOURS). Repeating the current state changes nothing. Records
+         *     visit.attachment_shared or visit.attachment_unshared. Needs X-CSRF-Token.
+         */
+        readonly put: operations["shareVisitAttachment"];
+        readonly post?: never;
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -1646,6 +3730,48 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/public/links/{token}/receipt": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A receipt link's bill summary, after the last-4 check
+         * @description M6d-P4, spec billing R49. Needs X-Link-View from verify (else 401
+         *     LINK_CHALLENGE_REQUIRED). A prescription link's token is 404 LINK_INVALID.
+         */
+        readonly get: operations["viewLinkedReceipt"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/public/links/{token}/receipt.pdf": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The receipt PDF through a receipt link
+         * @description M6d-P4, spec billing R50. The same file the clinic prints. Needs X-Link-View; audited
+         *     (receipt_link.downloaded).
+         */
+        readonly get: operations["downloadLinkedReceipt"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/public/links/{token}/verify": {
         readonly parameters: {
             readonly query?: never;
@@ -1793,6 +3919,28 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/rx-vocabulary": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The medicine-schedule engine's slot sets and codes
+         * @description M6b-P3 (prescriptions R21-R23, D8). Permission CLINICAL_VIEW. The one definition of the
+         *     slot set for each pattern length and every code the editor offers, so it reads a pattern
+         *     exactly as the API will. No clinic data; not audited.
+         */
+        readonly get: operations["getRxVocabulary"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/medicine-suggestions": {
         readonly parameters: {
             readonly query?: never;
@@ -1824,7 +3972,8 @@ export interface paths {
          * A patient's follow-up reminders, latest due first
          * @description FR-REM-05; M5-P4 decision 3A. At most 50. `status` is the message's status once the
          *     reminder was sent (SENT, DELIVERED, READ, FAILED), else the reminder's own (SCHEDULED,
-         *     CANCELLED, SKIPPED_NO_CONSENT, FAILED). Permission REMINDERS_SCHEDULE.
+         *     CANCELLED, SKIPPED_NO_CONSENT, FAILED, or from M7e-E4 SENT_IN_APP: no WhatsApp consent,
+         *     and the app account linked to the record was told). Permission REMINDERS_SCHEDULE.
          */
         readonly get: operations["listPatientReminders"];
         readonly put?: never;
@@ -2101,13 +4250,14 @@ export interface paths {
         };
         /**
          * My notification choices
-         * @description M6a-P7 (FR-NTF-03, decision 5A). Every kind with its in-app choice; on unless turned off.
+         * @description M6a-P7 (FR-NTF-03, decision 5A). Every kind with its in-app choice and, from M7e-E2, its
+         *     push choice (one item per kind and channel); on unless turned off.
          *     Patients' WhatsApp and SMS preference is their consent (M2-P3), not stored here.
          */
         readonly get: operations["getNotificationPreferences"];
         /**
          * Change my notification choices
-         * @description M6a-P7. Only IN_APP may be chosen in M6a; another channel is 409 CLN_INVALID_TRANSITION.
+         * @description M6a-P7. IN_APP, and PUSH from M7e-E2; another channel is 409 CLN_INVALID_TRANSITION.
          *     A real change records notification.preferences_changed. Needs X-CSRF-Token.
          */
         readonly put: operations["setNotificationPreferences"];
@@ -2118,15 +4268,216 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/push/config": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Whether web push is offered, and the key browsers subscribe with
+         * @description M7e-E2 (ADR-0025, spec web-push R10). Public. public_key is the VAPID public key
+         *     (base64url of an uncompressed P-256 point) for PushManager.subscribe; null and
+         *     enabled false when push is not configured here.
+         */
+        readonly get: operations["getPushConfig"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/push-subscriptions": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The account's devices for notifications
+         * @description M7e-E2 (spec web-push R16). @patient. Newest first. Never the endpoint or keys.
+         */
+        readonly get: operations["listPortalPushDevices"];
+        readonly put?: never;
+        /**
+         * Turn on notifications for this browser
+         * @description M7e-E2 (spec web-push R11-R15, R19). @patient. The body is PushSubscription.toJSON().
+         *     The endpoint must be https at a browser push service (FCM, Mozilla, Apple, Windows),
+         *     else 422 REQ_VALIDATION_FAILED. 201 for a new device; 200 when this browser was already
+         *     the account's (keys refreshed, active again). A browser another account had turned on
+         *     moves to this one. 409 PSH_TOO_MANY_DEVICES at 10 active devices; 429 PSH_RATE_LIMITED
+         *     after 30 calls an hour. Audited (push_device.added). Needs X-CSRF-Token.
+         */
+        readonly post: operations["subscribePortalPushDevice"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/portal/push-subscriptions/{device_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly device_id: components["parameters"]["DevicePath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Turn off notifications for one of the account's devices
+         * @description M7e-E2 (spec web-push R17). @patient. Another account's device is 404 REQ_NOT_FOUND.
+         *     Audited (push_device.removed). Needs X-CSRF-Token.
+         */
+        readonly delete: operations["removePortalPushDevice"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/push-subscriptions": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My devices for notifications
+         * @description M7e-E2 (spec web-push R16). @authenticated. A staff member's devices, the same in every
+         *     clinic (no X-Clinic-ID). Newest first. Never the endpoint or keys.
+         */
+        readonly get: operations["listMyPushDevices"];
+        readonly put?: never;
+        /**
+         * Turn on notifications for this browser
+         * @description M7e-E2 (spec web-push R11-R15, R19). @authenticated. As the portal route, for the
+         *     signed-in staff member. Audited (push_device.added, actor STAFF). Needs X-CSRF-Token.
+         */
+        readonly post: operations["subscribeMyPushDevice"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/push-subscriptions/{device_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly device_id: components["parameters"]["DevicePath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Turn off notifications for one of my devices
+         * @description M7e-E2 (spec web-push R17). @authenticated. Another user's device is 404 REQ_NOT_FOUND.
+         *     Audited (push_device.removed). Needs X-CSRF-Token.
+         */
+        readonly delete: operations["removeMyPushDevice"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        readonly AssistantMessage: {
+            /** @enum {string} */
+            readonly role: "user" | "assistant";
+            readonly content: string;
+        };
+        /** @description Exactly one of the two. */
+        readonly AssistantContext: {
+            /** Format: uuid */
+            readonly prescription_id?: string | null;
+            /** Format: uuid */
+            readonly upload_id?: string | null;
+        };
+        /**
+         * @description An upload (M7b). Never the file or anything read from it; nothing about the prescription
+         *     until state is VERIFIED.
+         */
+        readonly PrescriptionUpload: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @enum {string} */
+            readonly state: "QUARANTINED" | "SCANNING" | "EXTRACTING" | "NEEDS_CHALLENGE" | "VERIFIED" | "REJECTED";
+            /** @enum {string} */
+            readonly source: "FILE" | "CODE";
+            /** @enum {string|null} */
+            readonly rejection_code: "UPL_INFECTED" | "UPL_SCAN_UNAVAILABLE" | "UPL_NO_IDENTIFIER" | "UPL_AMBIGUOUS" | "UPL_UNREADABLE" | "UPL_LOCKED" | "UPL_ABANDONED" | "UPL_EXPIRED" | "UPL_WITHDRAWN" | "UPL_FILE_MISSING" | null;
+            /** @description Last-4 attempts left, while NEEDS_CHALLENGE only */
+            readonly attempts_left: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly verification: components["schemas"]["UploadVerification"] | null;
+        };
+        readonly UploadVerification: {
+            /** @enum {string} */
+            readonly access: "OWN" | "REPRESENTATIVE";
+            readonly clinic_name: string;
+            readonly doctor_name: string;
+            readonly version: number;
+            /** Format: date-time */
+            readonly issued_at: string;
+            readonly superseded: boolean;
+            readonly latest_version: number | null;
+            /** Format: date-time */
+            readonly latest_issued_at: string | null;
+            /**
+             * @description Which version the assistant uses; null until a superseded one is chosen
+             * @enum {string|null}
+             */
+            readonly selected: "UPLOADED" | "LATEST" | null;
+            /** Format: date-time */
+            readonly expires_at: string;
+        };
+        readonly StaffAssistantTurn: {
+            readonly messages: readonly components["schemas"]["AssistantMessage"][];
+        };
+        readonly PatientAssistantTurn: {
+            readonly messages: readonly components["schemas"]["AssistantMessage"][];
+            /** @enum {string|null} */
+            readonly language?: "en" | "hi" | null;
+            readonly context?: components["schemas"]["AssistantContext"] | null;
+        };
+        readonly AssistantConfirm: {
+            readonly token: string;
+            /** @enum {string|null} */
+            readonly language?: "en" | "hi" | null;
+        };
+        readonly AssistantProposal: {
+            /** @description Signed; send it back to confirm */
+            readonly token: string;
+            readonly summary: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+        };
+        readonly AssistantReply: {
+            /** @enum {string} */
+            readonly kind: "ANSWER" | "REFERRAL" | "CONFIRM" | "UNAVAILABLE" | "DONE";
+            readonly reply: string;
+            readonly proposal: components["schemas"]["AssistantProposal"] | null;
+        };
         /**
          * @description FR-REM-05 (the message's status once sent, decision 3A)
          * @enum {string}
          */
-        readonly ReminderStatus: "SCHEDULED" | "SENT" | "DELIVERED" | "READ" | "FAILED" | "CANCELLED" | "SKIPPED_NO_CONSENT";
+        readonly ReminderStatus: "SCHEDULED" | "SENT" | "DELIVERED" | "READ" | "FAILED" | "CANCELLED" | "SKIPPED_NO_CONSENT" | "SENT_IN_APP";
         readonly Reminder: {
             /** Format: uuid */
             readonly id: string;
@@ -2299,15 +4650,36 @@ export interface components {
             }[];
         };
         /**
-         * @description Morning-afternoon-night (and bedtime) pattern; CUSTOM needs frequency_text
+         * @description M6b-P3 (prescriptions R21): a 0/1 pattern read against the slot set for its length
+         *     (GET /rx-vocabulary): 3 = morning-afternoon-night, 4 = morning-afternoon-evening-night,
+         *     with at least one 1; or SOS, ONCE, CUSTOM (CUSTOM needs frequency_text). Saved in the
+         *     canonical dashed form.
+         */
+        readonly Frequency: string;
+        /**
+         * @description As Frequency; the digits may also be sent without dashes or with spaces (101, 1 0 1).
+         *     Anything else (all zeros, 2-0-2, other lengths) is 422 REQ_VALIDATION_FAILED on
+         *     items.N.frequency: write it as CUSTOM with the doctor's words.
+         */
+        readonly FrequencyInput: string;
+        /** @enum {string} */
+        readonly Slot: "MORNING" | "AFTERNOON" | "EVENING" | "NIGHT";
+        /**
+         * @description M6b-P3 (prescriptions R23): DAYS needs duration_days; null = not stated ("Duration not
+         *     stated - ask your clinic"). A line saved with duration_days alone is DAYS.
          * @enum {string}
          */
-        readonly Frequency: "1-0-0" | "0-1-0" | "0-0-1" | "1-0-1" | "1-1-1" | "1-1-1-1" | "SOS" | "ONCE" | "CUSTOM";
+        readonly DurationKind: "DAYS" | "UNTIL_REVIEW" | "ONGOING";
+        /**
+         * @description Non-blocking notes for the doctor (prescriptions R22); issuing is never refused
+         * @enum {string}
+         */
+        readonly LineWarning: "BEDTIME_WITHOUT_NIGHT" | "BEDTIME_WITH_OTHER_SLOTS" | "BEDTIME_UNTIMED";
         /** @enum {string} */
         readonly Timing: "BEFORE_FOOD" | "AFTER_FOOD" | "WITH_FOOD" | "EMPTY_STOMACH" | "BEDTIME" | "ANY";
         readonly PreparationPhrase: {
             /** @enum {string} */
-            readonly code: "SHAKE_WELL" | "DILUTE_IN_WATER" | "DISSOLVE" | "CHEW" | "DO_NOT_CRUSH" | "CUSTOM";
+            readonly code: "SHAKE_WELL" | "DILUTE_IN_WATER" | "DISSOLVE" | "CHEW" | "DO_NOT_CRUSH" | "WITH_WATER" | "WITH_WARM_WATER" | "WITH_MILK" | "CUSTOM";
             /** @description The amount for DILUTE_IN_WATER, the doctor's words for CUSTOM; else absent */
             readonly text?: string | null;
         };
@@ -2322,10 +4694,11 @@ export interface components {
             readonly form?: string | null;
             readonly strength?: string | null;
             readonly dose?: string | null;
-            readonly frequency?: components["schemas"]["Frequency"] | null;
+            readonly frequency?: components["schemas"]["FrequencyInput"] | null;
             readonly frequency_text?: string | null;
             readonly timing?: components["schemas"]["Timing"] | null;
             readonly duration_days?: number | null;
+            readonly duration_kind?: components["schemas"]["DurationKind"] | null;
             readonly quantity?: string | null;
             readonly preparation?: readonly components["schemas"]["PreparationPhrase"][];
             readonly storage?: readonly components["schemas"]["StoragePhrase"][];
@@ -2349,6 +4722,10 @@ export interface components {
             readonly frequency_text: string | null;
             readonly timing: components["schemas"]["Timing"] | null;
             readonly duration_days: number | null;
+            readonly duration_kind: components["schemas"]["DurationKind"] | null;
+            /** @description The slots the frequency marks, from the engine (empty for SOS, ONCE, CUSTOM) */
+            readonly slots: readonly components["schemas"]["Slot"][];
+            readonly line_warnings: readonly components["schemas"]["LineWarning"][];
             readonly quantity: string | null;
             readonly preparation: readonly {
                 readonly code: string;
@@ -2392,6 +4769,12 @@ export interface components {
              * @description The template the body came from (M4-P3, counted at issue)
              */
             readonly template_id?: string | null;
+            /**
+             * Format: date
+             * @description M6b-P3 (prescriptions R24): the first day of the course, within 30 days of today
+             *     (and of the issue day); null = the issue day
+             */
+            readonly starts_on?: string | null;
         };
         readonly PrescriptionIssue: {
             readonly revision: number;
@@ -2450,6 +4833,16 @@ export interface components {
             /** Format: date */
             readonly follow_up_date: string | null;
             /**
+             * Format: date
+             * @description M6b-P3 (R24) the first day of the course; null = the issue day
+             */
+            readonly starts_on?: string | null;
+            /**
+             * Format: date
+             * @description A revision's draft only - the first day of the version it revises (a hint)
+             */
+            readonly previous_starts_on?: string | null;
+            /**
              * @description The patient's language at issue; the PDF uses it (R20)
              * @enum {string|null}
              */
@@ -2481,6 +4874,7 @@ export interface components {
                 readonly frequency_text: string | null;
                 readonly timing: components["schemas"]["Timing"] | null;
                 readonly duration_days: number | null;
+                readonly duration_kind?: components["schemas"]["DurationKind"] | null;
             }[];
         };
         readonly NewVisit: {
@@ -2529,6 +4923,54 @@ export interface components {
             readonly body: string;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        readonly VisitAttachment: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly visit_id: string;
+            /** @description Cleaned; clinical, never logged */
+            readonly filename: string;
+            /** @enum {string} */
+            readonly content_type: "application/pdf" | "image/jpeg" | "image/png";
+            readonly size_bytes: number;
+            /** Format: date-time */
+            readonly uploaded_at: string;
+            /** Format: uuid */
+            readonly uploaded_by_user_id: string;
+            readonly shared_with_patient: boolean;
+            /** Format: date-time */
+            readonly shared_at: string | null;
+            /** @description The caller attached it and 24 hours have not passed */
+            readonly can_delete: boolean;
+            /** Format: date-time */
+            readonly deletable_until: string;
+        };
+        readonly VisitAttachmentList: {
+            readonly items: readonly components["schemas"]["VisitAttachment"][];
+        };
+        readonly AttachmentShare: {
+            readonly shared: boolean;
+        };
+        readonly PortalAttachmentList: {
+            readonly items: readonly {
+                /** Format: uuid */
+                readonly id: string;
+                /** Format: uuid */
+                readonly clinic_id: string;
+                readonly clinic_name: string;
+                readonly filename: string;
+                /** @enum {string} */
+                readonly content_type: "application/pdf" | "image/jpeg" | "image/png";
+                readonly size_bytes: number;
+                /**
+                 * Format: date-time
+                 * @description When the visit started
+                 */
+                readonly visit_date: string;
+                /** Format: date-time */
+                readonly shared_at: string | null;
+            }[];
         };
         /** @enum {string} */
         readonly VisitStatus: "OPEN" | "COMPLETED";
@@ -2637,6 +5079,8 @@ export interface components {
              * @description At least 12 characters (the staff policy); checked by the API
              */
             readonly password: string;
+            /** @description M6b-P2: the new account's portal language; absent, the me_pt_lang cookie, else en */
+            readonly language?: components["schemas"]["Language"];
         };
         readonly PatientSignInRequest: {
             readonly email: string;
@@ -2656,6 +5100,27 @@ export interface components {
             readonly sign_in_method: components["schemas"]["SignInMethod"];
             /** @description Google accounts are verified; password accounts from M6a-P4 */
             readonly email_verified: boolean;
+            /** @description The portal's language (M6b-P2), en or hi */
+            readonly language: components["schemas"]["Language"];
+            readonly slot_times: components["schemas"]["SlotTimes"];
+        };
+        /** @description HH:MM on the clinic's clock, 05:00-23:30 */
+        readonly ClockTime: string;
+        /**
+         * @description M6b-P3 (patient portal R34): the person's times of day for the medicine plan (defaults
+         *     08:00, 14:00, 18:00, 21:00); each 05:00-23:30 and later than the one before (else 422 on
+         *     slot_times). They place the plan on a clock and never change a prescription.
+         */
+        readonly SlotTimes: {
+            readonly morning: components["schemas"]["ClockTime"];
+            readonly afternoon: components["schemas"]["ClockTime"];
+            readonly evening: components["schemas"]["ClockTime"];
+            readonly night: components["schemas"]["ClockTime"];
+        };
+        /** @description At least one of language and slot_times (else 422) */
+        readonly PortalAccountUpdate: {
+            readonly language?: components["schemas"]["Language"];
+            readonly slot_times?: components["schemas"]["SlotTimes"];
         };
         readonly PatientSession: {
             readonly account: components["schemas"]["PatientAccount"];
@@ -2703,6 +5168,386 @@ export interface components {
             /** @description Active clinic memberships, ordered by clinic name */
             readonly memberships: readonly components["schemas"]["Membership"][];
         };
+        readonly SearchOptions: {
+            readonly specialties: readonly string[];
+            readonly languages: readonly string[];
+        };
+        /** @description M6c-P6 - what a clinic publishes, and nothing else (a test fails on any extra key) */
+        readonly ClinicSearchHit: {
+            readonly slug: string;
+            readonly name: string;
+            readonly address_line: string | null;
+            readonly city: string | null;
+            readonly state: string | null;
+            readonly pincode: string | null;
+            readonly specialties: readonly string[];
+            readonly doctors: readonly {
+                /** Format: uuid */
+                readonly id: string;
+                readonly display_name: string;
+                readonly specialty: string | null;
+            }[];
+            /**
+             * Format: date
+             * @description The first day in the next 7 with a free time (clinic-local), or null
+             */
+            readonly next_available: string | null;
+        };
+        /** @description M6c-P6 - a public doctor and their clinic's published place */
+        readonly DoctorSearchHit: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly display_name: string;
+            readonly qualification: string;
+            readonly specialty: string | null;
+            readonly languages: readonly string[];
+            readonly fee_paise: number | null;
+            /** Format: date */
+            readonly next_available: string | null;
+            readonly clinic: {
+                readonly slug: string;
+                readonly name: string;
+                readonly city: string | null;
+                readonly state: string | null;
+                readonly pincode: string | null;
+            };
+        };
+        /**
+         * @description M6c-P4, spec clinic-onboarding R50-R55. The listing, whether the clinic is discoverable,
+         *     what stands in the way, and each doctor's state, so the screen never computes a rule.
+         */
+        readonly ClinicListing: {
+            readonly search_indexing: boolean;
+            /** @description M6c-P5 - the languages a doctor's profile may name */
+            readonly language_options: readonly string[];
+            readonly listed: boolean;
+            /** Format: date-time */
+            readonly listed_at: string | null;
+            readonly verified: boolean;
+            /** @description Listed and nothing in problems (the one discoverability rule, R55) */
+            readonly discoverable: boolean;
+            readonly problems: readonly ("NOT_ACTIVE" | "NOT_VERIFIED" | "ADDRESS_MISSING" | "NO_BOOKABLE_DOCTOR")[];
+            readonly doctors: readonly {
+                readonly languages: readonly string[];
+                /** @description M6d-P1 - the doctor's consultation price on the fee schedule */
+                readonly fee_paise: number | null;
+                /** @description M6d-P1 (D8) - fee_paise is published on the public page and in search */
+                readonly show_fee: boolean;
+                /** Format: uuid */
+                readonly id: string;
+                readonly display_name: string;
+                readonly is_active: boolean;
+                readonly verified: boolean;
+                readonly visible: boolean;
+                readonly has_schedule: boolean;
+                /** @description R53 - active and verified by MediEase */
+                readonly can_be_visible: boolean;
+                readonly problems: readonly ("INACTIVE" | "NOT_VERIFIED" | "NO_SCHEDULE" | "HIDDEN")[];
+            }[];
+        };
+        /**
+         * @description M6d-P1 (billing R1)
+         * @enum {string}
+         */
+        readonly ServiceKind: "CONSULTATION" | "FOLLOW_UP" | "PROCEDURE" | "OTHER";
+        /** @description M6d (B1) - an amount in paise, at most 1,00,000 rupees */
+        readonly Paise: number;
+        /**
+         * @description M6d-P1, spec billing R1-R4. A doctor's price is their own, else the service's default,
+         *     else none (price_paise null).
+         */
+        readonly FeeSchedule: {
+            readonly services: readonly {
+                /** Format: uuid */
+                readonly id: string;
+                readonly name: string;
+                readonly kind: components["schemas"]["ServiceKind"];
+                readonly default_price_paise: components["schemas"]["Paise"] | null;
+                readonly active: boolean;
+                readonly position: number;
+                /** @description One per active doctor, in the order of doctors */
+                readonly doctor_prices: readonly {
+                    /** Format: uuid */
+                    readonly doctor_id: string;
+                    readonly own_price_paise: components["schemas"]["Paise"] | null;
+                    readonly price_paise: components["schemas"]["Paise"] | null;
+                }[];
+            }[];
+            /** @description The clinic's active doctors */
+            readonly doctors: readonly {
+                /** Format: uuid */
+                readonly id: string;
+                readonly display_name: string;
+            }[];
+        };
+        readonly NewService: {
+            readonly name: string;
+            readonly kind: components["schemas"]["ServiceKind"];
+            readonly default_price_paise?: components["schemas"]["Paise"] | null;
+            /** @description Left out, the service goes last */
+            readonly position?: number | null;
+        };
+        /** @description Only the fields sent change; default_price_paise null removes the default */
+        readonly ServiceChange: {
+            readonly name?: string;
+            readonly kind?: components["schemas"]["ServiceKind"];
+            readonly default_price_paise?: components["schemas"]["Paise"] | null;
+            /** @description false retires the service (it stays on issued bills); true restores it */
+            readonly active?: boolean;
+            readonly position?: number;
+        };
+        readonly DoctorPriceInput: {
+            readonly price_paise: components["schemas"]["Paise"] | null;
+        };
+        /** @enum {string} */
+        readonly DiscountKind: "NONE" | "AMOUNT" | "PERCENT";
+        /** @description AMOUNT in paise; PERCENT in hundredths of a percent (1250 is 12.5%) */
+        readonly Discount: {
+            readonly kind: components["schemas"]["DiscountKind"];
+            readonly value: number;
+        };
+        /**
+         * @description M6d-P2 (B4) - CANCELLED once every line is credited
+         * @enum {string}
+         */
+        readonly BillStatus: "DRAFT" | "ISSUED" | "CANCELLED";
+        readonly BillLineInput: {
+            /** Format: uuid */
+            readonly service_id?: string | null;
+            readonly description?: string | null;
+            readonly unit_price_paise?: number | null;
+            /** @default 1 */
+            readonly quantity: number;
+            readonly discount?: components["schemas"]["Discount"] | null;
+        };
+        readonly NewBill: {
+            /** Format: uuid */
+            readonly patient_id: string;
+            /** Format: uuid */
+            readonly visit_id?: string | null;
+            /** Format: uuid */
+            readonly doctor_id?: string | null;
+            readonly lines?: readonly components["schemas"]["BillLineInput"][] | null;
+            readonly discount?: components["schemas"]["Discount"] | null;
+            readonly notes?: string | null;
+        };
+        readonly BillChange: {
+            readonly lines: readonly components["schemas"]["BillLineInput"][];
+            /** Format: uuid */
+            readonly doctor_id?: string | null;
+            readonly discount?: components["schemas"]["Discount"] | null;
+            readonly notes?: string | null;
+        };
+        readonly CreditNoteInput: {
+            /** @description Left out or null, every line not yet credited */
+            readonly line_ids?: readonly string[] | null;
+            readonly reason: string;
+        };
+        readonly BillPatientRef: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly full_name: string;
+        };
+        readonly BillDoctorRef: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly display_name: string;
+        };
+        /** @description A bill without its lines (Bill adds them, so no additionalProperties here) */
+        readonly BillSummary: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly status: components["schemas"]["BillStatus"];
+            /** @description Set at issue (B5) */
+            readonly number: string | null;
+            /** Format: date */
+            readonly bill_date: string | null;
+            readonly patient: components["schemas"]["BillPatientRef"] | null;
+            readonly doctor: components["schemas"]["BillDoctorRef"] | null;
+            /** Format: uuid */
+            readonly visit_id: string | null;
+            readonly total_paise: number;
+            readonly credited_paise: number;
+            readonly paid_paise: number;
+            readonly refunded_paise: number;
+            /** @description total - credited - paid + refunded; null for a draft; negative means owed back */
+            readonly balance_paise: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly issued_at: string | null;
+        };
+        readonly BillLine: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly position: number;
+            /** Format: uuid */
+            readonly service_id: string | null;
+            readonly description: string;
+            readonly unit_price_paise: number;
+            readonly quantity: number;
+            readonly discount: components["schemas"]["Discount"];
+            /** @description The line's own discount */
+            readonly discount_paise: number;
+            /** @description Its share of the bill's discount */
+            readonly bill_discount_paise: number;
+            /** @description What the line finally costs */
+            readonly amount_paise: number;
+            readonly credited: boolean;
+        };
+        readonly CreditNote: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly number: string | null;
+            /** Format: date */
+            readonly bill_date: string | null;
+            readonly reason: string | null;
+            readonly total_paise: number;
+            /** Format: date-time */
+            readonly issued_at: string | null;
+            readonly lines: readonly {
+                /** Format: uuid */
+                readonly id: string;
+                /** Format: uuid */
+                readonly credits_line_id: string;
+                readonly description: string;
+                readonly amount_paise: number;
+            }[];
+        };
+        /** @description M6d-P2, spec billing R13-R30. A snapshot; nothing clinical (B3) */
+        readonly Bill: components["schemas"]["BillSummary"] & {
+            readonly lines: readonly components["schemas"]["BillLine"][];
+            readonly discount: components["schemas"]["Discount"];
+            readonly subtotal_paise: number;
+            readonly discount_paise: number;
+            readonly notes: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly credit_notes: readonly components["schemas"]["CreditNote"][];
+            /** @description M6d-P3 - payments and refunds, oldest first, voided ones included */
+            readonly payments: readonly components["schemas"]["Payment"][];
+        };
+        readonly BillPage: {
+            readonly items: readonly components["schemas"]["BillSummary"][];
+            readonly next_cursor: string | null;
+        };
+        /** @enum {string} */
+        readonly PaymentKind: "PAYMENT" | "REFUND";
+        /** @enum {string} */
+        readonly PaymentMode: "CASH" | "UPI" | "CARD";
+        readonly PaymentInput: {
+            readonly kind?: components["schemas"]["PaymentKind"];
+            readonly mode: components["schemas"]["PaymentMode"];
+            readonly amount_paise: number;
+            /** @description A UPI or card reference */
+            readonly reference?: string | null;
+        };
+        readonly VoidInput: {
+            readonly reason: string;
+        };
+        readonly Payment: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["PaymentKind"];
+            readonly mode: components["schemas"]["PaymentMode"];
+            readonly amount_paise: number;
+            readonly reference: string | null;
+            /** Format: date-time */
+            readonly received_at: string;
+            /**
+             * Format: date
+             * @description The clinic day it belongs to
+             */
+            readonly local_date: string;
+            /** @description The team member's name */
+            readonly received_by: string | null;
+            /** Format: date-time */
+            readonly voided_at: string | null;
+            readonly voided_by: string | null;
+            readonly void_reason: string | null;
+        };
+        readonly DuesList: {
+            readonly total_paise: number;
+            readonly items: readonly {
+                readonly patient: components["schemas"]["BillPatientRef"] | null;
+                readonly bills: number;
+                readonly due_paise: number;
+                /** Format: date */
+                readonly oldest_bill_date: string;
+            }[];
+        };
+        /** @description M6d-P4 (billing R49) - amounts and the number only */
+        readonly ReceiptSummary: {
+            readonly clinic_name: string;
+            readonly number: string;
+            /** Format: date */
+            readonly bill_date: string;
+            readonly total_paise: number;
+            readonly credited_paise: number;
+            readonly paid_paise: number;
+            readonly refunded_paise: number;
+            readonly balance_paise: number;
+            readonly cancelled: boolean;
+        };
+        readonly PortalBillList: {
+            readonly items: readonly {
+                /** Format: uuid */
+                readonly id: string;
+                /** Format: uuid */
+                readonly clinic_id: string;
+                readonly clinic_name: string;
+                readonly number: string;
+                /** Format: date */
+                readonly bill_date: string;
+                readonly total_paise: number;
+                readonly balance_paise: number;
+                readonly cancelled: boolean;
+            }[];
+        };
+        /** @description Sums in paise; combined with allOf so no additionalProperties */
+        readonly CollectionTally: {
+            readonly payments_paise: number;
+            readonly refunds_paise: number;
+            readonly net_paise: number;
+            readonly count: number;
+        };
+        /** @description M6d-P5 (billing R55-R59) */
+        readonly CollectionDay: {
+            /** Format: date */
+            readonly date: string;
+            readonly timezone: string;
+            readonly total: components["schemas"]["CollectionTally"];
+            readonly voided: components["schemas"]["CollectionTally"];
+            readonly by_mode: readonly (components["schemas"]["CollectionTally"] & {
+                readonly mode: components["schemas"]["PaymentMode"];
+            })[];
+            readonly by_doctor: readonly ({
+                readonly doctor: components["schemas"]["BillDoctorRef"] | null;
+            } & components["schemas"]["CollectionTally"])[];
+            readonly items: readonly {
+                /** Format: uuid */
+                readonly id: string;
+                /** Format: uuid */
+                readonly bill_id: string;
+                readonly bill_number: string | null;
+                readonly kind: components["schemas"]["PaymentKind"];
+                readonly mode: components["schemas"]["PaymentMode"];
+                readonly amount_paise: number;
+                readonly reference: string | null;
+                /** Format: date-time */
+                readonly received_at: string;
+                readonly received_by: string | null;
+                readonly patient: components["schemas"]["BillPatientRef"] | null;
+                readonly doctor: components["schemas"]["BillDoctorRef"] | null;
+                readonly voided: boolean;
+            }[];
+        };
+        /**
+         * @description M6c-P4 (R56). Audited; never shown to patients
+         * @enum {string}
+         */
+        readonly SuspendReason: "VERIFICATION_PROBLEM" | "CLINIC_REQUEST" | "TERMS_BREACH" | "PAYMENT" | "OTHER";
         readonly SessionUser: {
             /** Format: uuid */
             readonly id: string;
@@ -2710,6 +5555,8 @@ export interface components {
             readonly email: string | null;
             readonly phone_e164: string | null;
             readonly is_platform_ops: boolean;
+            /** @description M6c-P2. OPS_ADMIN (clinics, imports, costs), OPS_REVIEWER (applications); empty for clinic staff */
+            readonly ops_roles: readonly ("OPS_ADMIN" | "OPS_REVIEWER")[];
         };
         readonly Membership: {
             /** Format: uuid */
@@ -2735,8 +5582,12 @@ export interface components {
         /** @enum {string} */
         readonly MembershipStatus: "INVITED" | "ACTIVE" | "DEACTIVATED";
         /** @enum {string} */
-        readonly Permission: "CLINIC_VIEW" | "CLINIC_MANAGE" | "DOCTORS_VIEW" | "STAFF_MANAGE" | "PATIENTS_MANAGE" | "APPOINTMENTS_MANAGE" | "SCHEDULES_MANAGE" | "QUEUE_MOVE" | "REMINDERS_SCHEDULE" | "CLINICAL_VIEW" | "CLINICAL_WRITE" | "USAGE_METRICS_VIEW" | "RX_PRINT" | "AUDIT_VIEW";
+        readonly Permission: "CLINIC_VIEW" | "CLINIC_MANAGE" | "DOCTORS_VIEW" | "STAFF_MANAGE" | "PATIENTS_MANAGE" | "APPOINTMENTS_MANAGE" | "SCHEDULES_MANAGE" | "QUEUE_MOVE" | "REMINDERS_SCHEDULE" | "CLINICAL_VIEW" | "CLINICAL_WRITE" | "USAGE_METRICS_VIEW" | "RX_PRINT" | "AUDIT_VIEW" | "BILLING_MANAGE" | "FEES_MANAGE" | "COLLECTION_VIEW" | "ATTACHMENTS_ADD";
         readonly Clinic: {
+            /** @description M6b-P4 how long an online request holds its slot (default 120) */
+            readonly request_hold_minutes: number;
+            /** @description M6b-P4 whether the request form must ask age and sex */
+            readonly request_requires_age_sex: boolean;
             /** Format: uuid */
             readonly id: string;
             readonly name: string;
@@ -2759,6 +5610,852 @@ export interface components {
             readonly reminder_evening_before: boolean;
             /** @description M6a-P8 appointment reminder this many hours before the visit; 0 is off */
             readonly reminder_hours_before: number;
+            /**
+             * Format: date-time
+             * @description M6c-P3 when MediEase verified the clinic; null until then (no public page)
+             */
+            readonly verified_at?: string | null;
+            /** @enum {string|null} */
+            readonly verification_source?: "APPLICATION" | "OPS_CHECK" | null;
+            /** @description M6c-P4 the owner's choice to appear in the directory (only when verified) */
+            readonly listed?: boolean;
+            /** @description M6c-P5 whether search engines may index the public pages */
+            readonly search_indexing?: boolean;
+        };
+        readonly PublicHours: {
+            /** @description 0 is Monday */
+            readonly weekday: number;
+            /** @description Clinic-local HH:MM */
+            readonly start: string;
+            /** @description Clinic-local HH:MM */
+            readonly end: string;
+        };
+        /** @description M6c-P5 (R59) - only active doctors verified by MediEase and shown by the owner */
+        readonly PublicDoctor: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly display_name: string;
+            readonly qualification: string | null;
+            readonly specialty: string | null;
+            readonly hours: readonly components["schemas"]["PublicHours"][];
+            /** @description M6c-P5 (R61) */
+            readonly languages: readonly string[];
+            /**
+             * @description M6c-P5 (R61); M6d-P1 (D8) - the doctor's consultation price on the fee schedule in
+             *     paise, when the clinic shows it; else null
+             */
+            readonly fee_paise: number | null;
+        };
+        /** @description What a clinic publishes, and nothing else (NFR-17; a test fails on any extra field) */
+        readonly PublicClinic: {
+            readonly specialties: readonly string[];
+            /**
+             * @description M6c-P5 (R62, FR-DIS-06): search engines may index the page - discoverable and not
+             *     opted out. Otherwise the page is noindex.
+             */
+            readonly indexable: boolean;
+            readonly name: string;
+            readonly slug: string;
+            readonly address_line: string | null;
+            readonly city: string | null;
+            readonly state: string | null;
+            readonly pincode: string | null;
+            readonly phone_e164: string | null;
+            readonly timezone: string;
+            readonly booking_mode: components["schemas"]["BookingMode"];
+            /** @description A map search link built from the address; null without one */
+            readonly map_url: string | null;
+            /** @description Whether the request form must ask age and sex */
+            readonly requires_age_sex: boolean;
+            readonly doctors: readonly components["schemas"]["PublicDoctor"][];
+        };
+        readonly PublicOfferedSlot: {
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+        };
+        readonly PublicOfferedSession: {
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly ends_at: string;
+            readonly mode: components["schemas"]["BookingMode"];
+            readonly places_left: number;
+            /** @description Slot mode only; empty in token mode */
+            readonly slots: readonly components["schemas"]["PublicOfferedSlot"][];
+        };
+        readonly PublicAvailabilityDay: {
+            /** Format: date */
+            readonly date: string;
+            readonly sessions: readonly components["schemas"]["PublicOfferedSession"][];
+        };
+        readonly PublicAvailability: {
+            readonly days: readonly components["schemas"]["PublicAvailabilityDay"][];
+        };
+        readonly NewBookingRequest: {
+            readonly clinic_slug: string;
+            /** Format: uuid */
+            readonly doctor_id: string;
+            /**
+             * Format: date-time
+             * @description The session's start as offered (the session may not exist yet)
+             */
+            readonly session_start: string;
+            /**
+             * Format: date-time
+             * @description Slot mode only
+             */
+            readonly slot_start?: string | null;
+            readonly contact_phone: string;
+            readonly age_years?: number | null;
+            readonly sex?: components["schemas"]["Sex"] | null;
+            /** @description Optional; clinical text, never logged or notified */
+            readonly reason?: string | null;
+            /** @description Must be true (the patient confirms this is not an emergency) */
+            readonly not_emergency_ack: boolean;
+        };
+        readonly PortalBookingRequest: {
+            /** Format: uuid */
+            readonly id: string;
+            /**
+             * @description M6b-P5 (R48); PROPOSED shows the clinic's suggested time as starts_at
+             * @enum {string}
+             */
+            readonly status: "REQUESTED" | "PROPOSED" | "DECLINED" | "EXPIRED";
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly clinic_name: string;
+            readonly clinic_slug: string;
+            readonly clinic_phone_e164: string | null;
+            readonly timezone: string;
+            readonly doctor_name: string;
+            readonly mode: components["schemas"]["BookingMode"];
+            /**
+             * Format: date-time
+             * @description The slot's start, or the session's in token mode
+             */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description The time first asked for, when the clinic proposed another
+             */
+            readonly original_starts_at: string | null;
+            readonly decline_reason: components["schemas"]["DeclineReason"] | null;
+            /**
+             * Format: date-time
+             * @description While open, when the request (or proposal) ends unanswered
+             */
+            readonly respond_by: string | null;
+        };
+        readonly PortalBookingRequestList: {
+            readonly items: readonly components["schemas"]["PortalBookingRequest"][];
+        };
+        readonly StaffBookingRequest: {
+            readonly status: components["schemas"]["BookingRequestStatus"];
+            /** Format: uuid */
+            readonly doctor_id: string | null;
+            /** Format: uuid */
+            readonly session_id: string | null;
+            /**
+             * Format: date-time
+             * @description A proposal's original time (R40)
+             */
+            readonly original_starts_at: string | null;
+            /** Format: uuid */
+            readonly patient_id: string | null;
+            readonly patient_code: string | null;
+            /** Format: uuid */
+            readonly appointment_id: string | null;
+            /** Format: date-time */
+            readonly answered_at: string | null;
+            readonly answered_by_name: string | null;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            /** @enum {string|null} */
+            readonly decided_by: "STAFF" | "PATIENT" | "SYSTEM" | null;
+            readonly decline_reason: components["schemas"]["DeclineReason"] | null;
+            /** @description Staff only */
+            readonly decline_note: string | null;
+            /** Format: uuid */
+            readonly id: string;
+            readonly full_name: string;
+            readonly age_years: number | null;
+            readonly sex: components["schemas"]["Sex"] | null;
+            readonly phone_e164: string;
+            readonly reason: string | null;
+            readonly doctor_name: string;
+            readonly mode: components["schemas"]["BookingMode"];
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly hold_expires_at: string;
+            /** @description True while the request still holds its slot (ADR-0018) */
+            readonly holding: boolean;
+            /** @description True when staff booked over the hold (R18a) */
+            readonly hold_overridden: boolean;
+            /**
+             * Format: date-time
+             * @description After this the request expires (M6b-P5)
+             */
+            readonly respond_by: string;
+        };
+        readonly StaffBookingRequestList: {
+            readonly items: readonly components["schemas"]["StaffBookingRequest"][];
+            /** @description Open requests now (R45) */
+            readonly open_count: number;
+            /** @description Requests that expired unanswered in the last 7 days */
+            readonly expired_7d: number;
+        };
+        /**
+         * @description M6b-P5 (R31). PENDING and PROPOSED are open; an open request past its deadline reads EXPIRED
+         * @enum {string}
+         */
+        readonly BookingRequestStatus: "PENDING" | "PROPOSED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
+        /**
+         * @description R39; PATIENT_DECLINED is the patient's No thanks to a proposal, never a staff choice.
+         *     CLINIC_UNAVAILABLE (M6c-P4): withdrawn by the system when MediEase suspended the clinic.
+         * @enum {string}
+         */
+        readonly DeclineReason: "TIME_UNAVAILABLE" | "DOCTOR_UNAVAILABLE" | "PLEASE_CALL" | "NOT_ONLINE" | "DUPLICATE" | "OTHER" | "PATIENT_DECLINED" | "CLINIC_UNAVAILABLE";
+        /**
+         * @description R37: a new clinic record from the request. The name defaults to the account's; sex is
+         *     required when the patient gave none; an age (default the request's) or a date of birth.
+         */
+        readonly NewRequestRecord: {
+            readonly sex?: components["schemas"]["Sex"] | null;
+            readonly age_years?: number | null;
+            /** Format: date */
+            readonly date_of_birth?: string | null;
+            readonly full_name?: string | null;
+        };
+        /** @description Exactly one of patient_id (this clinic's record) and new_patient (R36-R38) */
+        readonly RequestRecordChoice: {
+            /** Format: uuid */
+            readonly patient_id?: string | null;
+            readonly new_patient?: components["schemas"]["NewRequestRecord"] | null;
+        };
+        readonly RequestDecline: {
+            /** @enum {string} */
+            readonly reason: "TIME_UNAVAILABLE" | "DOCTOR_UNAVAILABLE" | "PLEASE_CALL" | "NOT_ONLINE" | "DUPLICATE" | "OTHER";
+            /** @description For staff only; never shown to the patient, logged or notified */
+            readonly note?: string | null;
+        };
+        /** @description R40. Another session (and slot, in slot mode) of the same doctor, plus the record */
+        readonly RequestProposal: {
+            /** Format: uuid */
+            readonly session_id: string;
+            /** Format: date-time */
+            readonly slot_start?: string | null;
+            /** Format: uuid */
+            readonly patient_id?: string | null;
+            readonly new_patient?: components["schemas"]["NewRequestRecord"] | null;
+        };
+        readonly RequestAnswer: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly status: components["schemas"]["BookingRequestStatus"];
+            /** Format: uuid */
+            readonly patient_id: string | null;
+            /** Format: uuid */
+            readonly appointment_id: string | null;
+        };
+        readonly RequestCandidate: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly full_name: string;
+            readonly age_years: number;
+            /** @description NO_SHOW appointments in the last 12 months (R47); staff only, decides nothing */
+            readonly no_shows: number;
+        };
+        readonly RequestCandidateList: {
+            /** @description The account already has this clinic's record (the only item); accept must use it */
+            readonly linked: boolean;
+            readonly items: readonly components["schemas"]["RequestCandidate"][];
+            readonly suggested: {
+                readonly full_name: string;
+                readonly age_years: number | null;
+                readonly sex: components["schemas"]["Sex"] | null;
+            };
+        };
+        readonly PortalProposalAnswer: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly status: components["schemas"]["BookingRequestStatus"];
+        };
+        /** @description A slot (or, in token mode, a place) held by an online request (ADR-0018) */
+        readonly HeldPlace: {
+            /** Format: date-time */
+            readonly slot_start: string | null;
+            /** Format: date-time */
+            readonly until: string;
+        };
+        /**
+         * @description M6b-P6 (R57); M7e-E4 adds the clinic's reminders (web-push R41)
+         * @enum {string}
+         */
+        readonly PatientNotificationKind: "booking.accepted" | "booking.declined" | "booking.proposed" | "booking.expired" | "appointment.confirmed" | "appointment.moved" | "appointment.cancelled" | "prescription.ready" | "medicine.due" | "appointment.reminder" | "follow_up.due";
+        readonly PortalNotification: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["PatientNotificationKind"];
+            /** @description In the account's language; no diagnosis, medicine, reason text, note or phone */
+            readonly title: string;
+            /** @description A portal path */
+            readonly link: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly read_at: string | null;
+        };
+        readonly PortalNotificationList: {
+            readonly items: readonly components["schemas"]["PortalNotification"][];
+        };
+        readonly PortalNotificationSummary: {
+            readonly unread: number;
+            /** Format: uuid */
+            readonly latest_id: string | null;
+        };
+        readonly PortalNotificationsMarked: {
+            readonly marked: number;
+        };
+        readonly PushConfig: {
+            readonly enabled: boolean;
+            /** @description The VAPID public key, base64url; null when push is not configured */
+            readonly public_key: string | null;
+        };
+        /** @description PushSubscription.toJSON() from the browser */
+        readonly PushSubscriptionIn: {
+            /** @description https at a browser push service; stored only encrypted */
+            readonly endpoint: string;
+            /** @description Ignored */
+            readonly expirationTime?: number | null;
+            readonly keys: {
+                /** @description base64url of the browser's uncompressed P-256 public key (65 bytes) */
+                readonly p256dh: string;
+                /** @description base64url of the 16-byte auth secret */
+                readonly auth: string;
+            };
+        };
+        readonly PushDevice: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @description A fixed-vocabulary name such as "Chrome on Android", never the user agent */
+            readonly label: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly last_success_at: string | null;
+            /** @description False once the push service said the browser unsubscribed */
+            readonly active: boolean;
+        };
+        readonly PushDeviceList: {
+            readonly items: readonly components["schemas"]["PushDevice"][];
+        };
+        readonly PortalNotificationPreference: {
+            readonly kind: components["schemas"]["PatientNotificationKind"];
+            readonly in_app: boolean;
+            /** @description Null where email is not offered (only the four booking answers) */
+            readonly email: boolean | null;
+            /** @description M7e-E2. Push to the account's devices; on unless turned off */
+            readonly push: boolean;
+        };
+        readonly PortalNotificationPreferenceList: {
+            readonly items: readonly components["schemas"]["PortalNotificationPreference"][];
+        };
+        readonly PortalNotificationPreferenceChange: {
+            readonly kind: components["schemas"]["PatientNotificationKind"];
+            /** @enum {string} */
+            readonly channel: "IN_APP" | "EMAIL" | "PUSH";
+            readonly enabled: boolean;
+        };
+        /** @enum {string} */
+        readonly ApplicationRejectReason: "REGISTRATION_NOT_FOUND" | "CERTIFICATE_UNCLEAR" | "DETAILS_DO_NOT_MATCH" | "NOT_ELIGIBLE" | "DUPLICATE" | "OTHER";
+        /** @enum {string} */
+        readonly ApplicationStatus: "PENDING" | "UNDER_REVIEW" | "APPROVED" | "REJECTED";
+        readonly OpsApplicationDoctor: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly position: number;
+            readonly name: string;
+            readonly qualification: string;
+            readonly council: string;
+            readonly registration_number: string;
+            readonly is_owner: boolean;
+            readonly certificate: {
+                readonly content_type: string;
+                readonly size: number;
+            };
+            readonly check: null | {
+                readonly register_checked: boolean;
+                readonly certificate_matches: boolean;
+                /** @enum {string} */
+                readonly result: "VERIFIED" | "NOT_VERIFIED";
+                readonly note: string | null;
+                /** Format: date-time */
+                readonly checked_at: string;
+                /** Format: uuid */
+                readonly checked_by: string;
+            };
+        };
+        /** @description M6c-P2 (R26). For OPS_REVIEWER only. */
+        readonly OpsApplicationDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly reference: string;
+            /** @enum {string} */
+            readonly kind: "CLINIC" | "SOLO_DOCTOR";
+            readonly status: components["schemas"]["ApplicationStatus"];
+            readonly clinic_name: string;
+            readonly address_line: string;
+            readonly city: string;
+            readonly state: string;
+            readonly pincode: string;
+            readonly clinic_phone_e164: string;
+            readonly specialties: readonly string[];
+            readonly owner_name: string;
+            readonly owner_phone_e164: string;
+            readonly owner_email: string;
+            readonly owner_practises: boolean;
+            /** Format: date-time */
+            readonly submitted_at: string;
+            /** Format: date-time */
+            readonly email_verified_at: string | null;
+            /** Format: uuid */
+            readonly taken_by: string | null;
+            /** Format: date-time */
+            readonly taken_at: string | null;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+            readonly decision_reason: components["schemas"]["ApplicationRejectReason"] | null;
+            readonly decision_message: string | null;
+            readonly duplicate_of: readonly string[];
+            /** Format: uuid */
+            readonly clinic_id: string | null;
+            readonly all_verified: boolean;
+            readonly doctors: readonly components["schemas"]["OpsApplicationDoctor"][];
+        };
+        /** @description M6c-P1 (spec R2-R5). The `application` part of POST /public/applications */
+        readonly ClinicApplicationInput: {
+            /** @enum {string} */
+            readonly kind: "CLINIC" | "SOLO_DOCTOR";
+            readonly clinic_name: string;
+            readonly address_line: string;
+            readonly city: string;
+            readonly state: string;
+            readonly pincode: string;
+            readonly clinic_phone: string;
+            readonly specialties: readonly string[];
+            readonly owner_name: string;
+            /** @description An Indian mobile number */
+            readonly owner_phone: string;
+            readonly owner_email: string;
+            readonly owner_practises: boolean;
+            readonly doctors: readonly components["schemas"]["ClinicApplicationDoctor"][];
+            /** @description Left empty by people; a filled value is answered like a success and dropped */
+            readonly website?: string;
+        };
+        readonly ClinicApplicationDoctor: {
+            readonly name: string;
+            readonly qualification: string;
+            /** @description The National Medical Commission or a state medical council, as published */
+            readonly council: string;
+            readonly registration_number: string;
+            /** @default false */
+            readonly is_owner: boolean;
+        };
+        readonly ApplicationReceipt: {
+            /** @description MA-<year>-NNNN */
+            readonly reference: string;
+            readonly email_masked: string;
+        };
+        readonly OpsApplicationSummary: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly reference: string;
+            /** @enum {string} */
+            readonly kind: "CLINIC" | "SOLO_DOCTOR";
+            readonly clinic_name: string;
+            readonly city: string;
+            readonly doctors: number;
+            /** Format: date-time */
+            readonly submitted_at: string;
+            /** Format: date-time */
+            readonly email_verified_at: string;
+            readonly possible_duplicate: boolean;
+            readonly status: components["schemas"]["ApplicationStatus"];
+            /** Format: date-time */
+            readonly taken_at: string | null;
+            /** Format: date-time */
+            readonly decided_at: string | null;
+        };
+        readonly LiveLink: {
+            /** @description PUBLIC_BASE_URL/q/<token> */
+            readonly url: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+        };
+        /** @description R70; the only fields the public page may carry (a test fails on any other) */
+        readonly LiveQueue: {
+            readonly clinic_name: string;
+            readonly doctor_name: string;
+            readonly timezone: string;
+            readonly mode: components["schemas"]["BookingMode"];
+            /** @enum {string} */
+            readonly state: "NOT_STARTED" | "WAITING" | "YOUR_TURN" | "DONE" | "CANCELLED";
+            readonly token_number: number | null;
+            /** Format: date-time */
+            readonly slot_start: string | null;
+            /** @description Only BOOKED or ARRIVED entries before this one in queue order */
+            readonly ahead: number;
+            readonly now_seeing_token: number | null;
+            /** Format: date-time */
+            readonly now_seeing_slot: string | null;
+            /** Format: date-time */
+            readonly session_starts_at: string;
+        };
+        /**
+         * @description How a patient account was linked to a record (M6b-P1; BOOKING from P5)
+         * @enum {string}
+         */
+        readonly LinkMethod: "INVITE" | "RX_LINK";
+        readonly PortalClinic: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly phone_e164: string | null;
+            readonly address_line: string | null;
+            readonly city: string | null;
+            /**
+             * @description The clinic's IANA time zone; times are shown on its clock (M6b-P2)
+             * @example Asia/Kolkata
+             */
+            readonly timezone: string;
+        };
+        /** @description One linked clinic (spec R10) */
+        readonly PortalLink: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly clinic: components["schemas"]["PortalClinic"];
+            readonly patient_first_name: string;
+            /** @example SC-0004 */
+            readonly patient_code: string;
+            readonly method: components["schemas"]["LinkMethod"];
+            /** Format: date-time */
+            readonly linked_at: string;
+        };
+        readonly PortalLinkList: {
+            readonly items: readonly components["schemas"]["PortalLink"][];
+        };
+        /** @description A link just made */
+        readonly PortalLinked: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly clinic_name: string;
+            readonly patient_first_name: string;
+            readonly patient_code: string;
+            readonly method: components["schemas"]["LinkMethod"];
+            /** Format: date-time */
+            readonly linked_at: string;
+        };
+        readonly PortalUnlinked: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly revoked_at: string;
+        };
+        readonly PortalPrescriptionLinkRequest: {
+            /** @description The token of the prescription link (the part after /p/) */
+            readonly token: string;
+            readonly phone_last4: string;
+        };
+        /** @description Who an invite is for (spec R2) */
+        readonly PortalInvite: {
+            readonly clinic_name: string;
+            readonly patient_first_name: string;
+            readonly patient_code: string;
+        };
+        /** @description A new invite; the URL appears here once and is never stored (spec R1) */
+        readonly PortalInvitation: {
+            /** @description PUBLIC_BASE_URL/portal/link/{token} */
+            readonly url: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+        };
+        /** @enum {string} */
+        readonly PortalStatus: "NOT_LINKED" | "INVITED" | "LINKED";
+        /** @description A record's portal status for staff (spec R14); never the account's details */
+        readonly PatientPortalStatus: {
+            readonly status: components["schemas"]["PortalStatus"];
+            readonly method: components["schemas"]["LinkMethod"] | null;
+            /** Format: date-time */
+            readonly linked_at: string | null;
+            /** Format: date-time */
+            readonly invite_expires_at: string | null;
+        };
+        /** @description An appointment as the patient sees it (spec R11); no reason, no notes */
+        readonly PortalAppointment: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly doctor_name: string;
+            /** Format: date */
+            readonly on_date: string;
+            /**
+             * Format: date-time
+             * @description The slot's start, or the session's in token mode
+             */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly session_starts_at: string;
+            /** Format: date-time */
+            readonly session_ends_at: string;
+            readonly mode: components["schemas"]["BookingMode"];
+            /** Format: date-time */
+            readonly slot_start: string | null;
+            readonly token_number: number | null;
+            readonly status: components["schemas"]["AppointmentStatus"];
+        };
+        readonly PortalAppointmentGroup: {
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly clinic_name: string;
+            /** @description The clinic's IANA time zone (M6b-P2) */
+            readonly timezone: string;
+            /** @description The clinic's phone for a call button */
+            readonly phone_e164: string | null;
+            readonly appointments: readonly components["schemas"]["PortalAppointment"][];
+        };
+        readonly PortalAppointmentGroupList: {
+            readonly items: readonly components["schemas"]["PortalAppointmentGroup"][];
+        };
+        /** @description A chain's latest issued version, without content (spec R12) */
+        readonly PortalPrescription: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly clinic_name: string;
+            readonly doctor_name: string;
+            readonly version: number;
+            /** Format: date-time */
+            readonly issued_at: string;
+        };
+        readonly PortalPrescriptionList: {
+            readonly items: readonly components["schemas"]["PortalPrescription"][];
+        };
+        /** @description A reminder with its visible status (spec R13, FR-REM-05) */
+        readonly PortalReminder: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly clinic_name: string;
+            /** @enum {string} */
+            readonly kind: "FOLLOW_UP" | "APPOINTMENT";
+            /** Format: date */
+            readonly follow_up_date: string;
+            /** Format: date-time */
+            readonly due_at: string;
+            readonly status: components["schemas"]["ReminderStatus"];
+        };
+        readonly PortalReminderList: {
+            readonly items: readonly components["schemas"]["PortalReminder"][];
+        };
+        /** @description R38 - off by default; remind_at null = the slot's own time */
+        readonly MedicineReminder: {
+            readonly enabled: boolean;
+            readonly remind_at: components["schemas"]["ClockTime"] | null;
+        };
+        readonly MedicineReminderInput: {
+            /** Format: uuid */
+            readonly prescription_id: string;
+            /** Format: uuid */
+            readonly item_id: string;
+            readonly slot: components["schemas"]["Slot"];
+            readonly enabled: boolean;
+            readonly remind_at?: components["schemas"]["ClockTime"] | null;
+        };
+        /**
+         * @description One prescribed line and where it comes from (R36). Words in the account's language;
+         *     medicine_name, form_strength and dose as the doctor wrote them.
+         */
+        readonly MedicineLine: {
+            /** Format: uuid */
+            readonly prescription_id: string;
+            readonly version: number;
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly clinic_name: string;
+            readonly clinic_phone_e164: string | null;
+            readonly doctor_name: string;
+            /** Format: date */
+            readonly starts_on: string;
+            /** @description The clinic's zone, for times marked (M6b-P3b) */
+            readonly timezone: string;
+            /** Format: uuid */
+            readonly item_id: string;
+            readonly medicine_name: string;
+            readonly form_strength: string | null;
+            readonly dose: string | null;
+            /** @description SOS, ONCE, CUSTOM or no frequency - the words, instead of a slot */
+            readonly as_written: string | null;
+            /** @description Food timing words */
+            readonly timing: string | null;
+            /** @description How to give (preparation) words */
+            readonly how: string | null;
+            /** @description Duration words (never an invented end) */
+            readonly duration: string;
+        };
+        readonly MedicinePlanEntry: components["schemas"]["MedicineLine"] & {
+            /** @description M6b-P3b - the patient's mark, timed entries only (dose is the doctor's) */
+            readonly mark: components["schemas"]["MedicineDose"] | null;
+            /** @description Day N of the course */
+            readonly day: number;
+            /** @description M for a number of days; else null */
+            readonly days_total: number | null;
+            /** @description Timed entries only */
+            readonly reminder: components["schemas"]["MedicineReminder"] | null;
+        };
+        /**
+         * @description M6b-P3b (R45-R47): what the patient marked; NOT_RECORDED (its time has passed with no
+         *     mark) and UPCOMING are derived, never stored, and never mean "missed"
+         * @enum {string}
+         */
+        readonly DoseStatus: "TAKEN" | "SKIPPED" | "NOT_RECORDED" | "UPCOMING";
+        readonly MedicineDose: {
+            readonly status: components["schemas"]["DoseStatus"];
+            /** Format: date-time */
+            readonly marked_at: string | null;
+            /** @description Within the window - from 00:00 of its day to 48 hours after its time */
+            readonly markable: boolean;
+        };
+        readonly DoseInput: {
+            /** Format: uuid */
+            readonly prescription_id: string;
+            /** Format: uuid */
+            readonly item_id: string;
+            /** Format: date */
+            readonly on_date: string;
+            readonly slot: components["schemas"]["Slot"];
+            /** @enum {string} */
+            readonly state: "TAKEN" | "SKIPPED";
+        };
+        readonly DoseHistory: {
+            /** Format: uuid */
+            readonly prescription_id: string;
+            readonly version: number;
+            readonly clinic_name: string;
+            readonly clinic_phone_e164: string | null;
+            readonly timezone: string;
+            /** Format: date */
+            readonly starts_on: string;
+            /** @description Doses per state over the days shown (no score or percentage) */
+            readonly counts: {
+                readonly [key: string]: number;
+            };
+            /** @description Newest first, from the course start (at most 60 days back) to today or its end */
+            readonly days: readonly {
+                /** Format: date */
+                readonly date: string;
+                readonly doses: readonly {
+                    /** Format: uuid */
+                    readonly item_id: string;
+                    readonly medicine_name: string;
+                    readonly dose: string | null;
+                    readonly slot: components["schemas"]["Slot"];
+                    readonly status: components["schemas"]["DoseStatus"];
+                    /** Format: date-time */
+                    readonly marked_at: string | null;
+                }[];
+            }[];
+            /** @description The chain's issued and superseded versions, newest first (R49) */
+            readonly versions: readonly {
+                /** Format: uuid */
+                readonly prescription_id: string;
+                readonly version: number;
+                /** @enum {string} */
+                readonly status: "ISSUED" | "SUPERSEDED";
+            }[];
+        };
+        readonly MedicinePlan: {
+            /** Format: date */
+            readonly date: string;
+            /** Format: date */
+            readonly today: string;
+            readonly language: components["schemas"]["Language"];
+            /** @description R44 - false when no linked record has a current version */
+            readonly has_prescriptions: boolean;
+            /** @description Only the slots with an entry, morning to night */
+            readonly slots: readonly {
+                readonly slot: components["schemas"]["Slot"];
+                readonly label: string;
+                readonly time: components["schemas"]["ClockTime"];
+                readonly entries: readonly components["schemas"]["MedicinePlanEntry"][];
+            }[];
+            readonly as_written: readonly components["schemas"]["MedicinePlanEntry"][];
+        };
+        readonly MedicineCourse: {
+            /** Format: uuid */
+            readonly prescription_id: string;
+            readonly version: number;
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly clinic_name: string;
+            readonly clinic_phone_e164: string | null;
+            readonly doctor_name: string;
+            /** Format: date */
+            readonly starts_on: string;
+            /** @description R39 - a version after the first (reminders are set again) */
+            readonly revised: boolean;
+            readonly reminders_set: boolean;
+            /**
+             * Format: date
+             * @description When every line has a number of days; else null
+             */
+            readonly ends_on: string | null;
+            readonly lines: readonly {
+                /** Format: uuid */
+                readonly item_id: string;
+                readonly medicine_name: string;
+                readonly form_strength: string | null;
+                readonly dose: string | null;
+                readonly as_written: string | null;
+                readonly timing: string | null;
+                readonly how: string | null;
+                readonly duration: string;
+                /** Format: date */
+                readonly ends_on: string | null;
+                readonly slots: readonly {
+                    readonly slot: components["schemas"]["Slot"];
+                    readonly label: string;
+                    readonly time: components["schemas"]["ClockTime"];
+                    readonly reminder: components["schemas"]["MedicineReminder"];
+                }[];
+            }[];
+        };
+        readonly MedicineCourseList: {
+            readonly items: readonly components["schemas"]["MedicineCourse"][];
+        };
+        readonly RxVocabulary: {
+            readonly slot_sets: readonly {
+                readonly length: number;
+                readonly slots: readonly components["schemas"]["Slot"][];
+            }[];
+            readonly special_frequencies: readonly ("SOS" | "ONCE" | "CUSTOM")[];
+            readonly timings: readonly components["schemas"]["Timing"][];
+            readonly preparations: readonly string[];
+            readonly storage: readonly string[];
+            readonly duration_kinds: readonly components["schemas"]["DurationKind"][];
+            readonly line_warnings: readonly components["schemas"]["LineWarning"][];
+            readonly duration_max_days: number;
+            readonly start_window_days: number;
         };
         /** @description What the clinic sees about a patient link (M4-P5 decision 6A); no content. */
         readonly PatientLinkInfo: {
@@ -2774,6 +6471,11 @@ export interface components {
             readonly last_opened_at: string | null;
         };
         readonly PatientLinkSummary: {
+            /**
+             * @description M6d-P4 - a prescription link or a receipt link (/r/<token>)
+             * @enum {string}
+             */
+            readonly purpose: "RX_VIEW" | "RECEIPT";
             readonly clinic_name: string;
             readonly language: components["schemas"]["Language"];
             readonly locked: boolean;
@@ -2819,6 +6521,26 @@ export interface components {
             }[];
             readonly advice_notes: components["schemas"]["PageField"] | null;
             readonly follow_up: components["schemas"]["PageField"] | null;
+            readonly schedule_heading: string;
+            /** @description The four times of day, in the page's language (morning to night) */
+            readonly schedule_columns: readonly string[];
+            readonly schedule_as_written: string;
+            /**
+             * @description M6b-P3 (prescriptions R25): the Medicine schedule from the one engine; empty for a
+             *     version issued before layout 2. marks has one entry per schedule column.
+             */
+            readonly schedule: readonly components["schemas"]["ScheduleRow"][];
+        };
+        readonly ScheduleRow: {
+            readonly number: number;
+            readonly name: string;
+            readonly dose: string | null;
+            readonly marks: readonly boolean[];
+            /** @description SOS, ONCE, CUSTOM or no frequency - the words instead of marks */
+            readonly as_written: string | null;
+            readonly timing: string | null;
+            readonly how: string | null;
+            readonly duration: string;
         };
         /**
          * @description The clinic's prescription paper (M4-P4 decision 3A). Applied when a version is first
@@ -2965,7 +6687,7 @@ export interface components {
             readonly items: readonly components["schemas"]["BookingToMove"][];
         };
         /** @enum {string} */
-        readonly AuditCategory: "SIGN_IN" | "TEAM" | "PATIENTS" | "APPOINTMENTS" | "CLINICAL" | "PRESCRIPTIONS" | "MESSAGES" | "SCHEDULE" | "SETTINGS";
+        readonly AuditCategory: "SIGN_IN" | "TEAM" | "PATIENTS" | "APPOINTMENTS" | "CLINICAL" | "PRESCRIPTIONS" | "MESSAGES" | "SCHEDULE" | "SETTINGS" | "BILLING";
         readonly AuditEntry: {
             /** Format: uuid */
             readonly id: string;
@@ -3010,7 +6732,7 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        readonly NotificationKind: "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.arrived" | "message.failed" | "staff.joined" | "schedule.bookings_to_move";
+        readonly NotificationKind: "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.arrived" | "message.failed" | "staff.joined" | "schedule.bookings_to_move" | "booking.requested";
         readonly Notification: {
             /** Format: uuid */
             readonly id: string;
@@ -3036,7 +6758,7 @@ export interface components {
             readonly latest_id: string | null;
         };
         /** @enum {string} */
-        readonly NotificationChannel: "IN_APP" | "WHATSAPP" | "EMAIL" | "SMS";
+        readonly NotificationChannel: "IN_APP" | "WHATSAPP" | "EMAIL" | "SMS" | "PUSH";
         readonly NotificationPreferences: {
             readonly items: readonly {
                 readonly kind: components["schemas"]["NotificationKind"];
@@ -3108,6 +6830,22 @@ export interface components {
             readonly registration_council: string;
             readonly specialty: string | null;
             readonly is_active: boolean;
+            /**
+             * Format: date-time
+             * @description M6c-P3 when MediEase verified the registration; cleared when it changes
+             */
+            readonly verified_at?: string | null;
+            /** @enum {string|null} */
+            readonly verification_source?: "APPLICATION" | "OPS_CHECK" | null;
+            /** @description M6c-P4 shown on the public page and in the directory */
+            readonly visible?: boolean;
+            /** @description M6c-P5 languages spoken (from a fixed list) */
+            readonly languages?: readonly string[];
+            /**
+             * @description M6d-P1 (D8) the consultation price on the fee schedule is published; the fee itself
+             *     is on GET /api/v1/clinic/fees
+             */
+            readonly show_fee?: boolean;
         };
         /** @description Unpaginated by design; a clinic has a handful of staff */
         readonly StaffList: {
@@ -3211,6 +6949,7 @@ export interface components {
             readonly specialties?: readonly string[];
             /** @description 2-4 upper-case letters for patient codes (ME-0142); derived from the name when omitted. Fixed once the clinic has patients. */
             readonly patient_code_prefix?: string | null;
+            readonly plan?: components["schemas"]["Plan"];
             /** @description Defaults to TOKENS */
             readonly booking_mode?: components["schemas"]["BookingMode"];
             /** @description Defaults to A5 */
@@ -3237,6 +6976,10 @@ export interface components {
             readonly reminder_evening_before?: boolean | null;
             /** @description M6a-P8. 0 (off) to 6; applies to bookings made or moved after the change. */
             readonly reminder_hours_before?: number | null;
+            /** @description M6b-P4. 30 to 480; applies to requests made after the change. */
+            readonly request_hold_minutes?: number | null;
+            /** @description M6b-P4. Whether the public request form must ask age and sex. */
+            readonly request_requires_age_sex?: boolean | null;
         };
         /** @description I3 — every prescription prints the qualification and registration details. */
         readonly NewDoctor: {
@@ -3260,7 +7003,7 @@ export interface components {
             readonly specialty?: string | null;
             /** Format: uuid */
             readonly user_id?: string | null;
-            /** @description false deactivates the doctor; history keeps referring to them */
+            /** @description false deactivates the doctor; history keeps referring to them. M6d-P7 (plans R5) true brings an inactive doctor back, within the plan (409 SUB_LIMIT_REACHED) */
             readonly is_active?: boolean | null;
         };
         /** @description When each onboarding step first happened (FR-OPS-04, R12) */
@@ -3292,7 +7035,124 @@ export interface components {
         readonly OpsClinicList: {
             readonly items: readonly (components["schemas"]["Clinic"] & {
                 readonly onboarding: components["schemas"]["OnboardingChecklist"] | null;
+                readonly subscription: components["schemas"]["PlanSummary"];
             })[];
+        };
+        /**
+         * @description M6d-P7 (D4). Solo 1 doctor and 2 users; Clinic 3 and 5; Plus (Clinic Plus) 5 and no user limit
+         * @enum {string}
+         */
+        readonly Plan: "SOLO" | "CLINIC" | "PLUS";
+        readonly PlanInput: {
+            readonly plan: components["schemas"]["Plan"];
+        };
+        readonly PlanSummary: {
+            readonly plan: components["schemas"]["Plan"];
+            readonly plan_name: string;
+            /**
+             * @description NOT_STARTED until the clinic is active; NONE for a clinic from before plans
+             * @enum {string}
+             */
+            readonly trial_state: "NOT_STARTED" | "ACTIVE" | "ENDED" | "NONE";
+            /** Format: date-time */
+            readonly trial_ends_at: string | null;
+            /** @description Whole days left, rounded up; 0 once ended */
+            readonly trial_days_left: number | null;
+        };
+        readonly Subscription: {
+            readonly plan: components["schemas"]["Plan"];
+            readonly plan_name: string;
+            /** @enum {string} */
+            readonly trial_state: "NOT_STARTED" | "ACTIVE" | "ENDED" | "NONE";
+            /** Format: date-time */
+            readonly trial_ends_at: string | null;
+            readonly trial_days_left: number | null;
+            /** Format: date-time */
+            readonly trial_started_at: string | null;
+            readonly limits: {
+                readonly doctors: number;
+                /** @description null is no limit */
+                readonly users: number | null;
+            };
+            readonly usage: {
+                /** @description Active doctor profiles */
+                readonly doctors: number;
+                /** @description Invited or active members */
+                readonly users: number;
+            };
+        };
+        /** @description M9-P4 (FR-OPS-03). Counts, dates and clinic names only. */
+        readonly OpsClinicUsage: {
+            /** Format: date-time */
+            readonly generated_at: string;
+            /** @description The weeks shown, oldest first; the current week is the last */
+            readonly weeks: readonly components["schemas"]["OpsUsageWeekRange"][];
+            readonly summary: components["schemas"]["OpsUsageSummary"];
+            readonly clinics: readonly components["schemas"]["OpsClinicUsageRow"][];
+        };
+        readonly OpsUsageWeekRange: {
+            /**
+             * Format: date
+             * @description A Monday
+             */
+            readonly start: string;
+            /**
+             * Format: date
+             * @description The Sunday after it
+             */
+            readonly end: string;
+        };
+        readonly OpsUsageSummary: {
+            readonly clinics: number;
+            /** @description Clinics with an active member in the last 7 days or a record this week */
+            readonly active_clinics: number;
+            readonly totals: components["schemas"]["OpsUsageCounts"];
+        };
+        /** @description Records made, by the time they were made */
+        readonly OpsUsageCounts: {
+            readonly patients: number;
+            readonly appointments: number;
+            readonly visits: number;
+            readonly prescriptions: number;
+            readonly bills: number;
+        };
+        readonly OpsClinicUsageRow: {
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly name: string;
+            readonly slug: string;
+            readonly status: components["schemas"]["ClinicStatus"];
+            readonly timezone: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description The latest sign-in, audited action or record; null when never used
+             */
+            readonly last_active_at: string | null;
+            readonly active_this_week: boolean;
+            readonly staff: {
+                readonly owners: number;
+                /** @description Distinct people with an active membership, each counted once */
+                readonly members: number;
+                /** @description Active doctor profiles (a practising owner counts here too) */
+                readonly doctors: number;
+                readonly front_desk: number;
+                /** @description Members who signed in or did something audited in the last 7 days */
+                readonly active_7d: number;
+            };
+            readonly totals: components["schemas"]["OpsUsageCounts"];
+            readonly weeks: readonly {
+                /** Format: date */
+                readonly start: string;
+                readonly counts: components["schemas"]["OpsUsageCounts"];
+            }[];
+            readonly health: {
+                readonly failed_messages_7d: number;
+                /** @description Messages not sent because messaging is switched off */
+                readonly not_sent_7d: number;
+                readonly failed_jobs_7d: number;
+            };
         };
         /** @description M5-P5 (R18). Money in paise, excluding GST. */
         readonly OpsMessagingCosts: {
@@ -3450,6 +7310,8 @@ export interface components {
         };
         /** @description One doctor's bookable block on one clinic-local date (not the sign-in session) */
         readonly DoctorSession: {
+            /** @description Online requests holding a slot or place now (M6b-P4, ADR-0018) */
+            readonly held: readonly components["schemas"]["HeldPlace"][];
             /** Format: uuid */
             readonly id: string;
             /** Format: uuid */
@@ -3501,6 +7363,12 @@ export interface components {
             readonly source: "FRONT_DESK" | "PHONE" | "WHATSAPP";
             /** @description Short and non-clinical ("follow-up") */
             readonly reason?: string | null;
+            /**
+             * @description M6b-P4 (R18a): book over a patient's online request. Without it a held time is 409
+             *     APT_SLOT_HELD. Ends the hold, keeps the request pending and records
+             *     appointment.hold_overridden.
+             */
+            readonly override_hold?: boolean;
         };
         readonly AppointmentCancel: {
             /** @enum {string} */
@@ -3509,6 +7377,8 @@ export interface components {
             readonly note?: string | null;
         };
         readonly AppointmentReschedule: {
+            /** @description Move onto a held time anyway (M6b-P4, R18a); see NewAppointment */
+            readonly override_hold?: boolean;
             /** Format: uuid */
             readonly session_id: string;
             /**
@@ -3605,6 +7475,8 @@ export interface components {
              * @description The appointment's visit, once the doctor started it (M4-P6)
              */
             readonly visit_id: string | null;
+            /** @description M6d-P3 (billing R40) - what the patient owes on issued bills; 0 when nothing */
+            readonly dues_paise: number;
             /**
              * @description The visit's current issued prescription, IDs and time only (M4-P6 decision 4A),
              *     so front desk can print from the row; null while there is none.
@@ -3701,6 +7573,12 @@ export interface components {
             readonly bookings_to_move: number | null;
             /** @description Messages that failed today; null in scope DOCTOR */
             readonly messages_failed: number | null;
+            /** @description M6b-P5 (R45) open online booking requests; null in scope DOCTOR */
+            readonly booking_requests_open: number | null;
+            /** @description R46 requests answered by staff in 30 days; scope CLINIC with USAGE_METRICS_VIEW */
+            readonly requests_answered_30d: number | null;
+            /** @description R46 requests that expired unanswered in 30 days; as requests_answered_30d */
+            readonly requests_expired_30d: number | null;
             /** @description The last 7 days ending today; null without USAGE_METRICS_VIEW */
             readonly week: readonly components["schemas"]["DashboardDay"][] | null;
         };
@@ -3739,6 +7617,43 @@ export interface components {
             };
             content: {
                 readonly "application/json": components["schemas"]["PatientSession"];
+            };
+        };
+        /**
+         * @description M7b. REQ_NOT_FOUND (404: not this account's upload); UPL_CHALLENGE_FAILED (401,
+         *     details.attempts_left); UPL_TOO_MANY, UPL_NOT_AWAITING, UPL_NOT_VERIFIED (409);
+         *     REQ_REQUEST_ENTITY_TOO_LARGE (413); REQ_UNSUPPORTED_MEDIA_TYPE (415); UPL_FILE_REJECTED
+         *     (422, details.reason), REQ_VALIDATION_FAILED (422); UPL_RATE_LIMITED (429, Retry-After);
+         *     UPL_UPLOAD_FAILED (503: the file could not be stored, nothing kept).
+         */
+        readonly UploadError: {
+            headers: {
+                readonly "X-Request-ID": components["headers"]["RequestId"];
+                /** @description Seconds to wait (429 only) */
+                readonly "Retry-After"?: string;
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /**
+         * @description M7a. REQ_NOT_FOUND (404: a context that is not the caller's); AI_PROPOSAL_INVALID (404);
+         *     AI_PROPOSAL_USED (409); M7b: UPL_NOT_VERIFIED (409: an upload not verified, withdrawn or
+         *     past its 24 hours), UPL_SELECTION_REQUIRED (409: a superseded upload with no version
+         *     chosen); REQ_VALIDATION_FAILED (422); AI_RATE_LIMITED (429, Retry-After);
+         *     AI_UNAVAILABLE (503: the model timed out or failed); AI_PROVIDER_BUSY (503, Retry-After:
+         *     the provider's own limit); on confirm, the action's own codes.
+         */
+        readonly AssistantError: {
+            headers: {
+                readonly "X-Request-ID": components["headers"]["RequestId"];
+                /** @description Seconds to wait (429 and AI_PROVIDER_BUSY only) */
+                readonly "Retry-After"?: string;
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
         /**
@@ -3813,14 +7728,69 @@ export interface components {
             };
         };
         /**
-         * @description The change conflicts with a clinic rule: CLN_LAST_OWNER (a clinic needs at least one
+         * @description M7e-E2: PSH_TOO_MANY_DEVICES (409, 10 active devices; turn one off first);
+         *     PSH_RATE_LIMITED (429, with Retry-After); REQ_NOT_FOUND (404, unknown device or
+         *     another person's, never distinguishable)
+         */
+        readonly PushError: {
+            headers: {
+                readonly "X-Request-ID": components["headers"]["RequestId"];
+                /** @description Seconds to wait (429 only) */
+                readonly "Retry-After"?: string;
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /**
+         * @description M6d-P7: SUB_LIMIT_REACHED (the plan has no room for another doctor or user; details.plan,
+         *     limit doctors or users, allowed) and SUB_PLAN_TOO_SMALL (ops chose a plan smaller than
+         *     what is used; details.limit, allowed, used).
+         *     The change conflicts with a clinic rule: CLN_LAST_OWNER (a clinic needs at least one
          *     active owner), CLN_INVALID_TRANSITION (the entity's state does not allow it),
          *     CLN_SLUG_TAKEN (that clinic URL is in use), CLN_MEMBER_EXISTS (already a member here),
-         *     CLN_NO_DOCTOR_PROFILE (a doctor's view without a doctor profile, M6a-P6)
+         *     CLN_NO_DOCTOR_PROFILE (a doctor's view without a doctor profile, M6a-P6),
+         *     BIL_SERVICE_NAME_TAKEN (another active service has that name, M6d-P1),
+         *     BIL_TOO_MANY_SERVICES (a clinic has 100 services at most, M6d-P1),
+         *     BIL_NOT_DRAFT, BIL_NOT_ISSUED, BIL_EMPTY, BIL_LINE_ALREADY_CREDITED, BIL_VISIT_BILLED,
+         *     BIL_VISIT_NOT_COMPLETED (bills and credit notes, M6d-P2), BIL_PAYMENT_TOO_LARGE,
+         *     BIL_VOID_TOO_LATE, BIL_ALREADY_VOIDED, BIL_VOID_REFUNDED (payments, M6d-P3),
+         *     BIL_RECEIPT_NOT_READY (a draft has no receipt, M6d-P4)
          */
         readonly ConflictError: {
             headers: {
                 readonly "X-Request-ID": components["headers"]["RequestId"];
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description The application as the reviewer sees it */
+        readonly ApplicationDetail: {
+            headers: {
+                readonly "X-Request-ID": components["headers"]["RequestId"];
+                readonly "Cache-Control": components["headers"]["NoStore"];
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "application/json": components["schemas"]["OpsApplicationDetail"];
+            };
+        };
+        /**
+         * @description M6c-P1. ONB_CONFIRM_INVALID (404: unknown, used or expired link); REQ_REQUEST_ENTITY_TOO_LARGE
+         *     (413: over 30 MB); REQ_UNSUPPORTED_MEDIA_TYPE (415); REQ_VALIDATION_FAILED (422, the field
+         *     named with doctor positions from 1); ONB_FILE_REJECTED (422: details.position and
+         *     details.reason type, size or missing); ONB_RATE_LIMITED (429, with Retry-After);
+         *     ONB_UPLOAD_FAILED (503: nothing was kept); ONB_ALREADY_TAKEN, ONB_NOT_UNDER_REVIEW
+         *     (409, the review); REQ_NOT_FOUND (404, an unknown or unconfirmed application)
+         */
+        readonly ApplicationError: {
+            headers: {
+                readonly "X-Request-ID": components["headers"]["RequestId"];
+                /** @description Seconds to wait (429 only) */
+                readonly "Retry-After"?: string;
                 readonly [name: string]: unknown;
             };
             content: {
@@ -3858,6 +7828,8 @@ export interface components {
         };
         /**
          * @description APT_SLOT_TAKEN, APT_SESSION_FULL (409: no place, also when a parallel booking won);
+         *     APT_SLOT_HELD (409: an online request holds the time; send override_hold to book anyway,
+         *     details.held_until, details.first_name);
          *     APT_SESSION_CLOSED (409: leave, a changed block or an inactive doctor); APT_ALREADY_BOOKED
          *     (409: the patient is already in this session, details.appointment_id); APT_NOT_MODIFIABLE
          *     (409: the status or the session's end forbids it); APT_OUTSIDE_SCHEDULE (422: not one of
@@ -3935,6 +7907,21 @@ export interface components {
                 readonly "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
+        /**
+         * @description M6b-P1. PRT_UNVERIFIED_ACCOUNT (403: verify the email first); REQ_NOT_FOUND (404: not
+         *     one of this account's records, never distinguishable); PRT_INVITE_INVALID (404: unknown,
+         *     used, superseded or expired); PRT_ALREADY_LINKED (409: the record has another account, or
+         *     this account already has a record in that clinic)
+         */
+        readonly PortalLinkingError: {
+            headers: {
+                readonly "X-Request-ID": components["headers"]["RequestId"];
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
         /** @description LINK_RATE_LIMITED (too many requests for this link this minute) */
         readonly LinkRateLimited: {
             headers: {
@@ -3948,11 +7935,47 @@ export interface components {
             };
         };
         /**
+         * @description The public page and booking requests (M6b-P4): REQ_NOT_FOUND (404: an unknown slug, a
+         *     clinic that is not active, or a session that cannot be requested); APT_SLOT_TAKEN,
+         *     APT_SESSION_FULL, APT_SLOT_HELD, APT_SESSION_CLOSED, PRT_REQUEST_EXISTS,
+         *     BKG_ALREADY_ANSWERED (M6b-P5: answered, or past its deadline), PRT_ALREADY_LINKED,
+         *     PRT_TOO_MANY_REQUESTS (409); APT_OUTSIDE_SCHEDULE, REQ_VALIDATION_FAILED (422);
+         *     PRT_RATE_LIMITED (429, with Retry-After)
+         */
+        readonly BookingRequestError: {
+            headers: {
+                readonly "X-Request-ID": components["headers"]["RequestId"];
+                /** @description Seconds to wait (429 only) */
+                readonly "Retry-After"?: string;
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /**
          * @description RX_NAME_TAKEN (409: the caller already has one with that name, ignoring case and spaces);
          *     RX_LIBRARY_FULL (409, details.limit); RX_STALE (409, details.revision);
          *     REQ_VALIDATION_FAILED (422, field and rule)
          */
         readonly LibraryError: {
+            headers: {
+                readonly "X-Request-ID": components["headers"]["RequestId"];
+                readonly [name: string]: unknown;
+            };
+            content: {
+                readonly "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /**
+         * @description M6d-P6 reports: VIS_FILE_REJECTED (422, details.reason type, size or missing);
+         *     REQ_VALIDATION_FAILED (422); VIS_ATTACHMENT_LIMIT (409, 20 per visit);
+         *     VIS_ATTACHMENT_LOCKED (409, details.locked_at: more than 24 hours old);
+         *     VIS_ATTACHMENT_NOT_YOURS (403, not the uploader); PERM_DENIED (403);
+         *     REQ_REQUEST_ENTITY_TOO_LARGE (413); REQ_UNSUPPORTED_MEDIA_TYPE (415, not multipart);
+         *     VIS_UPLOAD_FAILED (503, nothing kept)
+         */
+        readonly AttachmentError: {
             headers: {
                 readonly "X-Request-ID": components["headers"]["RequestId"];
                 readonly [name: string]: unknown;
@@ -4073,7 +8096,8 @@ export interface components {
             };
         };
         /**
-         * @description REM_NO_CONSENT (409: the patient has not agreed to WhatsApp or opted out);
+         * @description REM_NO_CONSENT (409: the patient has not agreed to WhatsApp or opted out, and from M7e-E4
+         *     has no app account linked to the record);
          *     REM_CLINIC_PHONE_MISSING (409: add the clinic's phone first); REM_NOT_SCHEDULED (409: the
          *     reminder was sent, cancelled or skipped); REM_IN_PAST (422: the date is not after today);
          *     REQ_VALIDATION_FAILED (422)
@@ -4089,8 +8113,11 @@ export interface components {
         };
     };
     parameters: {
+        readonly UploadPath: string;
+        readonly ApplicationId: string;
         /** @description Correlation ID. Generated by the API when absent and always echoed back. */
         readonly RequestId: string;
+        readonly DevicePath: string;
         /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
         readonly CsrfToken: string;
         /**
@@ -4107,6 +8134,7 @@ export interface components {
         readonly DoctorPath: string;
         /** @description An appointment of the request's clinic. */
         readonly AppointmentPath: string;
+        readonly AttachmentPath: string;
         /** @description A visit of the request's clinic. */
         readonly VisitPath: string;
         /** @description A prescription version of the request's clinic. */
@@ -4119,6 +8147,9 @@ export interface components {
         readonly InviteToken: string;
         /** @description The patient link token (spec R9); never logged. */
         readonly LinkToken: string;
+        readonly PortalLinkPath: string;
+        /** @description The single-use secret of a clinic's patient-app invite (M6b-P1); never logged. */
+        readonly PortalInviteToken: string;
         readonly ReminderPath: string;
     };
     requestBodies: never;
@@ -4134,6 +8165,389 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readonly patientAssistantTurn: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PatientAssistantTurn"];
+            };
+        };
+        readonly responses: {
+            /** @description The assistant's reply */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AssistantReply"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["AssistantError"];
+            readonly 409: components["responses"]["AssistantError"];
+            readonly 422: components["responses"]["AssistantError"];
+            readonly 429: components["responses"]["AssistantError"];
+            readonly 503: components["responses"]["AssistantError"];
+        };
+    };
+    readonly patientAssistantConfirm: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AssistantConfirm"];
+            };
+        };
+        readonly responses: {
+            /** @description The assistant's reply */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AssistantReply"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["AssistantError"];
+            readonly 409: components["responses"]["AssistantError"];
+            readonly 422: components["responses"]["AssistantError"];
+            readonly 429: components["responses"]["AssistantError"];
+            readonly 503: components["responses"]["AssistantError"];
+        };
+    };
+    readonly uploadPrescription: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "multipart/form-data": {
+                    /** Format: binary */
+                    readonly file: string;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Received and quarantined (state QUARANTINED) */
+            readonly 202: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PrescriptionUpload"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 409: components["responses"]["UploadError"];
+            readonly 413: components["responses"]["UploadError"];
+            readonly 415: components["responses"]["UploadError"];
+            readonly 422: components["responses"]["UploadError"];
+            readonly 429: components["responses"]["UploadError"];
+            readonly 503: components["responses"]["UploadError"];
+        };
+    };
+    readonly typePrescriptionCode: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly code: string;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Resolved */
+            readonly 201: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PrescriptionUpload"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 422: components["responses"]["UploadError"];
+            readonly 429: components["responses"]["UploadError"];
+        };
+    };
+    readonly getPrescriptionUpload: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly upload_id: components["parameters"]["UploadPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The upload */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PrescriptionUpload"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["UploadError"];
+        };
+    };
+    readonly withdrawPrescriptionUpload: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly upload_id: components["parameters"]["UploadPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Withdrawn */
+            readonly 204: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["UploadError"];
+        };
+    };
+    readonly answerUploadChallenge: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly upload_id: components["parameters"]["UploadPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly phone_last4: string;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Verified */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PrescriptionUpload"];
+                };
+            };
+            readonly 401: components["responses"]["UploadError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["UploadError"];
+            readonly 409: components["responses"]["UploadError"];
+            readonly 422: components["responses"]["UploadError"];
+            readonly 429: components["responses"]["UploadError"];
+        };
+    };
+    readonly choosePrescriptionUploadVersion: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly upload_id: components["parameters"]["UploadPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    /** @enum {string} */
+                    readonly choice: "UPLOADED" | "LATEST";
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Chosen */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PrescriptionUpload"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["UploadError"];
+            readonly 409: components["responses"]["UploadError"];
+            readonly 422: components["responses"]["UploadError"];
+        };
+    };
+    readonly staffAssistantTurn: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["StaffAssistantTurn"];
+            };
+        };
+        readonly responses: {
+            /** @description The assistant's reply */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AssistantReply"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["AuthError"];
+            readonly 404: components["responses"]["AssistantError"];
+            readonly 409: components["responses"]["AssistantError"];
+            readonly 422: components["responses"]["AssistantError"];
+            readonly 429: components["responses"]["AssistantError"];
+            readonly 503: components["responses"]["AssistantError"];
+        };
+    };
+    readonly staffAssistantConfirm: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AssistantConfirm"];
+            };
+        };
+        readonly responses: {
+            /** @description The assistant's reply */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AssistantReply"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["AuthError"];
+            readonly 404: components["responses"]["AssistantError"];
+            readonly 409: components["responses"]["AssistantError"];
+            readonly 422: components["responses"]["AssistantError"];
+            readonly 429: components["responses"]["AssistantError"];
+            readonly 503: components["responses"]["AssistantError"];
+        };
+    };
     readonly signIn: {
         readonly parameters: {
             readonly query?: never;
@@ -4559,6 +8973,1475 @@ export interface operations {
             readonly 403: components["responses"]["PortalError"];
         };
     };
+    readonly updatePortalMe: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PortalAccountUpdate"];
+            };
+        };
+        readonly responses: {
+            /** @description The account */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PatientMe"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 422: components["responses"]["PortalError"];
+        };
+    };
+    readonly listPortalLinks: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The linked clinics */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalLinkList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly unlinkPortalLink: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly link_id: components["parameters"]["PortalLinkPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The link ended */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalUnlinked"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalLinkingError"];
+        };
+    };
+    readonly linkPortalByPrescription: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PortalPrescriptionLinkRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description Linked */
+            readonly 201: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalLinked"];
+                };
+            };
+            readonly 401: components["responses"]["LinkError"];
+            readonly 403: components["responses"]["PortalLinkingError"];
+            readonly 404: components["responses"]["LinkError"];
+            readonly 409: components["responses"]["PortalLinkingError"];
+            readonly 410: components["responses"]["LinkError"];
+            readonly 422: components["responses"]["PortalError"];
+            readonly 423: components["responses"]["LinkError"];
+            readonly 429: components["responses"]["LinkRateLimited"];
+        };
+    };
+    readonly describePortalInvite: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                /** @description The single-use secret of a clinic's patient-app invite (M6b-P1); never logged. */
+                readonly token: components["parameters"]["PortalInviteToken"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The invite */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalInvite"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalLinkingError"];
+        };
+    };
+    readonly acceptPortalInvite: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description The single-use secret of a clinic's patient-app invite (M6b-P1); never logged. */
+                readonly token: components["parameters"]["PortalInviteToken"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Linked */
+            readonly 201: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalLinked"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalLinkingError"];
+            readonly 409: components["responses"]["PortalLinkingError"];
+        };
+    };
+    readonly listPortalAppointments: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The appointments by clinic */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalAppointmentGroupList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly listPortalBookingRequests: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The open requests */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalBookingRequestList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly createBookingRequest: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["NewBookingRequest"];
+            };
+        };
+        readonly responses: {
+            /** @description Requested; the clinic will reply */
+            readonly 201: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalBookingRequest"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["BookingRequestError"];
+            readonly 409: components["responses"]["BookingRequestError"];
+            readonly 422: components["responses"]["BookingRequestError"];
+            readonly 429: components["responses"]["BookingRequestError"];
+        };
+    };
+    readonly acceptBookingProposal: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Accepted; the appointment now shows under the clinic */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalProposalAnswer"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["BookingRequestError"];
+            readonly 409: components["responses"]["BookingRequestError"];
+        };
+    };
+    readonly declineBookingProposal: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Declined */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalProposalAnswer"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["BookingRequestError"];
+            readonly 409: components["responses"]["BookingRequestError"];
+        };
+    };
+    readonly listPortalNotifications: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The notifications */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalNotificationList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly getPortalNotificationSummary: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                readonly "If-None-Match"?: string;
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The count */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly ETag: components["headers"]["ETag"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalNotificationSummary"];
+                };
+            };
+            /** @description Unchanged since the ETag sent */
+            readonly 304: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly readPortalNotification: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly notification_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Read */
+            readonly 204: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalLinkingError"];
+        };
+    };
+    readonly readAllPortalNotifications: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description How many were marked */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalNotificationsMarked"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly listPortalNotificationPreferences: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The switches */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalNotificationPreferenceList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly setPortalNotificationPreference: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PortalNotificationPreferenceChange"];
+            };
+        };
+        readonly responses: {
+            /** @description The switches */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalNotificationPreferenceList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 422: components["responses"]["PortalLinkingError"];
+        };
+    };
+    readonly getPortalLiveLink: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly appointment_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The link */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LiveLink"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalLinkingError"];
+            readonly 422: components["responses"]["PortalLinkingError"];
+        };
+    };
+    readonly listPortalAttachments: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The shared reports */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalAttachmentList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly getPortalAttachmentFile: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly attachment_id: components["parameters"]["AttachmentPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The file */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/pdf": unknown;
+                    readonly "image/jpeg": unknown;
+                    readonly "image/png": unknown;
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalError"];
+        };
+    };
+    readonly listPortalBills: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The bills */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalBillList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly getPortalBillReceipt: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The PDF */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/pdf": unknown;
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalError"];
+        };
+    };
+    readonly listPortalPrescriptions: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The prescriptions */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalPrescriptionList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly getPortalPrescription: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description en or hi; the account's language when absent (M6b-P2) */
+                readonly lang?: components["schemas"]["Language"];
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                /** @description A prescription version of the request's clinic. */
+                readonly rx_id: components["parameters"]["PrescriptionPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The page */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PatientPrescriptionPage"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalLinkingError"];
+            readonly 422: components["responses"]["PortalError"];
+        };
+    };
+    readonly getPortalPrescriptionPdf: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                /** @description A prescription version of the request's clinic. */
+                readonly rx_id: components["parameters"]["PrescriptionPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The PDF */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    /** @description inline; filename="prescription-<id>-v<version>.pdf" */
+                    readonly "Content-Disposition"?: string;
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/pdf": unknown;
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalLinkingError"];
+            /** @description RX_PDF_FAILED; nothing was stored, so the next download tries again */
+            readonly 500: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description RX_PDF_BUSY; another download is preparing it */
+            readonly 503: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readonly listPortalReminders: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The reminders */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalReminderList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly getMedicinePlan: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Default today on the clinic's calendar; within 30 days of it (else 422) */
+                readonly date?: string;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The day's plan */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MedicinePlan"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 422: components["responses"]["PortalError"];
+        };
+    };
+    readonly listMedicineCourses: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The courses */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MedicineCourseList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly setMedicineReminder: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["MedicineReminderInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The saved choice */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MedicineReminder"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalError"];
+            readonly 422: components["responses"]["PortalError"];
+        };
+    };
+    readonly markDose: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DoseInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The dose */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MedicineDose"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalError"];
+            readonly 409: components["responses"]["PortalError"];
+            readonly 422: components["responses"]["PortalError"];
+        };
+    };
+    readonly clearDose: {
+        readonly parameters: {
+            readonly query: {
+                readonly prescription_id: string;
+                readonly item_id: string;
+                readonly on_date: string;
+                readonly slot: components["schemas"]["Slot"];
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The dose */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MedicineDose"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalError"];
+            readonly 409: components["responses"]["PortalError"];
+            readonly 422: components["responses"]["PortalError"];
+        };
+    };
+    readonly getDoseHistory: {
+        readonly parameters: {
+            readonly query: {
+                readonly prescription_id: string;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The history */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DoseHistory"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PortalError"];
+            readonly 422: components["responses"]["PortalError"];
+        };
+    };
+    readonly submitClinicApplication: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "multipart/form-data": {
+                    /** @description ClinicApplicationInput as JSON */
+                    readonly application: string;
+                    /** Format: binary */
+                    readonly certificate_1: string;
+                    /** Format: binary */
+                    readonly certificate_2?: string;
+                    /** Format: binary */
+                    readonly certificate_3?: string;
+                    /** Format: binary */
+                    readonly certificate_4?: string;
+                    /** Format: binary */
+                    readonly certificate_5?: string;
+                    /** Format: binary */
+                    readonly certificate_6?: string;
+                    /** Format: binary */
+                    readonly certificate_7?: string;
+                    /** Format: binary */
+                    readonly certificate_8?: string;
+                    /** Format: binary */
+                    readonly certificate_9?: string;
+                    /** Format: binary */
+                    readonly certificate_10?: string;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Received; the owner must confirm the email to send it for review */
+            readonly 202: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ApplicationReceipt"];
+                };
+            };
+            readonly 413: components["responses"]["ApplicationError"];
+            readonly 415: components["responses"]["ApplicationError"];
+            readonly 422: components["responses"]["ApplicationError"];
+            readonly 429: components["responses"]["ApplicationError"];
+            readonly 503: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly confirmClinicApplication: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly token: string;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Confirmed */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly reference: string;
+                    };
+                };
+            };
+            readonly 404: components["responses"]["ApplicationError"];
+            readonly 415: components["responses"]["ApplicationError"];
+            readonly 422: components["responses"]["ApplicationError"];
+            readonly 429: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly getPublicClinic: {
+        readonly parameters: {
+            readonly query?: {
+                /**
+                 * @description M6c-P7 (discovery R11, FR-DIS-08): opened from a search result. The clinic must also be
+                 *     discoverable, or the answer is the same 404 as an unknown slug.
+                 */
+                readonly via?: "directory";
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly slug: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The public page */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PublicClinic"];
+                };
+            };
+            readonly 404: components["responses"]["BookingRequestError"];
+            readonly 429: components["responses"]["BookingRequestError"];
+        };
+    };
+    readonly getPublicAvailability: {
+        readonly parameters: {
+            readonly query: {
+                readonly doctor_id: string;
+                readonly from?: string;
+                /** @description M6c-P7 (discovery R11) - the clinic must also be discoverable (else 404) */
+                readonly via?: "directory";
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly slug: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The offered days */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PublicAvailability"];
+                };
+            };
+            readonly 404: components["responses"]["BookingRequestError"];
+            readonly 422: components["responses"]["BookingRequestError"];
+            readonly 429: components["responses"]["BookingRequestError"];
+        };
+    };
+    readonly listBookingRequests: {
+        readonly parameters: {
+            readonly query?: {
+                readonly state?: "open" | "answered";
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The open requests */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["StaffBookingRequestList"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly listRequestCandidates: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The candidates */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RequestCandidateList"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly acceptBookingRequest: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RequestRecordChoice"];
+            };
+        };
+        readonly responses: {
+            /** @description Accepted and booked */
+            readonly 201: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RequestAnswer"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["BookingRequestError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["BookingRequestError"];
+        };
+    };
+    readonly declineBookingRequest: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RequestDecline"];
+            };
+        };
+        readonly responses: {
+            /** @description Declined */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RequestAnswer"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["BookingRequestError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["BookingRequestError"];
+        };
+    };
+    readonly proposeBookingTime: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RequestProposal"];
+            };
+        };
+        readonly responses: {
+            /** @description Proposed */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RequestAnswer"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["BookingRequestError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["BookingRequestError"];
+        };
+    };
+    readonly getStaffLiveLink: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path: {
+                /** @description An appointment of the request's clinic. */
+                readonly appointment_id: components["parameters"]["AppointmentPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The link */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LiveLink"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 422: components["responses"]["AppointmentError"];
+        };
+    };
+    readonly getLiveQueue: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                readonly "If-None-Match"?: string;
+            };
+            readonly path: {
+                readonly token: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The live view */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly ETag: components["headers"]["ETag"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LiveQueue"];
+                };
+            };
+            /** @description Unchanged since the ETag sent */
+            readonly 304: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            readonly 404: components["responses"]["LinkError"];
+            readonly 410: components["responses"]["LinkError"];
+            readonly 429: components["responses"]["LinkRateLimited"];
+        };
+    };
     readonly getClinic: {
         readonly parameters: {
             readonly query?: never;
@@ -4709,6 +10592,7 @@ export interface operations {
             readonly 400: components["responses"]["PermissionError"];
             readonly 401: components["responses"]["AuthError"];
             readonly 403: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
             readonly 415: components["responses"]["AuthError"];
             readonly 422: components["responses"]["AuthError"];
         };
@@ -4791,6 +10675,7 @@ export interface operations {
             readonly 401: components["responses"]["AuthError"];
             readonly 403: components["responses"]["PermissionError"];
             readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
             readonly 415: components["responses"]["AuthError"];
             readonly 422: components["responses"]["AuthError"];
         };
@@ -5749,6 +11634,125 @@ export interface operations {
             readonly 404: components["responses"]["PermissionError"];
         };
     };
+    readonly invitePatientToPortal: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description A patient of the request's clinic. */
+                readonly patient_id: components["parameters"]["PatientPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The invite, shown once */
+            readonly 201: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PortalInvitation"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["PortalLinkingError"];
+        };
+    };
+    readonly getPatientPortalStatus: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path: {
+                /** @description A patient of the request's clinic. */
+                readonly patient_id: components["parameters"]["PatientPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The record's portal status */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PatientPortalStatus"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly unlinkPatientFromPortal: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description A patient of the request's clinic. */
+                readonly patient_id: components["parameters"]["PatientPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The record's portal status after unlinking */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PatientPortalStatus"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
     readonly optInPatient: {
         readonly parameters: {
             readonly query?: never;
@@ -5839,6 +11843,7 @@ export interface operations {
             readonly 401: components["responses"]["AuthError"];
             readonly 403: components["responses"]["AuthError"];
             readonly 404: components["responses"]["InviteError"];
+            readonly 409: components["responses"]["ConflictError"];
             readonly 410: components["responses"]["InviteError"];
             readonly 415: components["responses"]["AuthError"];
             readonly 422: components["responses"]["AuthError"];
@@ -5985,6 +11990,7 @@ export interface operations {
             readonly 401: components["responses"]["AuthError"];
             readonly 403: components["responses"]["PermissionError"];
             readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
             readonly 415: components["responses"]["AuthError"];
             readonly 422: components["responses"]["AuthError"];
         };
@@ -6117,6 +12123,1301 @@ export interface operations {
             };
         };
     };
+    readonly listOpsApplications: {
+        readonly parameters: {
+            readonly query?: {
+                readonly queue?: "waiting" | "review" | "decided";
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The applications */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly items: readonly components["schemas"]["OpsApplicationSummary"][];
+                    };
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+        };
+    };
+    readonly getOpsApplication: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly application_id: components["parameters"]["ApplicationId"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            readonly 200: components["responses"]["ApplicationDetail"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly getOpsApplicationCertificate: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly application_id: components["parameters"]["ApplicationId"];
+                readonly doctor_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The certificate */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/pdf": string;
+                    readonly "image/jpeg": string;
+                    readonly "image/png": string;
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly takeOpsApplication: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly application_id: components["parameters"]["ApplicationId"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            readonly 200: components["responses"]["ApplicationDetail"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["ApplicationError"];
+            readonly 409: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly checkOpsApplicationDoctor: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly application_id: components["parameters"]["ApplicationId"];
+                readonly doctor_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly register_checked: boolean;
+                    readonly certificate_matches: boolean;
+                    /** @enum {string} */
+                    readonly result: "VERIFIED" | "NOT_VERIFIED";
+                    readonly note?: string | null;
+                };
+            };
+        };
+        readonly responses: {
+            readonly 200: components["responses"]["ApplicationDetail"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["ApplicationError"];
+            readonly 409: components["responses"]["ApplicationError"];
+            readonly 422: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly rejectOpsApplication: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly application_id: components["parameters"]["ApplicationId"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly reason: components["schemas"]["ApplicationRejectReason"];
+                    readonly message?: string | null;
+                };
+            };
+        };
+        readonly responses: {
+            readonly 200: components["responses"]["ApplicationDetail"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["ApplicationError"];
+            readonly 409: components["responses"]["ApplicationError"];
+            readonly 422: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly approveOpsApplication: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly application_id: components["parameters"]["ApplicationId"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly slug: string;
+                    readonly booking_mode?: components["schemas"]["BookingMode"];
+                    /** @default Asia/Kolkata */
+                    readonly timezone?: string;
+                    readonly clinic_name?: string | null;
+                    readonly address_line?: string | null;
+                    readonly city?: string | null;
+                    readonly state?: string | null;
+                    readonly pincode?: string | null;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Approved; the clinic exists and its owner is invited */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly application: components["schemas"]["OpsApplicationDetail"];
+                        readonly clinic: components["schemas"]["Clinic"];
+                        /** @enum {string} */
+                        readonly invitation_delivery: "email" | "link";
+                    };
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["ApplicationError"];
+            readonly 409: components["responses"]["ApplicationError"];
+            readonly 422: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly verifyOpsClinicDoctor: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description The clinic an ops request is about (ops users have no membership to infer). */
+                readonly clinic_id: components["parameters"]["ClinicPath"];
+                readonly doctor_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly register_checked: boolean;
+                    readonly certificate_matches: boolean;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Verified */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        /** @constant */
+                        readonly verified: true;
+                        readonly changed: boolean;
+                    };
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["ApplicationError"];
+            readonly 422: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly verifyOpsClinic: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description The clinic an ops request is about (ops users have no membership to infer). */
+                readonly clinic_id: components["parameters"]["ClinicPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The clinic, verified */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Clinic"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["ApplicationError"];
+            readonly 422: components["responses"]["ApplicationError"];
+        };
+    };
+    readonly getClinicListing: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The listing */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ClinicListing"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly setClinicListing: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly listed?: boolean;
+                    /** @description M6c-P5 (R62) - false keeps search engines away from the profiles */
+                    readonly search_indexing?: boolean;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description The listing */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ClinicListing"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+        };
+    };
+    readonly setDoctorVisibility: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly doctor_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly visible: boolean;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description The listing */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ClinicListing"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+        };
+    };
+    readonly suspendOpsClinic: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description The clinic an ops request is about (ops users have no membership to infer). */
+                readonly clinic_id: components["parameters"]["ClinicPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly reason: components["schemas"]["SuspendReason"];
+                    readonly note?: string | null;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Suspended */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly clinic: components["schemas"]["Clinic"];
+                        readonly requests_withdrawn: number;
+                    };
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly reactivateOpsClinic: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description The clinic an ops request is about (ops users have no membership to infer). */
+                readonly clinic_id: components["parameters"]["ClinicPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Reactivated */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Clinic"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly getClinicSubscription: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The subscription */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+        };
+    };
+    readonly setOpsClinicPlan: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description The clinic an ops request is about (ops users have no membership to infer). */
+                readonly clinic_id: components["parameters"]["ClinicPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PlanInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The subscription as it now is */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["AuthError"];
+        };
+    };
+    readonly searchClinics: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Words to match a clinic's or doctor's name or a specialty (trigram similarity) */
+                readonly q?: string;
+                readonly city?: string;
+                /** @description Near this PIN - the same PIN, the same city, then the same PIN district */
+                readonly pincode?: string;
+                readonly specialty?: string;
+                /** @description One of options.languages */
+                readonly language?: string;
+                /** @description Only those with a free time in the next 7 days */
+                readonly available?: boolean;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The results and the filter options */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly items: readonly components["schemas"]["ClinicSearchHit"][];
+                        readonly options: components["schemas"]["SearchOptions"];
+                    };
+                };
+            };
+            readonly 422: components["responses"]["ConflictError"];
+            readonly 429: components["responses"]["ConflictError"];
+        };
+    };
+    readonly searchDoctors: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Words to match a clinic's or doctor's name or a specialty (trigram similarity) */
+                readonly q?: string;
+                readonly city?: string;
+                /** @description Near this PIN - the same PIN, the same city, then the same PIN district */
+                readonly pincode?: string;
+                readonly specialty?: string;
+                /** @description One of options.languages */
+                readonly language?: string;
+                /** @description Only those with a free time in the next 7 days */
+                readonly available?: boolean;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The results and the filter options */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly items: readonly components["schemas"]["DoctorSearchHit"][];
+                        readonly options: components["schemas"]["SearchOptions"];
+                    };
+                };
+            };
+            readonly 422: components["responses"]["ConflictError"];
+            readonly 429: components["responses"]["ConflictError"];
+        };
+    };
+    readonly getPublicSitemap: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The URLs */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly base_url: string;
+                        readonly items: readonly {
+                            readonly loc: string;
+                            /** Format: date-time */
+                            readonly lastmod: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    readonly setDoctorProfile: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly doctor_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": {
+                    readonly languages?: readonly string[];
+                    readonly show_fee?: boolean;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description The listing */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ClinicListing"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly getFees: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The fee schedule */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FeeSchedule"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly addService: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["NewService"];
+            };
+        };
+        readonly responses: {
+            /** @description The fee schedule with the new service */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FeeSchedule"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly changeService: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly service_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ServiceChange"];
+            };
+        };
+        readonly responses: {
+            /** @description The fee schedule */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FeeSchedule"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly setDoctorPrice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly service_id: string;
+                readonly doctor_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DoctorPriceInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The fee schedule */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FeeSchedule"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly listBills: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Only this patient's bills */
+                readonly patient_id?: string;
+                /** @description Only this doctor's bills */
+                readonly doctor_id?: string;
+                /** @description Only bills in this state */
+                readonly status?: "DRAFT" | "ISSUED" | "CANCELLED";
+                /** @description next_cursor of the previous page */
+                readonly cursor?: string;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The bills */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BillPage"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly draftBill: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["NewBill"];
+            };
+        };
+        readonly responses: {
+            /** @description The bill */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Bill"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly getBill: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The bill */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Bill"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly changeBill: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["BillChange"];
+            };
+        };
+        readonly responses: {
+            /** @description The bill */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Bill"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly discardBill: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Discarded */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+        };
+    };
+    readonly issueBill: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The bill */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Bill"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+        };
+    };
+    readonly creditBill: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CreditNoteInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The bill */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Bill"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly recordPayment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PaymentInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The result */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Bill"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly voidPayment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+                readonly payment_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["VoidInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The result */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Bill"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly listDues: {
+        readonly parameters: {
+            readonly query?: {
+                readonly patient_id?: string;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The result */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DuesList"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly downloadBillReceipt: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The PDF */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/pdf": unknown;
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+        };
+    };
+    readonly getReceiptLink: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The link */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PatientLinkInfo"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+        };
+    };
+    readonly resetReceiptLink: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly bill_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The link */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PatientLinkInfo"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["LinkError"];
+        };
+    };
+    readonly getCollection: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description A clinic-local day; today when left out; never a future day (422) */
+                readonly date?: string;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The day */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CollectionDay"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
+    readonly exportCollection: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description A clinic-local day; today when left out; never a future day (422) */
+                readonly date?: string;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The CSV */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "text/csv": unknown;
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 422: components["responses"]["ConflictError"];
+        };
+    };
     readonly getOpsMessagingCosts: {
         readonly parameters: {
             readonly query: {
@@ -6146,6 +13447,46 @@ export interface operations {
             readonly 401: components["responses"]["AuthError"];
             readonly 403: components["responses"]["PermissionError"];
             /** @description REQ_VALIDATION_FAILED (month is missing or not YYYY-MM) */
+            readonly 422: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    readonly getOpsClinicUsage: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description How many weeks to show, 1-12 (default 4) */
+                readonly weeks?: number;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Every clinic's activity */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OpsClinicUsage"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            /** @description REQ_VALIDATION_FAILED (weeks is not 1-12) */
             readonly 422: {
                 headers: {
                     readonly "X-Request-ID": components["headers"]["RequestId"];
@@ -6427,6 +13768,224 @@ export interface operations {
             readonly 403: components["responses"]["VisitPermissionError"];
             readonly 404: components["responses"]["PermissionError"];
             readonly 409: components["responses"]["VisitError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["VisitError"];
+        };
+    };
+    readonly listVisitAttachments: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path: {
+                /** @description A visit of the request's clinic. */
+                readonly visit_id: components["parameters"]["VisitPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The reports */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["VisitAttachmentList"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly addVisitAttachment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description A visit of the request's clinic. */
+                readonly visit_id: components["parameters"]["VisitPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "multipart/form-data": {
+                    /** Format: binary */
+                    readonly file: string;
+                };
+            };
+        };
+        readonly responses: {
+            /** @description Attached */
+            readonly 201: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["VisitAttachment"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["AttachmentError"];
+            readonly 413: components["responses"]["AttachmentError"];
+            readonly 415: components["responses"]["AttachmentError"];
+            readonly 422: components["responses"]["AttachmentError"];
+            readonly 503: components["responses"]["AttachmentError"];
+        };
+    };
+    readonly deleteVisitAttachment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description A visit of the request's clinic. */
+                readonly visit_id: components["parameters"]["VisitPath"];
+                readonly attachment_id: components["parameters"]["AttachmentPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Deleted */
+            readonly 204: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["AttachmentError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["AttachmentError"];
+        };
+    };
+    readonly getVisitAttachmentFile: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path: {
+                /** @description A visit of the request's clinic. */
+                readonly visit_id: components["parameters"]["VisitPath"];
+                readonly attachment_id: components["parameters"]["AttachmentPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The file */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    /** @description inline, with the cleaned name (filename and filename*) */
+                    readonly "Content-Disposition"?: string;
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/pdf": unknown;
+                    readonly "image/jpeg": unknown;
+                    readonly "image/png": unknown;
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly shareVisitAttachment: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description A visit of the request's clinic. */
+                readonly visit_id: components["parameters"]["VisitPath"];
+                readonly attachment_id: components["parameters"]["AttachmentPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AttachmentShare"];
+            };
+        };
+        readonly responses: {
+            /** @description The report as it now is */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["VisitAttachment"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["VisitPermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
             readonly 415: components["responses"]["AuthError"];
             readonly 422: components["responses"]["VisitError"];
         };
@@ -7024,6 +14583,70 @@ export interface operations {
             readonly 429: components["responses"]["LinkRateLimited"];
         };
     };
+    readonly viewLinkedReceipt: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                readonly "X-Link-View"?: string;
+            };
+            readonly path: {
+                /** @description The patient link token (spec R9); never logged. */
+                readonly token: components["parameters"]["LinkToken"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The summary */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReceiptSummary"];
+                };
+            };
+            readonly 401: components["responses"]["LinkError"];
+            readonly 404: components["responses"]["LinkError"];
+            readonly 410: components["responses"]["LinkError"];
+            readonly 423: components["responses"]["LinkError"];
+            readonly 429: components["responses"]["LinkRateLimited"];
+        };
+    };
+    readonly downloadLinkedReceipt: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                readonly "X-Link-View"?: string;
+            };
+            readonly path: {
+                /** @description The patient link token (spec R9); never logged. */
+                readonly token: components["parameters"]["LinkToken"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The PDF */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/pdf": unknown;
+                };
+            };
+            readonly 401: components["responses"]["LinkError"];
+            readonly 404: components["responses"]["LinkError"];
+            readonly 410: components["responses"]["LinkError"];
+            readonly 423: components["responses"]["LinkError"];
+            readonly 429: components["responses"]["LinkRateLimited"];
+        };
+    };
     readonly verifyPatientLink: {
         readonly parameters: {
             readonly query?: never;
@@ -7465,6 +15088,41 @@ export interface operations {
             readonly 404: components["responses"]["PermissionError"];
         };
     };
+    readonly getRxVocabulary: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The vocabulary */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RxVocabulary"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
     readonly suggestMedicines: {
         readonly parameters: {
             readonly query: {
@@ -7874,7 +15532,7 @@ export interface operations {
                     readonly [name: string]: unknown;
                 };
                 content: {
-                    readonly "text/csv": string;
+                    readonly "text/csv": unknown;
                 };
             };
             readonly 400: components["responses"]["PermissionError"];
@@ -8117,6 +15775,238 @@ export interface operations {
             readonly 409: components["responses"]["ConflictError"];
             readonly 415: components["responses"]["AuthError"];
             readonly 422: components["responses"]["AuthError"];
+        };
+    };
+    readonly getPushConfig: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The push configuration */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PushConfig"];
+                };
+            };
+        };
+    };
+    readonly listPortalPushDevices: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The devices */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PushDeviceList"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+        };
+    };
+    readonly subscribePortalPushDevice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PushSubscriptionIn"];
+            };
+        };
+        readonly responses: {
+            /** @description This browser, refreshed */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PushDevice"];
+                };
+            };
+            /** @description This browser, added */
+            readonly 201: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PushDevice"];
+                };
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 409: components["responses"]["PushError"];
+            readonly 415: components["responses"]["PortalError"];
+            readonly 422: components["responses"]["PortalError"];
+            readonly 429: components["responses"]["PushError"];
+        };
+    };
+    readonly removePortalPushDevice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly device_id: components["parameters"]["DevicePath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Removed */
+            readonly 204: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            readonly 401: components["responses"]["PortalError"];
+            readonly 403: components["responses"]["PortalError"];
+            readonly 404: components["responses"]["PushError"];
+        };
+    };
+    readonly listMyPushDevices: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The devices */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PushDeviceList"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+        };
+    };
+    readonly subscribeMyPushDevice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PushSubscriptionIn"];
+            };
+        };
+        readonly responses: {
+            /** @description This browser, refreshed */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PushDevice"];
+                };
+            };
+            /** @description This browser, added */
+            readonly 201: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PushDevice"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["AuthError"];
+            readonly 409: components["responses"]["PushError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["AuthError"];
+            readonly 429: components["responses"]["PushError"];
+        };
+    };
+    readonly removeMyPushDevice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly device_id: components["parameters"]["DevicePath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Removed */
+            readonly 204: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["AuthError"];
+            readonly 404: components["responses"]["PushError"];
         };
     };
 }

@@ -28,8 +28,10 @@ from uuid import UUID
 import structlog
 
 from mediease_api.application.audit import record_event
+from mediease_api.application.billing.fees import add_default_services
 from mediease_api.application.context import Actor
 from mediease_api.application.scheduling.booking_mode import check_mode_supported, reconcile_clinic
+from mediease_api.application.subscriptions.plans import open_subscription, require_room
 from mediease_api.domain.audit.actions import AuditAction
 from mediease_api.domain.clinics.clinic import Clinic, PaperSize
 from mediease_api.domain.clinics.doctor import Doctor
@@ -39,6 +41,7 @@ from mediease_api.domain.scheduling.mode import BookingMode
 from mediease_api.domain.shared.errors import InvalidValue, NotFound
 from mediease_api.domain.shared.phone import PhoneNumber
 from mediease_api.domain.shared.time import local_date
+from mediease_api.domain.subscriptions.subscription import Limit, Plan
 from mediease_api.ports.clock import ClockPort
 from mediease_api.ports.ids import IdPort
 from mediease_api.ports.unit_of_work import UnitOfWork
@@ -65,6 +68,8 @@ class CreateClinicCommand:
     patient_code_prefix: str | None = None
     booking_mode: BookingMode = BookingMode.TOKENS
     rx_paper_size: PaperSize = PaperSize.A5
+    # M6d-P7 (FR-SUB-01, R1): ops choose it; an approved application's follows its doctors.
+    plan: Plan = Plan.CLINIC
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +100,9 @@ class UpdateClinicCommand:
     # M6a-P8 (decision 3A): appointment reminders.
     reminder_evening_before: bool | None = None
     reminder_hours_before: int | None = None
+    # M6b-P4: the online-request hold (minutes) and whether the form must ask age and sex.
+    request_hold_minutes: int | None = None
+    request_requires_age_sex: bool | None = None
 
 
 class CreateClinic:
@@ -104,48 +112,56 @@ class CreateClinic:
         self._ids = ids
 
     def execute(self, actor: Actor, cmd: CreateClinicCommand) -> Clinic:
-        phone = PhoneNumber.parse(cmd.phone, field="phone") if cmd.phone else None
         with self._uow as uow:
-            now = self._clock.now()
-            if uow.clinics.get_by_slug(cmd.slug) is not None:
-                raise SlugTaken()
-
-            clinic = Clinic.create(
-                id=self._ids.new_id(),
-                name=cmd.name,
-                slug=cmd.slug,
-                now=now,
-                timezone=cmd.timezone or "Asia/Kolkata",
-                phone=phone,
-                address_line=cmd.address_line,
-                city=cmd.city,
-                state=cmd.state,
-                pincode=cmd.pincode,
-                specialties=cmd.specialties,
-                patient_code_prefix=cmd.patient_code_prefix,
-                booking_mode=cmd.booking_mode,
-                rx_paper_size=cmd.rx_paper_size,
-            )
-            uow.clinics.add(clinic)
-
-            checklist = OnboardingChecklist.start(
-                id=self._ids.new_id(), clinic_id=clinic.id, now=now
-            )
-            checklist.record(OnboardingStep.CLINIC_CREATED, now=now)
-            uow.tenant(clinic.id).checklist.add(checklist)
-
-            record_event(
-                uow,
-                event_id=self._ids.new_id(),
-                action=AuditAction.CLINIC_CREATED,
-                actor=actor,
-                now=now,
-                clinic_id=clinic.id,
-                entity_type=CLINIC_ENTITY,
-                entity_id=clinic.id,
-                metadata={"slug": clinic.slug},
-            )
+            clinic = self.in_transaction(uow, actor=actor, cmd=cmd, now=self._clock.now())
             uow.commit()
+        return clinic
+
+    def in_transaction(
+        self, uow: UnitOfWork, *, actor: Actor, cmd: CreateClinicCommand, now: datetime
+    ) -> Clinic:
+        """The clinic, its checklist and audit row in the caller's transaction (M6c-P3)."""
+        phone = PhoneNumber.parse(cmd.phone, field="phone") if cmd.phone else None
+        if uow.clinics.get_by_slug(cmd.slug) is not None:
+            raise SlugTaken()
+
+        clinic = Clinic.create(
+            id=self._ids.new_id(),
+            name=cmd.name,
+            slug=cmd.slug,
+            now=now,
+            timezone=cmd.timezone or "Asia/Kolkata",
+            phone=phone,
+            address_line=cmd.address_line,
+            city=cmd.city,
+            state=cmd.state,
+            pincode=cmd.pincode,
+            specialties=cmd.specialties,
+            patient_code_prefix=cmd.patient_code_prefix,
+            booking_mode=cmd.booking_mode,
+            rx_paper_size=cmd.rx_paper_size,
+        )
+        uow.clinics.add(clinic)
+
+        checklist = OnboardingChecklist.start(id=self._ids.new_id(), clinic_id=clinic.id, now=now)
+        checklist.record(OnboardingStep.CLINIC_CREATED, now=now)
+        uow.tenant(clinic.id).checklist.add(checklist)
+        # M6d-P1 (R2): every clinic starts with Consultation and Follow-up.
+        add_default_services(uow.tenant(clinic.id), clinic.id, self._ids, now)
+        # M6d-P7 (R1): its plan, before any doctor or member is added and limited by it.
+        open_subscription(uow, clinic.id, cmd.plan, now)
+
+        record_event(
+            uow,
+            event_id=self._ids.new_id(),
+            action=AuditAction.CLINIC_CREATED,
+            actor=actor,
+            now=now,
+            clinic_id=clinic.id,
+            entity_type=CLINIC_ENTITY,
+            entity_id=clinic.id,
+            metadata={"slug": clinic.slug},
+        )
 
         logger.info("clinic.created", clinic_id=str(clinic.id), slug=clinic.slug)
         return clinic
@@ -158,36 +174,52 @@ class AddDoctor:
         self._ids = ids
 
     def execute(self, *, clinic_id: UUID, actor: Actor, cmd: DoctorCommand) -> Doctor:
-        required = _require_doctor_details(cmd)
         with self._uow as uow:
-            now = self._clock.now()
-            if uow.clinics.get(clinic_id) is None:
-                raise NotFound("clinic")
-            if cmd.user_id is not None:
-                _require_linkable_member(uow, clinic_id, cmd.user_id)
-
-            doctor = Doctor.create(
-                id=self._ids.new_id(),
-                clinic_id=clinic_id,
-                now=now,
-                user_id=cmd.user_id,
-                specialty=cmd.specialty,
-                **required,
-            )
-            uow.tenant(clinic_id).doctors.add(doctor)
-            _record_first_doctor(uow, self._ids, clinic_id, now)
-            record_event(
-                uow,
-                event_id=self._ids.new_id(),
-                action=AuditAction.DOCTOR_ADDED,
-                actor=actor,
-                now=now,
-                clinic_id=clinic_id,
-                entity_type=DOCTOR_ENTITY,
-                entity_id=doctor.id,
-                metadata={"registration_number": doctor.registration_number},
+            doctor = self.in_transaction(
+                uow, clinic_id=clinic_id, actor=actor, cmd=cmd, now=self._clock.now()
             )
             uow.commit()
+        return doctor
+
+    def in_transaction(
+        self,
+        uow: UnitOfWork,
+        *,
+        clinic_id: UUID,
+        actor: Actor,
+        cmd: DoctorCommand,
+        now: datetime,
+    ) -> Doctor:
+        """The doctor and its audit row in the caller's transaction (M6c-P3)."""
+        required = _require_doctor_details(cmd)
+        if uow.clinics.get(clinic_id) is None:
+            raise NotFound("clinic")
+        if cmd.user_id is not None:
+            _require_linkable_member(uow, clinic_id, cmd.user_id)
+        # M6d-P7 (R4): the plan's doctor limit.
+        require_room(uow, clinic_id, Limit.DOCTORS, adding=1, now=now)
+
+        doctor = Doctor.create(
+            id=self._ids.new_id(),
+            clinic_id=clinic_id,
+            now=now,
+            user_id=cmd.user_id,
+            specialty=cmd.specialty,
+            **required,
+        )
+        uow.tenant(clinic_id).doctors.add(doctor)
+        _record_first_doctor(uow, self._ids, clinic_id, now)
+        record_event(
+            uow,
+            event_id=self._ids.new_id(),
+            action=AuditAction.DOCTOR_ADDED,
+            actor=actor,
+            now=now,
+            clinic_id=clinic_id,
+            entity_type=DOCTOR_ENTITY,
+            entity_id=doctor.id,
+            metadata={"registration_number": doctor.registration_number},
+        )
 
         logger.info("doctor.added", clinic_id=str(clinic_id), doctor_id=str(doctor.id))
         return doctor
@@ -229,6 +261,10 @@ class UpdateDoctor:
             changed = _changed_fields(cmd)
             if cmd.is_active is False and doctor.is_active:
                 doctor.deactivate(now=now)
+            elif cmd.is_active is True and not doctor.is_active:
+                # M6d-P7 (R5): bringing a doctor back takes a place on the plan.
+                require_room(uow, clinic_id, Limit.DOCTORS, adding=1, now=now)
+                doctor.reactivate(now=now)
             doctors.update(doctor)
             record_event(
                 uow,
@@ -277,6 +313,11 @@ class UpdateClinic:
                 now=now,
                 evening_before=cmd.reminder_evening_before,
                 hours_before=cmd.reminder_hours_before,
+            )
+            clinic.change_booking_requests(
+                now=now,
+                hold_minutes=cmd.request_hold_minutes,
+                requires_age_sex=cmd.request_requires_age_sex,
             )
             if cmd.booking_mode is not None and cmd.booking_mode is not clinic.booking_mode:
                 # R19: refused unless every current block supports the new mode.

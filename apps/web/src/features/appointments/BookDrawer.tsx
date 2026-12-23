@@ -1,14 +1,21 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { ChevronLeft, ChevronRight, Clock, TriangleAlert } from "lucide-react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { Drawer } from "@/components/Drawer";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
+import { CHOICE_CARD, CHOICE_INPUT, ERROR, INPUT_BASE, LABEL, SelectField } from "@/components/ui/Field";
+import { RowsSkeleton } from "@/components/ui/Skeleton";
 import { useNow } from "@/components/useNow";
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
 import { useSession } from "@/features/auth/SessionProvider";
-import type { Patient } from "@/features/patients/fields";
+import { clinicToday, type Patient } from "@/features/patients/fields";
 import { useClinic } from "@/features/shell/ClinicGate";
-import { formatClock, formatDay } from "@/lib/format/time";
+import { ApiError } from "@/lib/api/client";
+import { addDays, formatClock, formatDay } from "@/lib/format/time";
 
 import { useAppointmentApi, type Appointment, type Doctor, type DoctorSession } from "./api";
 import { PatientPicker } from "./PatientPicker";
@@ -25,8 +32,24 @@ export type BookingTarget =
 
 type Choice = { readonly sessionId: string; readonly slotStart?: string };
 
+/** Staff asked to book over an online request: shown until they confirm or back out (R18a). */
+type Override = { readonly until: string };
+
 function bookable(session: DoctorSession, now: number): boolean {
   return session.status === "OPEN" && new Date(session.ends_at).getTime() > now && session.available > 0;
+}
+
+/** M6b-P4 (ADR-0018): the online requests still holding this session's places at `now`. */
+function liveHolds(session: DoctorSession, now: number) {
+  return session.held.filter((h) => new Date(h.until).getTime() > now);
+}
+
+/** When the hold on the chosen place ends, or undefined if nothing holds it (R18). */
+export function heldUntil(session: DoctorSession, choice: Choice, now: number): string | undefined {
+  const holds = liveHolds(session, now);
+  if (choice.slotStart !== undefined) return holds.find((h) => h.slot_start === choice.slotStart)?.until;
+  if (holds.length === 0 || session.available - holds.length > 0) return undefined;
+  return holds.map((h) => h.until).sort()[0];
 }
 
 function freeSlots(session: DoctorSession, now: number) {
@@ -79,7 +102,10 @@ export function BookDrawer({
   const [choice, setChoice] = useState<Choice | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
+  const [override, setOverride] = useState<Override | undefined>(undefined);
+  const [checked, setChecked] = useState(false);
   const ids = { doctor: useId(), date: useId() };
+  const pickerFocus = useId();
   const key = `${doctorId}|${date}|${reload}`;
 
   useEffect(() => {
@@ -104,10 +130,16 @@ export function BookDrawer({
   const who = target.kind === "reschedule" ? target.patientName : patient?.full_name;
   const chosen = day?.find((s) => s.id === choice?.sessionId);
 
-  async function confirm() {
+  async function confirm(overrideHold = false) {
     if (choice === undefined || (target.kind === "book" && patient === undefined)) return;
+    const holdEnds = chosen === undefined ? undefined : heldUntil(chosen, choice, Date.now());
+    if (holdEnds !== undefined && !overrideHold) {
+      setOverride({ until: holdEnds }); // ask first; nothing is sent (R18a)
+      return;
+    }
     setSaving(true);
     setError(undefined);
+    setOverride(undefined);
     try {
       const done =
         target.kind === "book"
@@ -116,139 +148,237 @@ export function BookDrawer({
               patient_id: patient?.id ?? "",
               source: "FRONT_DESK",
               ...(choice.slotStart === undefined ? {} : { slot_start: choice.slotStart }),
+              ...(overrideHold ? { override_hold: true } : {}),
             })
-          : await api.reschedule(target.appointment.id, choice.sessionId, choice.slotStart);
+          : await api.reschedule(target.appointment.id, choice.sessionId, choice.slotStart, overrideHold);
       const place = done.token_number !== null ? `token ${done.token_number}` : clock(done.slot_start ?? "");
       const verb = target.kind === "book" ? "booked" : "moved";
       onDone(done, `${who ?? "Patient"} ${verb}: ${formatDay(done.on_date)}, ${place}.`);
     } catch (failure) {
       if (endSession(failure)) return;
-      setError(failure);
+      if (failure instanceof ApiError && failure.code === "APT_SLOT_HELD") {
+        // A request arrived while the drawer was open: same question as above.
+        const until = failure.details["held_until"];
+        setOverride({ until: typeof until === "string" ? until : new Date().toISOString() });
+      } else {
+        setError(failure);
+      }
       setReload((n) => n + 1); // someone may have taken the place: show the day as it is now
     } finally {
       setSaving(false);
     }
   }
 
+  const needPatient = target.kind === "book" && patient === undefined;
+  const missing = !checked ? undefined : needPatient ? NEED_PATIENT : choice === undefined || chosen === undefined ? NEED_TIME : undefined;
+  const today = clinicToday(clinic.timezone);
+
+  function pressConfirm() {
+    setChecked(true);
+    if (needPatient) {
+      document.getElementById(pickerFocus)?.focus();
+      return;
+    }
+    if (choice === undefined || chosen === undefined) return;
+    void confirm();
+  }
+
   return (
     <Drawer title={target.kind === "book" ? "Book appointment" : `Reschedule ${target.patientName}`} onClose={onClose}>
-      {target.kind === "book" && patient === undefined ? (
-        <PatientPicker onPick={setPatient} />
-      ) : (
-        <p className="flex items-center justify-between gap-2 rounded bg-slate-100 px-3 py-2">
-          <span>
-            <span className="font-semibold">{who}</span>
-            {patient !== undefined && <span className="text-sm text-slate-700"> · {patient.code}</span>}
-          </span>
-          {target.kind === "book" && (
-            <button type="button" onClick={() => setPatient(undefined)} className="text-brand-800 underline">
-              Change patient
-            </button>
-          )}
-        </p>
-      )}
+      {/* M7c-P7 (M6): 1 who, 2 which doctor and day, 3 which time, then one confirm. */}
+      <Step n={1} title="Patient">
+        {needPatient ? (
+          <PatientPicker onPick={setPatient} inputId={pickerFocus} hideLabel />
+        ) : (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-muted px-3 py-2.5">
+            <Avatar name={who ?? ""} size="sm" />
+            <span className="min-w-0 flex-1">
+              <span className="block break-words font-semibold text-slate-900">{who}</span>
+              {patient !== undefined && (
+                <>
+                  <span className="sr-only"> · </span>
+                  <span className="block text-sm tabular-nums text-slate-700">{patient.code}</span>
+                </>
+              )}
+            </span>
+            {target.kind === "book" && (
+              <Button size="sm" variant="ghost" onClick={() => setPatient(undefined)}>
+                Change patient
+              </Button>
+            )}
+          </div>
+        )}
+      </Step>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor={ids.doctor} className="block font-medium">
-            Doctor
-          </label>
-          <select
+      <Step n={2} title="Doctor and day">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SelectField
             id={ids.doctor}
+            label="Doctor"
             value={doctorId}
-            onChange={(event) => setDoctorId(event.target.value)}
-            className="w-full rounded-lg border border-slate-400 px-2 py-2"
-          >
-            {doctors.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.display_name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor={ids.date} className="block font-medium">
-            Date
-          </label>
-          <input
-            id={ids.date}
-            type="date"
-            value={date}
-            onChange={(event) => event.target.value !== "" && setDate(event.target.value)}
-            className="w-full rounded-lg border border-slate-400 px-2 py-2"
+            onChange={setDoctorId}
+            options={doctors.map((d) => ({ value: d.id, label: d.display_name }))}
           />
+          <div>
+            <label htmlFor={ids.date} className={LABEL}>
+              Date
+            </label>
+            <div className="mt-1.5 flex gap-1.5">
+              <Button
+                size="sm"
+                className="min-h-10 px-2.5"
+                disabled={date <= today}
+                onClick={() => setDate(addDays(date, -1))}
+                aria-label="Day before"
+                icon={<ChevronLeft className="size-4" />}
+              />
+              <input
+                id={ids.date}
+                type="date"
+                min={today}
+                value={date}
+                onChange={(event) => event.target.value !== "" && setDate(event.target.value)}
+                className={cx(INPUT_BASE, "min-w-0 flex-1 cursor-pointer tabular-nums")}
+              />
+              <Button size="sm" className="min-h-10 px-2.5" onClick={() => setDate(addDays(date, 1))} aria-label="Day after" icon={<ChevronRight className="size-4" />} />
+            </div>
+          </div>
         </div>
-      </div>
+        <p className="text-sm text-slate-700">{formatDay(date)}</p>
+      </Step>
 
-      {loadError !== undefined && <ErrorNotice error={loadError} onRetry={() => setReload((n) => n + 1)} />}
-      {day === null && loadError === undefined && (
-        <p role="status" className="text-slate-700">
-          Loading sessions…
-        </p>
-      )}
-      {day !== null && day.length === 0 && <p role="status">The doctor has no sessions on {formatDay(date)}.</p>}
-      {day !== null && day.length > 0 && (
-        <fieldset className="space-y-3">
-          <legend className="font-medium">When</legend>
-          {day.map((session) => {
-            const open = bookable(session, now);
-            const label = `${clock(session.starts_at)}–${clock(session.ends_at)}`;
-            if (session.mode === "TOKENS") {
+      <Step n={3} title="Time">
+        {loadError !== undefined && <ErrorNotice error={loadError} onRetry={() => setReload((n) => n + 1)} />}
+        {day === null && loadError === undefined && <RowsSkeleton label="Loading sessions…" rows={3} />}
+        {day !== null && day.length === 0 && (
+          <p role="status" className="rounded-lg border border-dashed border-slate-300 px-3 py-5 text-center text-sm text-slate-700">
+            The doctor has no sessions on {formatDay(date)}. Try the next day.
+          </p>
+        )}
+        {day !== null && day.length > 0 && (
+          <fieldset className="space-y-4" aria-describedby={missing === NEED_TIME ? `${ids.date}-missing` : undefined}>
+            <legend className="sr-only">When</legend>
+            {day.map((session) => {
+              const open = bookable(session, now);
+              const label = `${clock(session.starts_at)}–${clock(session.ends_at)}`;
+              const holds = liveHolds(session, now).length;
+              if (session.mode === "TOKENS") {
+                return (
+                  <label key={session.id} className={cx(CHOICE_CARD, "items-start", !open && "cursor-not-allowed opacity-60 hover:bg-transparent")}>
+                    <input
+                      type="radio"
+                      name="place"
+                      disabled={!open}
+                      checked={choice?.sessionId === session.id}
+                      onChange={() => {
+                        setChoice({ sessionId: session.id });
+                        setOverride(undefined);
+                      }}
+                      className={cx(CHOICE_INPUT, "mt-1")}
+                    />
+                    <span className="min-w-0">
+                      <span className="block font-semibold tabular-nums text-slate-900">{label}</span>
+                      <span className="block text-sm text-slate-700">
+                        <span className="sr-only"> · </span>
+                        {open ? `next token ${session.next_token ?? ""}, ${session.available} left` : "not taking bookings"}
+                        {open && holds > 0 && ` · ${holds} held for online requests`}
+                      </span>
+                    </span>
+                  </label>
+                );
+              }
+              const slots = freeSlots(session, now);
               return (
-                <label key={session.id} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="place"
-                    disabled={!open}
-                    checked={choice?.sessionId === session.id}
-                    onChange={() => setChoice({ sessionId: session.id })}
-                  />
-                  <span>
-                    {label} · {open ? `next token ${session.next_token ?? ""}, ${session.available} left` : "not taking bookings"}
-                  </span>
-                </label>
-              );
-            }
-            const slots = freeSlots(session, now);
-            return (
-              <div key={session.id} className="space-y-1">
-                <p className="text-sm font-medium text-slate-800">
-                  {label}
-                  {!open && " · not taking bookings"}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {open &&
-                    slots.map((slot) => (
-                      <label
-                        key={slot.starts_at}
-                        className="flex items-center gap-1 rounded-lg border border-slate-300 px-2 py-1 has-[:checked]:border-brand-700 has-[:checked]:bg-brand-50"
-                      >
-                        <input
-                          type="radio"
-                          name="place"
-                          checked={choice?.slotStart === slot.starts_at}
-                          onChange={() => setChoice({ sessionId: session.id, slotStart: slot.starts_at })}
-                        />
-                        {clock(slot.starts_at)}
-                      </label>
-                    ))}
-                  {open && slots.length === 0 && <span className="text-slate-700">No free slots</span>}
+                <div key={session.id} className="space-y-2">
+                  <p className="flex items-center gap-2 text-sm font-semibold tabular-nums text-slate-800">
+                    <Clock aria-hidden="true" className="size-4 text-slate-500" />
+                    {label}
+                    {!open && <span className="font-normal text-slate-600"> · not taking bookings</span>}
+                  </p>
+                  {open && slots.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {slots.map((slot) => {
+                        const held = liveHolds(session, now).some((h) => h.slot_start === slot.starts_at);
+                        return (
+                          <label key={slot.starts_at} className={cx(CHOICE_CARD, "min-h-11 justify-center gap-1.5 px-2 text-sm font-semibold tabular-nums", held && "border-warning-line")}>
+                            <input
+                              type="radio"
+                              name="place"
+                              checked={choice?.slotStart === slot.starts_at}
+                              onChange={() => {
+                                setChoice({ sessionId: session.id, slotStart: slot.starts_at });
+                                setOverride(undefined);
+                              }}
+                              className="sr-only"
+                            />
+                            {clock(slot.starts_at)}
+                            {held && <span className="text-xs font-medium text-warning"> Held</span>}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {open && slots.length === 0 && <p className="text-sm text-slate-700">No free slots</p>}
                 </div>
-              </div>
-            );
-          })}
-        </fieldset>
-      )}
+              );
+            })}
+          </fieldset>
+        )}
+      </Step>
 
       {error !== undefined && <ErrorNotice error={error} />}
-      <button
-        type="button"
-        disabled={saving || choice === undefined || chosen === undefined || (target.kind === "book" && patient === undefined)}
-        onClick={() => void confirm()}
-        className="w-full rounded bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800 disabled:bg-slate-400"
-      >
-        {saving ? "Saving…" : target.kind === "book" ? "Confirm booking" : "Confirm new time"}
-      </button>
+      {override !== undefined && (
+        <div role="alertdialog" aria-labelledby="override-title" className="space-y-3 rounded-xl border border-warning-line bg-warning-soft p-4 text-slate-900">
+          <p id="override-title" className="flex items-center gap-2 font-semibold">
+            <TriangleAlert aria-hidden="true" className="size-5 shrink-0 text-warning" />A patient asked for this time online
+          </p>
+          <p className="text-slate-800">
+            The clinic is holding it until {clock(override.until)}. Book anyway only if you have agreed this with the patient: the request stays open, but it no
+            longer holds the time, and this is recorded in the audit log.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setOverride(undefined)} data-autofocus>
+              Choose another time
+            </Button>
+            <Button variant="danger" loading={saving} onClick={() => void confirm(true)}>
+              Book anyway (override the patient&apos;s request)
+            </Button>
+          </div>
+        </div>
+      )}
+      <div className="sticky bottom-0 -mx-5 -mb-5 space-y-2 border-t border-line bg-surface/95 px-5 py-4 backdrop-blur">
+        {missing !== undefined && (
+          <p id={`${ids.date}-missing`} role="alert" className={ERROR}>
+            {missing}
+          </p>
+        )}
+        {chosen !== undefined && choice !== undefined && (
+          <p className="text-sm text-slate-700">
+            {who ?? "Patient"} · {formatDay(chosen.on_date)}, {choice.slotStart === undefined ? `next token ${chosen.next_token ?? ""}` : clock(choice.slotStart)}
+          </p>
+        )}
+        <Button variant="primary" size="lg" className="w-full" loading={saving} onClick={pressConfirm}>
+          {saving ? "Saving…" : target.kind === "book" ? "Confirm booking" : "Confirm new time"}
+        </Button>
+      </div>
     </Drawer>
+  );
+}
+
+export const NEED_PATIENT = "Choose the patient first.";
+export const NEED_TIME = "Choose a time.";
+
+/** A numbered part of the booking: who, then when. */
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+        <span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-800 ring-1 ring-inset ring-brand-200">
+          {n}
+        </span>
+        {title}
+      </h3>
+      {children}
+    </div>
   );
 }

@@ -27,10 +27,11 @@ describe("proxy (sign-in hint)", () => {
     expect(location.searchParams.get("next")).toBe("/queue?day=today");
   });
 
-  it("does not remember the home page", () => {
+  it("M6c-P8: lets a signed-out visitor see the landing page", () => {
     const response = proxy(signedOut("http://localhost:3000/"));
 
-    expect(response.headers.get("location")).toBe("http://localhost:3000/sign-in");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
   });
 
   it("puts the CSP, with its own nonce, on the redirect too", () => {
@@ -82,9 +83,29 @@ describe("proxy (sign-in hint)", () => {
         "/portal/forgot-password",
         "/portal/reset-password/x",
         "/portal/verify-email/x",
+        // M6b-P6: the live token page (ADR-0019).
+        "/q/x",
+        // M6c-P1: applying and confirming.
+        "/apply",
+        "/apply/confirm/x",
+        // M6c-P5, P6, P8: crawlers, directory search and the landing page.
+        "/robots.txt",
+        "/sitemap.xml",
+        "/find",
+        "/",
       ].every(isPublicPath),
     ).toBe(true);
-    expect(["/", "/queue", "/ops", "/invite", "/portal", "/portal/x"].some(isPublicPath)).toBe(false);
+    expect(["/finder", "/queue", "/ops", "/invite", "/portal", "/portal/x", "/q", "/portal/notifications", "/apply/x"].some(isPublicPath)).toBe(false);
+    // M6b-P1: linking needs a signed-in patient; the proxy sends others to sign in and back.
+    expect(["/portal/link/x", "/portal/link/prescription/x"].some(isPublicPath)).toBe(false);
+  });
+
+  it("M7e-E1: the installable app's files load without a session; nothing near them does", () => {
+    expect(["/manifest.webmanifest", "/sw.js", "/sw-register.js", "/offline.html", "/icons/icon-192.png", "/icons/maskable-512.png"].every(isPublicPath)).toBe(true);
+    expect(["/sw", "/offline", "/icons", "/manifest.json", "/sw.js/x"].some(isPublicPath)).toBe(false);
+    for (const path of ["/sw.js", "/manifest.webmanifest", "/offline.html"]) {
+      expect(proxy(signedOut(`http://localhost:3000${path}`)).status).toBe(200);
+    }
   });
 });
 
@@ -132,16 +153,67 @@ describe("proxy (per-request CSP)", () => {
     expect(a).not.toBe(b);
   });
 
-  it("matches pages but not API paths or static assets", () => {
+  it("M7e (A11): matches pages and API paths, but not static assets or the two large-upload routes", () => {
     const source = config.matcher[0]?.source ?? "";
     // Next compiles `source` as a path pattern; its regex group is plain JS regex.
     const pattern = new RegExp(`^${source}$`);
-    for (const path of ["/api/v1/me", "/health", "/ready", "/_next/static/chunk.js"]) {
+    for (const path of [
+      "/_next/static/chunk.js",
+      "/_next/image",
+      "/favicon.ico",
+      "/api/v1/portal/prescription-uploads",
+      "/api/v1/ops/clinics/0192f0a0-0000-7000-8000-0000000000e2/patient-imports",
+    ]) {
       expect(pattern.test(path), path).toBe(false);
     }
-    for (const path of ["/", "/status", "/healthcheck-page"]) {
+    for (const path of ["/", "/status", "/healthcheck-page", "/api/v1/me", "/health", "/ready", "/api/v1/portal/prescription-uploads/x"]) {
       expect(pattern.test(path), path).toBe(true);
     }
+  });
+});
+
+describe("proxy (M7e, A11: the browser's address for the API)", () => {
+  const SECRET = "a-trusted-proxy-secret-of-at-least-32-chars";
+  const forwarded = (response: Response, name: string) => response.headers.get(`x-middleware-request-${name}`);
+  const request = (url: string, headers: Record<string, string>) => new NextRequest(url, { headers });
+
+  it("an API call passes through with no CSP and no sign-in redirect, even signed out", () => {
+    const response = proxy(signedOut("http://localhost:3000/api/v1/public/clinics/sample-clinic"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get(CSP_HEADER)).toBeNull();
+  });
+
+  it("removes the address and secret a browser sends, whether or not forwarding is on", () => {
+    const spoofed = { "x-mediease-client-ip": "198.51.100.9", "x-mediease-proxy-secret": "guess" };
+    for (const env of [{}, { TRUSTED_PROXY_SECRET: SECRET, CLIENT_IP_HEADER: "x-real-ip" }]) {
+      for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+      for (const path of ["/api/v1/me", "/find"]) {
+        const response = proxy(request(`http://localhost:3000${path}`, spoofed));
+        expect(forwarded(response, "x-mediease-client-ip"), path).not.toBe("198.51.100.9");
+        expect(forwarded(response, "x-mediease-proxy-secret"), path).not.toBe("guess");
+      }
+    }
+  });
+
+  it("with a secret and the edge's header set, adds the edge's address (the last hop) and the secret", () => {
+    vi.stubEnv("TRUSTED_PROXY_SECRET", SECRET);
+    vi.stubEnv("CLIENT_IP_HEADER", "X-Forwarded-For");
+    for (const path of ["/api/v1/public/search/doctors", "/c/sample-clinic"]) {
+      const response = proxy(request(`http://localhost:3000${path}`, { "x-forwarded-for": "198.51.100.9, 203.0.113.7" }));
+      expect(forwarded(response, "x-mediease-client-ip"), path).toBe("203.0.113.7");
+      expect(forwarded(response, "x-mediease-proxy-secret"), path).toBe(SECRET);
+    }
+  });
+
+  it("adds nothing without a secret, or when the edge's header is missing", () => {
+    vi.stubEnv("CLIENT_IP_HEADER", "x-real-ip");
+    const without = proxy(request("http://localhost:3000/api/v1/me", { "x-real-ip": "203.0.113.7" }));
+    expect(forwarded(without, "x-mediease-client-ip")).toBeNull();
+    vi.stubEnv("TRUSTED_PROXY_SECRET", SECRET);
+    const missing = proxy(request("http://localhost:3000/api/v1/me", {}));
+    expect(forwarded(missing, "x-mediease-client-ip")).toBeNull();
+    expect(forwarded(missing, "x-mediease-proxy-secret")).toBeNull();
   });
 });
 

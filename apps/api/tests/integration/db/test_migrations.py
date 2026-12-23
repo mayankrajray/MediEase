@@ -18,11 +18,12 @@ from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.exc import IntegrityError
 
 from mediease_api.adapters.db.models import Base
 from tests.conftest import ALEMBIC_INI, SetEnv, scratch_database
 
-HEAD = "0024"
+HEAD = "0044"
 M1_TABLES = ["alembic_version", "clinic_memberships", "clinics", "doctors", "users"]
 M1_P2_TABLES = sorted([*M1_TABLES, "refresh_tokens"])
 M1_P4_TABLES = sorted([*M1_P2_TABLES, "audit_events"])
@@ -43,6 +44,22 @@ M6A_P3_TABLES = sorted(
 )
 M6A_P4_TABLES = sorted([*M6A_P3_TABLES, "email_tokens"])
 M6A_P7_TABLES = sorted([*M6A_P4_TABLES, "notification_preferences", "notifications"])
+M6B_P1_TABLES = sorted([*M6A_P7_TABLES, "patient_account_links", "patient_portal_invites"])
+M6B_P3_TABLES = sorted([*M6B_P1_TABLES, "medicine_reminder_prefs"])
+M6B_P3B_TABLES = sorted([*M6B_P3_TABLES, "dose_records"])
+M6B_P4_TABLES = sorted([*M6B_P3B_TABLES, "booking_requests"])
+M6B_P6_TABLES = sorted(
+    [*M6B_P4_TABLES, "patient_notifications", "patient_notification_preferences"]
+)
+M6C_P1_TABLES = sorted([*M6B_P6_TABLES, "clinic_application_doctors", "clinic_applications"])
+M6C_P2_TABLES = sorted([*M6C_P1_TABLES, "clinic_application_checks"])
+M6D_P1_TABLES = sorted([*M6C_P2_TABLES, "clinic_services", "doctor_service_prices"])
+M6D_P2_TABLES = sorted([*M6D_P1_TABLES, "bills", "bill_lines"])
+M6D_P3_TABLES = sorted([*M6D_P2_TABLES, "payments"])
+M6D_P6_TABLES = sorted([*M6D_P3_TABLES, "visit_attachments"])
+M6D_P7_TABLES = sorted([*M6D_P6_TABLES, "clinic_subscriptions"])
+M7B_TABLES = sorted([*M6D_P7_TABLES, "prescription_uploads"])
+M7E_TABLES = sorted([*M7B_TABLES, "push_subscriptions"])
 
 
 @pytest.fixture
@@ -650,7 +667,7 @@ def test_0021_adds_email_tokens_and_the_auth_email_system_kind(
 
 def test_models_match_migrations(alembic_config: Config, scratch_database_url: str) -> None:
     """Autogenerate finds nothing to change: models and hand-written migrations agree."""
-    assert sorted(Base.metadata.tables) == [t for t in M6A_P7_TABLES if t != "alembic_version"]
+    assert sorted(Base.metadata.tables) == [t for t in M7E_TABLES if t != "alembic_version"]
     command.upgrade(alembic_config, "head")
     engine = create_engine(scratch_database_url)
     try:
@@ -724,5 +741,615 @@ def test_0024_adds_appointment_reminders_and_clinic_settings(
             assert (
                 conn.execute(text(columns), {"t": "reminders", "c": ["appointment_id"]}).all() == []
             )
+    finally:
+        engine.dispose()
+
+
+def test_0025_adds_patient_account_links_and_portal_invites(
+    alembic_config: Config, scratch_database_url: str
+) -> None:
+    """M6b-P1: two tenant tables; one active link per record and per account in a clinic."""
+    command.upgrade(alembic_config, "0025")
+    assert _tables(scratch_database_url) == M6B_P1_TABLES
+    engine = create_engine(scratch_database_url)
+    index = "SELECT indexdef FROM pg_indexes WHERE indexname = :name"
+    try:
+        with engine.connect() as conn:
+            for name in (
+                "uq_patient_account_links_patient_active",
+                "uq_patient_account_links_account_active",
+                "uq_patient_portal_invites_patient_pending",
+            ):
+                definition = conn.execute(text(index), {"name": name}).scalar_one()
+                assert "UNIQUE" in definition and "WHERE" in definition, name
+            assert "RX_LINK" in _check(conn, "ck_patient_account_links_method")
+        command.downgrade(alembic_config, "0024")
+        assert _tables(scratch_database_url) == M6A_P7_TABLES
+    finally:
+        engine.dispose()
+
+
+def test_0026_adds_the_portal_language_to_patient_accounts(
+    alembic_config: Config, scratch_database_url: str
+) -> None:
+    """M6b-P2: no new table; ``patient_accounts.language`` (en or hi, default en)."""
+    command.upgrade(alembic_config, "0026")
+    assert _tables(scratch_database_url) == M6B_P1_TABLES
+    engine = create_engine(scratch_database_url)
+    columns = (
+        "SELECT column_default FROM information_schema.columns"
+        " WHERE table_name = 'patient_accounts' AND column_name = 'language'"
+    )
+    try:
+        with engine.connect() as conn:
+            assert "'en'" in str(conn.execute(text(columns)).scalar_one())
+            assert "'hi'" in _check(conn, "ck_patient_accounts_language")
+        command.downgrade(alembic_config, "0025")
+        with engine.connect() as conn:
+            assert conn.execute(text(columns)).all() == []
+    finally:
+        engine.dispose()
+
+
+def test_0027_adds_the_medicine_plan(alembic_config: Config, scratch_database_url: str) -> None:
+    """M6b-P3: any 0/1 pattern, duration kinds, start day, slot times and reminder choices.
+
+    A row issued before 0027 keeps its null kind and start (issued rows are immutable), and every
+    frequency the old list allowed is still allowed.
+    """
+    command.upgrade(alembic_config, "0027")
+    assert _tables(scratch_database_url) == M6B_P3_TABLES
+    engine = create_engine(scratch_database_url)
+    column = (
+        "SELECT count(*) FROM information_schema.columns WHERE table_name = :t AND column_name = :c"
+    )
+    try:
+        with engine.connect() as conn:
+            rule = _check(conn, "ck_prescription_items_frequency")
+            assert "SOS" in rule and "[01]" in rule
+            assert "UNTIL_REVIEW" in _check(conn, "ck_prescription_items_duration_kind")
+            assert "05:00" in _check(conn, "ck_patient_accounts_slot_times_in_order")
+            for table, name in (
+                ("prescription_items", "duration_kind"),
+                ("prescriptions", "starts_on"),
+                ("patient_accounts", "night_time"),
+            ):
+                assert conn.execute(text(column), {"t": table, "c": name}).scalar_one() == 1
+        command.downgrade(alembic_config, "0026")
+        assert _tables(scratch_database_url) == M6B_P1_TABLES
+        with engine.connect() as conn:
+            assert "'1-1-1-1'" in _check(conn, "ck_prescription_items_frequency")
+            assert (
+                conn.execute(text(column), {"t": "prescriptions", "c": "starts_on"}).scalar_one()
+                == 0
+            )
+    finally:
+        engine.dispose()
+
+
+def test_0028_adds_dose_records(alembic_config: Config, scratch_database_url: str) -> None:
+    """M6b-P3b: one tenant table; one row per account, version, line, day and slot."""
+    command.upgrade(alembic_config, "0028")
+    assert _tables(scratch_database_url) == M6B_P3B_TABLES
+    engine = create_engine(scratch_database_url)
+    index = "SELECT indexdef FROM pg_indexes WHERE indexname = :name"
+    try:
+        with engine.connect() as conn:
+            assert (
+                "UNIQUE" in conn.execute(text(index), {"name": "uq_dose_records_dose"}).scalar_one()
+            )
+            assert "SKIPPED" in _check(conn, "ck_dose_records_state")
+            assert conn.execute(text(index), {"name": "ix_dose_records_keep_until"}).scalar_one()
+        command.downgrade(alembic_config, "0027")
+        assert _tables(scratch_database_url) == M6B_P3_TABLES
+    finally:
+        engine.dispose()
+
+
+def test_0029_adds_booking_requests_and_the_clinic_settings(
+    alembic_config: Config, scratch_database_url: str
+) -> None:
+    """M6b-P4: one tenant table; one open request per account and session, none per slot."""
+    command.upgrade(alembic_config, "0029")
+    assert _tables(scratch_database_url) == M6B_P4_TABLES
+    engine = create_engine(scratch_database_url)
+    index = "SELECT indexdef FROM pg_indexes WHERE indexname = :name"
+    try:
+        with engine.connect() as conn:
+            definition = conn.execute(
+                text(index), {"name": "uq_booking_requests_account_session_pending"}
+            ).scalar_one()
+            assert "UNIQUE" in definition and "PENDING" in definition
+            slot_indexes = conn.execute(
+                text("SELECT indexdef FROM pg_indexes WHERE tablename = 'booking_requests'")
+            ).scalars()
+            assert not [d for d in slot_indexes if "UNIQUE" in d and "slot_start" in d]
+            assert "booking.requested" in _check(conn, "ck_notifications_kind")
+            assert "480" in _check(conn, "ck_clinics_request_hold_minutes_range")
+        command.downgrade(alembic_config, "0028")
+        assert _tables(scratch_database_url) == M6B_P3B_TABLES
+        with engine.connect() as conn:
+            assert "booking.requested" not in _check(conn, "ck_notifications_kind")
+    finally:
+        engine.dispose()
+
+
+def test_0030_answers_booking_requests_and_downgrades(
+    scratch_database_url: str, alembic_config: Config
+) -> None:
+    """M6b-P5 (R51): the answer columns and CHECKs, both open states in the unique index, the
+    BOOKING link method and the expiry sweep kind; the downgrade restores 0029."""
+    command.upgrade(alembic_config, "0030")
+    assert _tables(scratch_database_url) == M6B_P4_TABLES
+    engine = create_engine(scratch_database_url)
+    try:
+        columns = {c["name"] for c in inspect(engine).get_columns("booking_requests")}
+        assert {
+            "patient_id",
+            "appointment_id",
+            "answered_at",
+            "answered_by",
+            "decided_at",
+            "decided_by_type",
+            "decline_reason",
+            "decline_note",
+            "original_session_id",
+            "original_slot_start",
+        } <= columns
+        with engine.connect() as conn:
+            index = conn.execute(
+                text(
+                    "SELECT indexdef FROM pg_indexes"
+                    " WHERE indexname = 'uq_booking_requests_account_session_pending'"
+                )
+            ).scalar_one()
+            checks = dict(
+                conn.execute(
+                    text(
+                        "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint"
+                        " WHERE conname IN ('ck_patient_account_links_method',"
+                        " 'ck_jobs_system_kind', 'ck_booking_requests_status')"
+                    )
+                ).all()
+            )
+        assert "PROPOSED" in index
+        assert "BOOKING" in checks["ck_patient_account_links_method"]
+        assert "schedule_request_expiry" in checks["ck_jobs_system_kind"]
+        assert "EXPIRED" in checks["ck_booking_requests_status"]
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0029")
+    engine = create_engine(scratch_database_url)
+    try:
+        columns = {c["name"] for c in inspect(engine).get_columns("booking_requests")}
+        assert "decided_at" not in columns
+    finally:
+        engine.dispose()
+
+
+def test_0031_adds_patient_notifications_and_downgrades(
+    scratch_database_url: str, alembic_config: Config
+) -> None:
+    """M6b-P6 (R58, R73): one row per notice, unique per account and event; preferences per
+    account; the medicine sweep's system kind. The downgrade restores 0030."""
+    command.upgrade(alembic_config, "0031")
+    assert _tables(scratch_database_url) == M6B_P6_TABLES
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            unique = conn.execute(
+                text(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                    " WHERE conname = 'uq_patient_notifications_account_id_event_key'"
+                )
+            ).scalar_one()
+            jobs = conn.execute(
+                text(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                    " WHERE conname = 'ck_jobs_system_kind'"
+                )
+            ).scalar_one()
+        assert "account_id, event_key" in unique
+        assert "schedule_medicine_due" in jobs
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0030")
+    assert _tables(scratch_database_url) == M6B_P4_TABLES
+
+
+def test_0032_adds_clinic_applications_and_downgrades(
+    scratch_database_url: str, alembic_config: Config
+) -> None:
+    """M6c-P1 (clinic-onboarding R9, R17, R20; ADR-0020): two platform tables with no clinic, the
+    reference sequence, the APPLICANT actor and the two system kinds. Downgrade restores 0031."""
+    command.upgrade(alembic_config, "0032")
+    assert _tables(scratch_database_url) == M6C_P1_TABLES
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            columns = {c["name"] for c in inspect(conn).get_columns("clinic_applications")}
+            definitions = {
+                name: conn.execute(
+                    text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n"),
+                    {"n": name},
+                ).scalar_one()
+                for name in ("ck_jobs_system_kind", "ck_audit_events_actor_type")
+            }
+            first = conn.execute(text("SELECT nextval('clinic_application_reference_seq')"))
+            assert first.scalar_one() == 1
+        assert "clinic_id" not in columns
+        assert "send_application_email" in definitions["ck_jobs_system_kind"]
+        assert "purge_applications" in definitions["ck_jobs_system_kind"]
+        assert "APPLICANT" in definitions["ck_audit_events_actor_type"]
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0031")
+    assert _tables(scratch_database_url) == M6B_P6_TABLES
+
+
+def test_0033_adds_ops_roles_and_review_and_downgrades(
+    scratch_database_url: str, alembic_config: Config
+) -> None:
+    """M6c-P2 (clinic-onboarding R24-R40): ops users created before 0033 get both ops roles,
+    applications gain the review columns and the checks table. Downgrade restores 0032."""
+    command.upgrade(alembic_config, "0032")
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO users (id, email, full_name, is_platform_ops, status, created_at,"
+                    " updated_at) VALUES (gen_random_uuid(), 'ops@example.test', 'Ops', true,"
+                    " 'ACTIVE', now(), now())"
+                )
+            )
+        command.upgrade(alembic_config, "0033")
+        assert _tables(scratch_database_url) == M6C_P2_TABLES
+        with engine.connect() as conn:
+            roles = conn.execute(text("SELECT ops_roles FROM users")).scalar_one()
+            columns = {c["name"] for c in inspect(conn).get_columns("clinic_applications")}
+        assert sorted(roles) == ["OPS_ADMIN", "OPS_REVIEWER"]
+        assert {"taken_by", "decided_by", "decision_reason"} <= columns
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0032")
+    assert _tables(scratch_database_url) == M6C_P1_TABLES
+
+
+def test_0035_adds_pg_trgm_and_downgrades(
+    scratch_database_url: str, alembic_config: Config
+) -> None:
+    """M6c-P6 (ADR-0021): the trigram extension for directory search. Downgrade drops it."""
+    command.upgrade(alembic_config, "0035")
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            assert (
+                conn.execute(text("SELECT word_similarity('alpha', 'alpha clinic')")).scalar_one()
+                == 1
+            )
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0034")
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            installed = conn.execute(
+                text("SELECT count(*) FROM pg_extension WHERE extname = 'pg_trgm'")
+            ).scalar_one()
+        assert installed == 0
+    finally:
+        engine.dispose()
+
+
+def test_0034_adds_verification_listing_and_profiles_and_downgrades(
+    scratch_database_url: str, alembic_config: Config
+) -> None:
+    """M6c-P3-P5 (clinic-onboarding R41-R58): verification on clinics and doctors, the listing
+    (only when verified), doctor visibility and profile fields, and the CLINIC_UNAVAILABLE decline
+    reason. Downgrade restores 0033."""
+    command.upgrade(alembic_config, "0034")
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            clinic = {c["name"] for c in inspect(conn).get_columns("clinics")}
+            doctor = {c["name"] for c in inspect(conn).get_columns("doctors")}
+            listed = conn.execute(
+                text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n"),
+                {"n": "ck_clinics_listed_verified"},
+            ).scalar_one()
+            reasons = conn.execute(
+                text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n"),
+                {"n": "ck_booking_requests_decline_reason"},
+            ).scalar_one()
+        assert {"verified_at", "verification_source", "listed", "search_indexing"} <= clinic
+        assert {"verified_at", "visible", "languages", "fee_paise"} <= doctor
+        assert "verified_at IS NOT NULL" in listed
+        assert "CLINIC_UNAVAILABLE" in reasons
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0033")
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            clinic = {c["name"] for c in inspect(conn).get_columns("clinics")}
+        assert "listed" not in clinic
+    finally:
+        engine.dispose()
+
+
+def test_0036_adds_the_fee_schedule_and_downgrades(
+    scratch_database_url: str, alembic_config: Config
+) -> None:
+    """M6d-P1 (billing R1, R2; D8): two tenant tables; every clinic gets Consultation and
+    Follow-up; a doctor's M6c public fee becomes their own consultation price and is shown.
+    Downgrade restores 0035."""
+    command.upgrade(alembic_config, "0035")
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.begin() as conn:
+            clinic = conn.execute(
+                text(
+                    "INSERT INTO clinics (id, name, slug, timezone, status, specialties,"
+                    " patient_code_prefix, created_at, updated_at) VALUES (gen_random_uuid(),"
+                    " 'Sample Clinic', 'fee-clinic', 'Asia/Kolkata', 'ACTIVE', '{}', 'SC',"
+                    " now(), now()) RETURNING id"
+                )
+            ).scalar_one()
+            conn.execute(
+                text(
+                    "INSERT INTO doctors (id, clinic_id, display_name, qualification,"
+                    " registration_number, registration_council, is_active, fee_paise,"
+                    " created_at, updated_at) VALUES (gen_random_uuid(), :c, 'Dr. Sample',"
+                    " 'MBBS', 'R-1', 'Sample Council', true, 40000, now(), now())"
+                ),
+                {"c": clinic},
+            )
+        command.upgrade(alembic_config, "0036")
+        assert _tables(scratch_database_url) == M6D_P1_TABLES
+        with engine.connect() as conn:
+            services = conn.execute(
+                text("SELECT name, kind FROM clinic_services ORDER BY position")
+            ).all()
+            price = conn.execute(text("SELECT price_paise FROM doctor_service_prices")).one()
+            shown = conn.execute(text("SELECT show_fee FROM doctors")).scalar_one()
+        assert [tuple(s) for s in services] == [
+            ("Consultation", "CONSULTATION"),
+            ("Follow-up", "FOLLOW_UP"),
+        ]
+        assert price.price_paise == 40000 and shown is True
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0035")
+    assert _tables(scratch_database_url) == M6C_P2_TABLES
+
+
+def test_0037_adds_bills_and_downgrades(scratch_database_url: str, alembic_config: Config) -> None:
+    """M6d-P2 (billing R13-R30): bills and their lines; downgrade restores 0036."""
+    command.upgrade(alembic_config, "0037")
+    assert _tables(scratch_database_url) == M6D_P2_TABLES
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            assert "credits_line_id" in {c["name"] for c in inspect(conn).get_columns("bill_lines")}
+        command.downgrade(alembic_config, "0036")
+        assert _tables(scratch_database_url) == M6D_P1_TABLES
+    finally:
+        engine.dispose()
+
+
+def test_0038_adds_payments_and_downgrades(
+    scratch_database_url: str, alembic_config: Config
+) -> None:
+    """M6d-P3 (billing R31-R42): payments and refunds; downgrade restores 0037."""
+    command.upgrade(alembic_config, "0038")
+    assert _tables(scratch_database_url) == M6D_P3_TABLES
+    command.downgrade(alembic_config, "0037")
+    assert _tables(scratch_database_url) == M6D_P2_TABLES
+
+
+def test_0039_receipt_links_and_downgrades(
+    scratch_database_url: str, alembic_config: Config
+) -> None:
+    """M6d-P4 (billing R48): patient links name a bill for a receipt; downgrade restores 0038."""
+    command.upgrade(alembic_config, "0039")
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            columns = {c["name"]: c for c in inspect(conn).get_columns("patient_links")}
+            assert columns["prescription_id"]["nullable"] and "bill_id" in columns
+            assert "RECEIPT" in _check(conn, "ck_patient_links_purpose")
+        command.downgrade(alembic_config, "0038")
+        with engine.connect() as conn:
+            columns = {c["name"]: c for c in inspect(conn).get_columns("patient_links")}
+            assert not columns["prescription_id"]["nullable"] and "bill_id" not in columns
+    finally:
+        engine.dispose()
+
+
+def test_0040_visit_attachments_round_trip(
+    alembic_config: Config, scratch_database_url: str
+) -> None:
+    """M6d-P6 (visit-attachments R1-R10): reports on visits; downgrade restores 0039."""
+    command.upgrade(alembic_config, "0040")
+    assert _tables(scratch_database_url) == M6D_P6_TABLES
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            assert "image/png" in _check(conn, "ck_visit_attachments_content_type")
+            assert "10485760" in _check(conn, "ck_visit_attachments_size_bytes_range")
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0039")
+    assert _tables(scratch_database_url) == M6D_P3_TABLES
+
+
+def test_0041_clinic_subscriptions_backfill_plus_and_round_trip(
+    alembic_config: Config, scratch_database_url: str
+) -> None:
+    """M6d-P7 (plans R2): every existing clinic gets Plus with no trial; downgrade restores 0040."""
+    command.upgrade(alembic_config, "0040")
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO clinics (id, name, slug, timezone, status, specialties,"
+                    " patient_code_prefix, next_patient_seq, created_at, updated_at)"
+                    " VALUES (gen_random_uuid(), 'Old Sample Clinic', 'old-sample-clinic',"
+                    " 'Asia/Kolkata', 'ACTIVE', '{}', 'OSC', 1, now(), now())"
+                )
+            )
+        command.upgrade(alembic_config, "0041")
+        assert _tables(scratch_database_url) == M6D_P7_TABLES
+        with engine.connect() as conn:
+            rows = conn.execute(
+                text("SELECT plan, has_trial, trial_started_at FROM clinic_subscriptions")
+            ).all()
+        assert [tuple(r) for r in rows] == [("PLUS", False, None)]
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0040")
+    assert _tables(scratch_database_url) == M6D_P6_TABLES
+
+
+def test_0042_prescription_uploads_checks_and_round_trip(
+    alembic_config: Config, scratch_database_url: str
+) -> None:
+    """M7b-P6 (prescription-uploads §3): the table, its state CHECKs and the two system kinds."""
+    command.upgrade(alembic_config, "0042")
+    assert _tables(scratch_database_url) == M7B_TABLES
+    insert = text(
+        "INSERT INTO prescription_uploads (id, account_id, source, state, content_type,"
+        " size_bytes, sha256, quarantine_key, created_at, updated_at)"
+        " VALUES (gen_random_uuid(), :account, 'FILE', :state, 'application/pdf', 10, 'x',"
+        " :key, now(), now())"
+    )
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.begin() as conn:
+            account = conn.execute(
+                text(
+                    "INSERT INTO patient_accounts (id, full_name, email, sign_in_method, status,"
+                    " created_at, updated_at) VALUES (gen_random_uuid(), 'Sample Person',"
+                    " 'person@example.test', 'GOOGLE', 'ACTIVE', now(), now()) RETURNING id"
+                )
+            ).scalar_one()
+            conn.execute(insert, {"account": account, "state": "QUARANTINED", "key": "k1"})
+        # A file key outside the checking states; a verified row without its fields.
+        for state, key in (("REJECTED", "k2"), ("VERIFIED", None)):
+            with pytest.raises(IntegrityError), engine.begin() as conn:
+                conn.execute(insert, {"account": account, "state": state, "key": key})
+        # The upload jobs belong to no clinic (ck_jobs_system_kind).
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO jobs (id, kind, state, payload, run_at, max_attempts,"
+                    " created_at, updated_at) VALUES (gen_random_uuid(),"
+                    " 'process_prescription_upload', 'queued', '{}', now(), 4, now(), now())"
+                )
+            )
+            conn.execute(text("DELETE FROM jobs"))
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0041")
+    assert _tables(scratch_database_url) == M6D_P7_TABLES
+
+
+def test_0043_push_subscriptions_one_owner_and_the_push_channel_round_trip(
+    alembic_config: Config, scratch_database_url: str
+) -> None:
+    """M7e-E2 (web-push §3): one owner per device, one row per endpoint, PUSH preferences."""
+    command.upgrade(alembic_config, "0043")
+    assert _tables(scratch_database_url) == M7E_TABLES
+    insert = text(
+        "INSERT INTO push_subscriptions (id, account_id, user_id, endpoint_digest,"
+        " endpoint_encrypted, p256dh_encrypted, auth_encrypted, label, created_at, updated_at)"
+        " VALUES (gen_random_uuid(), :account, :user, :digest, 'e', 'p', 'a', 'Chrome', now(),"
+        " now())"
+    )
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.begin() as conn:
+            account = conn.execute(
+                text(
+                    "INSERT INTO patient_accounts (id, full_name, email, sign_in_method, status,"
+                    " created_at, updated_at) VALUES (gen_random_uuid(), 'Sample Person',"
+                    " 'push.person@example.test', 'GOOGLE', 'ACTIVE', now(), now()) RETURNING id"
+                )
+            ).scalar_one()
+            conn.execute(insert, {"account": account, "user": None, "digest": "a" * 64})
+            conn.execute(
+                text(
+                    "INSERT INTO patient_notification_preferences (id, account_id, kind, channel,"
+                    " enabled, created_at, updated_at) VALUES (gen_random_uuid(), :account,"
+                    " 'medicine.due', 'PUSH', false, now(), now())"
+                ),
+                {"account": account},
+            )
+        # No owner, the same endpoint twice, a digest that is not SHA-256 hex.
+        for account_id, digest in ((None, "b" * 64), (account, "a" * 64), (account, "XYZ")):
+            with pytest.raises(IntegrityError), engine.begin() as conn:
+                conn.execute(insert, {"account": account_id, "user": None, "digest": digest})
+        # Deleting the account deletes its devices.
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM patient_notification_preferences"))
+            conn.execute(text("DELETE FROM patient_accounts WHERE id = :a"), {"a": account})
+            assert conn.execute(text("SELECT count(*) FROM push_subscriptions")).scalar_one() == 0
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0042")
+    assert _tables(scratch_database_url) == M7B_TABLES
+
+
+def test_0044_reminder_kinds_and_sent_in_app_round_trip(
+    alembic_config: Config, scratch_database_url: str
+) -> None:
+    """M7e-E4 (web-push R40-R46): the two reminder notice kinds and ``SENT_IN_APP``."""
+    command.upgrade(alembic_config, "0044")
+    pref = text(
+        "INSERT INTO patient_notification_preferences (id, account_id, kind, channel, enabled,"
+        " created_at, updated_at) VALUES (gen_random_uuid(), :account, :kind, 'PUSH', false,"
+        " now(), now())"
+    )
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.begin() as conn:
+            account = conn.execute(
+                text(
+                    "INSERT INTO patient_accounts (id, full_name, email, sign_in_method, status,"
+                    " created_at, updated_at) VALUES (gen_random_uuid(), 'Sample Person',"
+                    " 'reminded.person@example.test', 'GOOGLE', 'ACTIVE', now(), now())"
+                    " RETURNING id"
+                )
+            ).scalar_one()
+            for kind in ("appointment.reminder", "follow_up.due"):
+                conn.execute(pref, {"account": account, "kind": kind})
+        with pytest.raises(IntegrityError), engine.begin() as conn:
+            conn.execute(pref, {"account": account, "kind": "reminder.other"})
+        with engine.connect() as conn:
+            status = conn.execute(
+                text(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                    " WHERE conname = 'ck_reminders_status'"
+                )
+            ).scalar_one()
+        assert "SENT_IN_APP" in status
+    finally:
+        engine.dispose()
+    command.downgrade(alembic_config, "0043")
+    engine = create_engine(scratch_database_url)
+    try:
+        with engine.connect() as conn:
+            left = conn.execute(
+                text("SELECT count(*) FROM patient_notification_preferences")
+            ).scalar_one()
+            status = conn.execute(
+                text(
+                    "SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                    " WHERE conname = 'ck_reminders_status'"
+                )
+            ).scalar_one()
+        assert left == 0 and "SENT_IN_APP" not in status
     finally:
         engine.dispose()

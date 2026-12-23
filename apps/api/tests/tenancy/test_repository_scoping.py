@@ -8,17 +8,35 @@ belongs to B. From M1-P3 the same isolation is proved again at the HTTP level.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, time
 from uuid import UUID, uuid4
 
 import pytest
 
+from mediease_api.adapters.db.attachments import SqlAlchemyVisitAttachmentRepository
+from mediease_api.adapters.db.bills import (
+    SqlAlchemyBillLineRepository,
+    SqlAlchemyBillRepository,
+)
+from mediease_api.adapters.db.booking import SqlAlchemyBookingRequestRepository
+from mediease_api.adapters.db.fees import (
+    SqlAlchemyDoctorPriceRepository,
+    SqlAlchemyFeeRepository,
+)
 from mediease_api.adapters.db.messages import SqlAlchemyMessageRepository
 from mediease_api.adapters.db.models import Base
 from mediease_api.adapters.db.notifications import (
     SqlAlchemyNotificationRepository,
     SqlAlchemyPreferenceRepository,
+)
+from mediease_api.adapters.db.patient_notifications import SqlAlchemyPatientNotificationRepository
+from mediease_api.adapters.db.payments import SqlAlchemyPaymentRepository
+from mediease_api.adapters.db.portal_links import (
+    SqlAlchemyDoseRecordRepository,
+    SqlAlchemyPortalInviteRepository,
+    SqlAlchemyPortalLinkRepository,
+    SqlAlchemyReminderPrefRepository,
 )
 from mediease_api.adapters.db.reminders import SqlAlchemyReminderRepository
 from mediease_api.adapters.db.repositories import (
@@ -41,6 +59,9 @@ from mediease_api.adapters.db.repositories import (
 )
 from mediease_api.adapters.db.tenancy import TenancyViolation, TenantScopedRepository
 from mediease_api.domain.appointments.appointment import Appointment, history_entry
+from mediease_api.domain.billing.bill import NO_DISCOUNT, Bill, LineInput, price_lines
+from mediease_api.domain.billing.fees import ClinicService, DoctorPrice, ServiceKind
+from mediease_api.domain.billing.payment import Payment, PaymentKind, PaymentMode
 from mediease_api.domain.clinics.doctor import Doctor
 from mediease_api.domain.identity.membership import ClinicMembership, Role
 from mediease_api.domain.links.link import PatientLink
@@ -52,16 +73,21 @@ from mediease_api.domain.notifications.notification import (
     Preference,
 )
 from mediease_api.domain.patients.patient import Patient
+from mediease_api.domain.portal.account import PatientAccount
+from mediease_api.domain.portal.link import LinkMethod, PatientAccountLink, PatientPortalInvite
 from mediease_api.domain.prescriptions.library import Favourite, Template
 from mediease_api.domain.prescriptions.prescription import Advice, Prescription, PrescriptionItem
 from mediease_api.domain.scheduling.blocks import BlockShape, WeeklyBlock
 from mediease_api.domain.scheduling.exceptions import ScheduleException
 from mediease_api.domain.scheduling.mode import BookingMode
 from mediease_api.domain.scheduling.sessions import Session, SessionStatus, plan_day
+from mediease_api.domain.shared.email import EmailAddress
 from mediease_api.domain.shared.errors import NotFound
 from mediease_api.domain.shared.phone import PhoneNumber
+from mediease_api.domain.visits.attachment import VisitAttachment
 from mediease_api.domain.visits.visit import Visit, VisitStatus
 from mediease_api.domain.visits.vitals import Vitals
+from mediease_api.ports.billing import BillQuery
 from mediease_api.ports.repositories import RowLock
 from tests.builders import LATER, NOW, a_clinic, a_doctor, a_membership, a_patient, a_user, new_id
 from tests.conftest import UowFactory
@@ -108,7 +134,56 @@ class Tenant:
 # console's monthly total (decision 7A), like the ops clinic list. It returns counts and sums per
 # clinic and channel only, never a message, patient or number, and only ops reach it
 # (tests/integration/test_message_costs_db.py).
-NOT_TENANT_SCOPED = {"audit_events", "jobs"}
+#
+# Reviewed exception (M9-P4, FR-OPS-03): SqlAlchemyClinicUsageReport counts each clinic's
+# patients, appointments, visits, prescriptions and bills by week, its active staff and its failed
+# messages and jobs, for the ops console's usage view. It returns counts, dates and the clinic's
+# name only, never a row about a patient or a person, and only ops reach it
+# (tests/integration/test_ops_usage_http.py).
+#
+# Reviewed exception (M9-P3, RUNBOOK §43): SqlAlchemyPatientDataStore reads and anonymises one
+# patient across every table that holds their data, for the support command that answers a clinic
+# owner's written request (export, erasure). Every statement is bound to that clinic and that
+# patient (``clinic_id = :c AND patient_id = :p``), table names are module constants, and no HTTP
+# route reaches it (tests/integration/test_patient_data.py checks another clinic is untouched).
+#
+# Reviewed exception (M6b-P1 decision 6A): SqlAlchemyPortalLookup reads patient_account_links and
+# patient_portal_invites across clinics, because a portal caller names no clinic. It returns an
+# account's active links (IDs, method, dates) and an invite digest's clinic ID, nothing else; every
+# record is then read through that clinic's tenant repositories, filtered by the linked patient
+# (application/portal/scope.py; tests/tenancy/test_portal_scope.py).
+#
+# Reviewed exception (M6b-P3b, patient portal R54): SqlAlchemyDoseLifecycle selects dose_records
+# by account alone, in every clinic, for the patient's own export or deletion on request. Only the
+# support command delivery/cli/dose_data.py uses it (tests/tenancy/test_dose_privacy.py). The
+# retention purge deletes dose_records by keep_until alone, like its other tables.
+#
+# Reviewed exception (M6b-P4, P5): SqlAlchemyBookingRequestLookup selects booking_requests by
+# account alone, because a portal caller names no clinic: the patient's own requests (and one by
+# ID to answer a proposal) and a count by phone for the rate limit. It also gives the expiry sweep
+# the IDs of active clinics with overdue requests, as the no-show sweep does. Each clinic, doctor
+# and session is then read through that clinic's tenant repositories
+# (tests/integration/test_booking_requests_http.py).
+#
+# Reviewed exception (M6b-P6): SqlAlchemyPatientNotificationLookup reads patient_notifications by
+# account alone, limited to the clinics the account is linked to (plus its own booking notices)
+# and never a suspended clinic's; and gives the medicine sweep the IDs of active clinics with a
+# reminder turned on. Writes go through the tenant-scoped repository
+# (tests/integration/test_patient_notifications_http.py).
+#
+# Reviewed exception (M6d-P7, FR-SUB-01): clinic_subscriptions is platform data keyed by the clinic
+# (one row each), read through SqlAlchemySubscriptionRepository: ops list every clinic's plan, and a
+# clinic's own limit check locks its row by its ID, which comes from the request's membership or
+# the ops route. It holds no clinic data beyond the plan and the trial's dates.
+#
+# Reviewed exception (M7b, ADR-0023): prescription_uploads is owned by a patient account, not a
+# clinic. clinic_id is set only once an upload is verified, to say which clinic's prescription it
+# points at; the account's own reads filter by account (portal) or by upload ID (the worker), and
+# the prescription itself is then read through that clinic's tenant repositories. No clinic read
+# reaches the table. SqlAlchemyPrescriptionLookup is the reviewed cross-clinic read for the last-4
+# check: a prescription's clinic ID and nothing else (tests/integration/
+# test_prescription_uploads_http.py, test_r12_an_unknown_code_and_a_real_one_answer_the_same_way).
+NOT_TENANT_SCOPED = {"audit_events", "jobs", "clinic_subscriptions", "prescription_uploads"}
 
 
 @pytest.fixture
@@ -506,6 +581,19 @@ def test_nfr_08_clinic_a_cannot_reach_clinic_b_visits_or_addenda(
         staff_b.patient_links.add(link)
         message = _a_message(b, appointment.id)
         staff_b.messages.add(message)
+        # M6d-P6: a report on B's visit, shared with the patient.
+        report = VisitAttachment.upload(
+            id=new_id(),
+            clinic_id=b.clinic_id,
+            visit_id=visit.id,
+            patient_id=b.patient.id,
+            data=b"%PDF-1.7 synthetic",
+            filename="cbc.pdf",
+            by=b.owner.user_id,
+            now=NOW,
+        ).share(True, by=b.owner.user_id, now=NOW)
+        staff_b.visit_attachments.add(report)
+        staff_b.visit_attachments.update(report)
         uow.commit()
 
     with uow_factory() as uow:
@@ -515,6 +603,16 @@ def test_nfr_08_clinic_a_cannot_reach_clinic_b_visits_or_addenda(
         assert staff_a.visits.get_for_appointment(appointment.id) is None
         assert staff_a.visits.list_for_patient(b.patient.id, limit=10) == []
         assert staff_a.visit_addenda.list_for_visit(visit.id) == []
+        assert staff_a.visit_attachments.get(report.id) is None
+        assert staff_a.visit_attachments.list_for_visit(visit.id) == []
+        assert staff_a.visit_attachments.count_for_visit(visit.id) == 0
+        assert staff_a.visit_attachments.list_shared_for_patient(b.patient.id, limit=10) == []
+        with pytest.raises(TenancyViolation):
+            staff_a.visit_attachments.add(report)
+        with pytest.raises(TenancyViolation):
+            staff_a.visit_attachments.update(report)
+        with pytest.raises(NotFound):
+            staff_a.visit_attachments.update(replace(report, clinic_id=a.clinic_id))
         with pytest.raises(TenancyViolation):
             staff_a.visits.add(visit)
         with pytest.raises(TenancyViolation):
@@ -564,6 +662,7 @@ def test_nfr_08_clinic_a_cannot_reach_clinic_b_visits_or_addenda(
         assert staff_b.visits.get_for_appointment(appointment.id) == visit
         assert staff_b.visits.list_for_patient(b.patient.id, limit=10) == [visit]
         assert staff_b.visit_addenda.list_for_visit(visit.id) == [addendum]
+        assert staff_b.visit_attachments.list_shared_for_patient(b.patient.id, limit=10) == [report]
         assert staff_b.prescriptions.get(rx.id) == rx
         assert staff_b.messages.get_by_key(message.idempotency_key) is not None
         assert staff_b.prescriptions.list_for_visit(visit.id) == [rx]
@@ -600,12 +699,26 @@ def test_every_tenant_table_has_a_scoped_repository() -> None:
             "rx_favourites",
             "rx_templates",
             "patient_links",
+            "patient_account_links",
+            "patient_portal_invites",
+            "medicine_reminder_prefs",
+            "dose_records",
+            "booking_requests",
+            "patient_notifications",
             "messages",
             "reminders",
             "notifications",
             "notification_preferences",
+            "clinic_services",
+            "doctor_service_prices",
+            "bills",
+            "bill_lines",
+            "payments",
+            "visit_attachments",
             "audit_events",
             "jobs",
+            "clinic_subscriptions",
+            "prescription_uploads",
         }
     )
     assert {
@@ -625,11 +738,146 @@ def test_every_tenant_table_has_a_scoped_repository() -> None:
         SqlAlchemyRxFavouriteRepository,
         SqlAlchemyRxTemplateRepository,
         SqlAlchemyPatientLinkRepository,
+        SqlAlchemyPortalLinkRepository,
+        SqlAlchemyPortalInviteRepository,
+        SqlAlchemyReminderPrefRepository,
+        SqlAlchemyDoseRecordRepository,
+        SqlAlchemyBookingRequestRepository,
+        SqlAlchemyPatientNotificationRepository,
         SqlAlchemyMessageRepository,
         SqlAlchemyReminderRepository,
         SqlAlchemyNotificationRepository,
         SqlAlchemyPreferenceRepository,
+        SqlAlchemyFeeRepository,
+        SqlAlchemyDoctorPriceRepository,
+        SqlAlchemyBillRepository,
+        SqlAlchemyBillLineRepository,
+        SqlAlchemyPaymentRepository,
+        SqlAlchemyVisitAttachmentRepository,
     } == set(TenantScopedRepository.__subclasses__())
+
+
+def test_m6d_p2_bills_are_scoped_to_their_clinic(
+    uow_factory: UowFactory, two_clinics: tuple[Tenant, Tenant]
+) -> None:
+    """M6d-P2: clinic A reaches neither B's bills nor their lines."""
+    a, b = two_clinics
+    priced = price_lines([LineInput("Dressing", 20000)], NO_DISCOUNT, [new_id()])
+    bill = Bill.draft(
+        id=new_id(),
+        clinic_id=b.clinic_id,
+        patient_id=b.patient.id,
+        visit_id=None,
+        doctor_id=b.doctor.id,
+        priced=priced,
+        discount=NO_DISCOUNT,
+        notes=None,
+        by=b.owner.user_id,
+        now=NOW,
+    )
+    with uow_factory() as uow:
+        uow.tenant(b.clinic_id).bills.add(bill)
+        uow.commit()
+
+    with uow_factory() as uow:
+        bills_a = uow.tenant(a.clinic_id).bills
+        assert bills_a.get(bill.id) is None
+        assert bills_a.get(bill.id, for_update=True) is None
+        assert bills_a.list(BillQuery()) == []
+        assert bills_a.credit_notes_for(bill.id) == []
+        with pytest.raises(TenancyViolation):
+            bills_a.add(bill)
+        with pytest.raises(TenancyViolation):
+            bills_a.update(bill)
+        with pytest.raises(NotFound):
+            bills_a.delete_draft(bill.id)
+        forged = Bill(**{**_fields(bill), "clinic_id": a.clinic_id})
+        with pytest.raises(NotFound):
+            bills_a.update(forged)
+        uow.commit()
+
+    with uow_factory() as uow:
+        kept = uow.tenant(b.clinic_id).bills.get(bill.id)
+        assert kept is not None and [line.id for line in kept.lines] == [
+            line.id for line in bill.lines
+        ]
+
+    # M6d-P3: B's payment on that bill is invisible to A, and A cannot write it.
+    payment = Payment(
+        id=new_id(),
+        clinic_id=b.clinic_id,
+        bill_id=bill.id,
+        patient_id=b.patient.id,
+        doctor_id=b.doctor.id,
+        kind=PaymentKind.PAYMENT,
+        mode=PaymentMode.CASH,
+        amount_paise=100,
+        reference=None,
+        received_by=b.owner.user_id,
+        received_at=NOW,
+        local_date=NOW.date(),
+    )
+    with uow_factory() as uow:
+        uow.tenant(b.clinic_id).payments.add(payment)
+        uow.commit()
+    with uow_factory() as uow:
+        payments_a = uow.tenant(a.clinic_id).payments
+        assert payments_a.get(payment.id) is None
+        assert payments_a.list_for_bill(bill.id) == []
+        assert payments_a.list_on(NOW.date()) == []
+        assert uow.tenant(a.clinic_id).bills.dues() == []
+        assert uow.tenant(a.clinic_id).bills.dues_for([b.patient.id]) == {}
+        with pytest.raises(TenancyViolation):
+            payments_a.add(payment)
+        with pytest.raises(TenancyViolation):
+            payments_a.update(payment)
+        forged = Payment(**{**_fields(payment), "clinic_id": a.clinic_id})
+        with pytest.raises(NotFound):
+            payments_a.update(forged)
+
+
+def test_m6d_p1_fee_schedule_is_scoped_to_its_clinic(
+    uow_factory: UowFactory, two_clinics: tuple[Tenant, Tenant]
+) -> None:
+    """M6d-P1: clinic A reaches neither B's services nor B's doctor prices."""
+    a, b = two_clinics
+    service = ClinicService.create(
+        id=new_id(),
+        clinic_id=b.clinic_id,
+        name="Dressing",
+        kind=ServiceKind.PROCEDURE,
+        default_price_paise=20000,
+        position=1,
+        now=NOW,
+    )
+    with uow_factory() as uow:
+        fees_b = uow.tenant(b.clinic_id).fees
+        fees_b.add_service(service)
+        fees_b.set_price(service.id, b.doctor.id, 25000, id=new_id(), now=NOW)
+        uow.commit()
+
+    with uow_factory() as uow:
+        fees_a = uow.tenant(a.clinic_id).fees
+        assert fees_a.list_services() == []
+        assert fees_a.get_service(service.id) is None
+        assert fees_a.get_service(service.id, for_update=True) is None
+        assert fees_a.list_prices() == []
+        with pytest.raises(TenancyViolation):
+            fees_a.add_service(service)
+        with pytest.raises(TenancyViolation):
+            fees_a.update_service(service)
+        forged = ClinicService(**{**_fields(service), "clinic_id": a.clinic_id})
+        forged.change(now=LATER, name="Hijacked")
+        with pytest.raises(NotFound):
+            fees_a.update_service(forged)
+        # Clearing a price from A's scope cannot delete B's row.
+        fees_a.set_price(service.id, b.doctor.id, None, id=new_id(), now=LATER)
+        uow.commit()
+
+    with uow_factory() as uow:
+        fees_b = uow.tenant(b.clinic_id).fees
+        assert fees_b.get_service(service.id) == service
+        assert fees_b.list_prices() == [DoctorPrice(service.id, b.doctor.id, 25000)]
 
 
 def test_notifications_and_preferences_are_scoped_to_their_clinic(
@@ -703,3 +951,67 @@ def _a_message(tenant: Tenant, appointment_id: UUID) -> Message:
 
 def _fields(entity: object) -> dict[str, object]:
     return {name: getattr(entity, name) for name in entity.__slots__}  # type: ignore[attr-defined]
+
+
+def test_m6b_p1_portal_links_and_invites_are_scoped_to_their_clinic(
+    uow_factory: UowFactory, two_clinics: tuple[Tenant, Tenant]
+) -> None:
+    """Clinic A reaches neither B's account links nor B's portal invites (NFR-08, NFR-18)."""
+    a, b = two_clinics
+    account = PatientAccount.with_password(
+        id=new_id(),
+        full_name="Asha Patient",
+        email=EmailAddress.parse("scoping.patient@example.test"),
+        password_hash="hash",
+        now=NOW,
+    )
+    link = PatientAccountLink.create(
+        id=new_id(),
+        clinic_id=b.clinic_id,
+        patient_id=b.patient.id,
+        account_id=account.id,
+        method=LinkMethod.INVITE,
+        created_by_user_id=b.owner.user_id,
+        now=NOW,
+    )
+    invite = PatientPortalInvite.create(
+        id=new_id(),
+        clinic_id=b.clinic_id,
+        patient_id=b.patient.id,
+        token_hash="b" * 64,
+        created_by=b.owner.user_id,
+        now=NOW,
+    )
+    with uow_factory() as uow:
+        uow.patient_accounts.add(account)
+        staff_b = uow.tenant(b.clinic_id)
+        staff_b.portal_links.add(link)
+        staff_b.portal_invites.add(invite)
+        uow.commit()
+
+    with uow_factory() as uow:
+        staff_a = uow.tenant(a.clinic_id)
+        assert staff_a.portal_links.get(link.id) is None
+        assert staff_a.portal_links.get(link.id, for_update=True) is None
+        assert staff_a.portal_links.active_for_patient(b.patient.id) is None
+        assert staff_a.portal_links.active_for_account(account.id) is None
+        assert staff_a.portal_invites.get_by_digest(invite.token_hash) is None
+        assert staff_a.portal_invites.pending_for_patient(b.patient.id) is None
+        with pytest.raises(TenancyViolation):
+            staff_a.portal_links.add(link)
+        with pytest.raises(TenancyViolation):
+            staff_a.portal_links.update(link)
+        with pytest.raises(TenancyViolation):
+            staff_a.portal_invites.add(invite)
+        with pytest.raises(TenancyViolation):
+            staff_a.portal_invites.update(invite)
+
+    with uow_factory() as uow:
+        staff_b = uow.tenant(b.clinic_id)
+        assert staff_b.portal_links.get(link.id) == link
+        assert staff_b.portal_links.active_for_account(account.id) == link
+        assert staff_b.portal_invites.get_by_digest(invite.token_hash) == invite
+        # The reviewed lookup returns the link itself and the digest's clinic, nothing more.
+        assert uow.portal_lookup.active_links(account.id) == [link]
+        assert uow.portal_lookup.invite_clinic(invite.token_hash) == b.clinic_id
+        assert uow.portal_lookup.invite_clinic("c" * 64) is None

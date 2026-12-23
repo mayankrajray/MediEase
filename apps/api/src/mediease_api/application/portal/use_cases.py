@@ -44,12 +44,14 @@ from mediease_api.application.portal.views import (
 from mediease_api.domain.audit.actions import AuditAction
 from mediease_api.domain.identity.password import validate_password
 from mediease_api.domain.identity.session import RefreshTokenState
+from mediease_api.domain.patients.patient import Language
 from mediease_api.domain.portal.account import (
     MAX_NAME_LENGTH,
     EmailTaken,
     PatientAccount,
     SignInMethod,
 )
+from mediease_api.domain.portal.medicines import SlotTimes
 from mediease_api.domain.shared.email import EmailAddress
 from mediease_api.domain.shared.errors import InvalidValue
 from mediease_api.domain.shared.text import required_text
@@ -71,6 +73,8 @@ class SignUpCommand:
     full_name: str
     email: str
     password: str
+    # M6b-P2: the language the sign-up page was in (decision 2A).
+    language: Language = Language.EN
 
     def __repr__(self) -> str:
         return "SignUpCommand(<redacted>)"
@@ -121,6 +125,7 @@ class SignUpPatient:
                 email=email,
                 password_hash=password_hash,
                 now=now,
+                language=cmd.language,
             )
             account.record_successful_sign_in(now=now)
             uow.patient_accounts.add(account)  # EmailTaken if a parallel sign-up won
@@ -170,7 +175,9 @@ class SignInPatient:
         hasher: PasswordHasher,
         sessions: PatientSessionIssuer,
         dummy_password_hash: str,
+        sign_ins_per_minute: int = SIGN_IN_PER_MINUTE,
     ) -> None:
+        self._sign_ins_per_minute = sign_ins_per_minute
         self._uow = uow
         self._clock = clock
         self._ids = ids
@@ -180,7 +187,7 @@ class SignInPatient:
 
     def execute(self, cmd: PortalSignInCommand, info: RequestInfo) -> PatientSessionResult:
         enforce_rate_limit(
-            self._uow, self._clock, info, bucket="portal-sign-in", limit=SIGN_IN_PER_MINUTE
+            self._uow, self._clock, info, bucket="portal-sign-in", limit=self._sign_ins_per_minute
         )
         email = _parse_email(cmd.email)
         with self._uow as uow:
@@ -379,6 +386,44 @@ class AuthenticatePatient:
                 logger.info("portal.rejected", reason="account_disabled")
                 raise PortalAccountDisabled()
         return PatientPrincipal(account=account, session_id=claims.session_id)
+
+
+class SetPortalLanguage:
+    """`PATCH /portal/me` (M6b-P2 R21; M6b-P3 R34): the portal language and the slot times.
+
+    Display preferences of the account itself, holding no clinic data: logged, not audited. Slot
+    times only place the plan on a clock; they never change a prescription (R28).
+    """
+
+    def __init__(self, *, uow: UnitOfWork, clock: ClockPort) -> None:
+        self._uow = uow
+        self._clock = clock
+
+    def execute(
+        self,
+        principal: PatientPrincipal,
+        language: Language | None = None,
+        slot_times: SlotTimes | None = None,
+    ) -> PatientAccountView:
+        with self._uow as uow:
+            account = uow.patient_accounts.get(principal.account_id, for_update=True)
+            if account is None:  # authenticated a moment ago; accounts are never deleted
+                raise PortalAccountDisabled()
+            now = self._clock.now()
+            language_changed = language is not None and account.set_language(language, now=now)
+            times_changed = slot_times is not None and account.set_slot_times(slot_times, now=now)
+            if language_changed or times_changed:
+                uow.patient_accounts.update(account)
+                uow.commit()
+            if language_changed:
+                logger.info(
+                    "portal.language_changed",
+                    account_id=str(account.id),
+                    language=account.language.value,
+                )
+            if times_changed:
+                logger.info("portal.slot_times_changed", account_id=str(account.id))
+        return PatientAccountView.of(account)
 
 
 def account_view(principal: PatientPrincipal) -> PatientAccountView:

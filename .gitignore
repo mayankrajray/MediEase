@@ -49,3 +49,10 @@ Thumbs.db
 
 # AI tool local state (shared settings in .claude/settings.json stay committed)
 .claude/settings.local.json
+
+# make dose-data exports (patient health data; never commit)
+.exports/
+# Issue #92: the VM's demo clinic list, the nightly job's state and the logins it creates.
+/demo-clinics.txt
+/.demo-state/
+/.demo-logins/

@@ -7,12 +7,16 @@ contract has one schema for each.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime, time
 from typing import Any
 
 from mediease_api.application.appointments.queue import QueueView
-from mediease_api.application.appointments.views import AppointmentDetail, AppointmentView
+from mediease_api.application.appointments.views import (
+    AppointmentDetail,
+    AppointmentView,
+    HeldPlace,
+)
 from mediease_api.application.links.use_cases import LinkInfo
 from mediease_api.application.patients.views import CandidateView, PatientView
 from mediease_api.application.prescriptions.pdf import Printable
@@ -25,6 +29,7 @@ from mediease_api.domain.clinics.onboarding import OnboardingChecklist, Onboardi
 from mediease_api.domain.identity.access import StaffMember
 from mediease_api.domain.prescriptions.document import RxField
 from mediease_api.domain.prescriptions.patient_view import PatientPage
+from mediease_api.domain.prescriptions.plan import line_slots, line_warnings
 from mediease_api.domain.prescriptions.prescription import Prescription, PrescriptionItem
 from mediease_api.domain.scheduling.blocks import BlockShape, WeeklyBlock
 from mediease_api.domain.scheduling.exceptions import ScheduleException
@@ -56,6 +61,15 @@ def clinic_body(clinic: Clinic) -> dict[str, Any]:
         "rx_paper_size": clinic.rx_paper_size.value,
         "reminder_evening_before": clinic.reminder_evening_before,
         "reminder_hours_before": clinic.reminder_hours_before,
+        "request_hold_minutes": clinic.request_hold_minutes,
+        "request_requires_age_sex": clinic.request_requires_age_sex,
+        # M6c-P3, P4, P5: MediEase's verification, the directory listing and indexing.
+        "verified_at": clinic.verified_at.isoformat() if clinic.verified_at else None,
+        "verification_source": (
+            clinic.verification_source.value if clinic.verification_source else None
+        ),
+        "listed": clinic.listed,
+        "search_indexing": clinic.search_indexing,
     }
 
 
@@ -69,6 +83,14 @@ def doctor_body(doctor: Doctor) -> dict[str, Any]:
         "registration_council": doctor.registration_council,
         "specialty": doctor.specialty,
         "is_active": doctor.is_active,
+        # M6c-P3, P4, P5: verification, directory visibility and the public profile.
+        "verified_at": doctor.verified_at.isoformat() if doctor.verified_at else None,
+        "verification_source": (
+            doctor.verification_source.value if doctor.verification_source else None
+        ),
+        "visible": doctor.visible,
+        "languages": list(doctor.languages),
+        "show_fee": doctor.show_fee,
     }
 
 
@@ -191,7 +213,11 @@ def schedule_body(schedule: ScheduleView) -> dict[str, Any]:
     }
 
 
-def session_body(session: Session, taken: frozenset[datetime] | None = None) -> dict[str, Any]:
+def session_body(
+    session: Session,
+    taken: frozenset[datetime] | None = None,
+    held: Sequence[HeldPlace] = (),
+) -> dict[str, Any]:
     """A session; the slots in slot mode, the next token in token mode (R3, R4).
 
     ``taken`` (the listing passes it, M3-P2) marks each slot ``available`` or not; without it,
@@ -219,6 +245,8 @@ def session_body(session: Session, taken: frozenset[datetime] | None = None) -> 
         "available": session.available,
         "next_token": None if slots else session.next_token,
         "slots": [slot(start, end) for start, end in session.slots()],
+        # M6b-P4 (R23): places an online request holds for now; the requester is not named.
+        "held": [{"slot_start": _iso(h.slot_start), "until": h.until.isoformat()} for h in held],
     }
 
 
@@ -289,6 +317,8 @@ def queue_body(queue: QueueView) -> dict[str, Any]:
                             "sex": e.patient.sex.value,
                         },
                         "wait_minutes": e.wait_minutes,
+                        # M6d-P3 (billing R40): the patient's dues, an amount only.
+                        "dues_paise": e.dues_paise,
                         # M4-P6 decision 4A: no content, only that a visit and an issued
                         # prescription exist, so front desk can print from the row.
                         "visit_id": str(e.visit_id) if e.visit_id else None,
@@ -390,6 +420,11 @@ def item_body(item: PrescriptionItem) -> dict[str, Any]:
         "frequency_text": item.frequency_text,
         "timing": item.timing.value if item.timing else None,
         "duration_days": item.duration_days,
+        "duration_kind": item.duration_kind.value if item.duration_kind else None,
+        # M6b-P3 (R21, R22): the slots the pattern marks, from the one engine, and the
+        # non-blocking warnings for the doctor.
+        "slots": [s.value for s in line_slots(item)],
+        "line_warnings": [w.value for w in line_warnings(item)],
         "quantity": item.quantity,
         "preparation": [p.as_json() for p in item.preparation],
         "storage": [s.as_json() for s in item.storage],
@@ -414,6 +449,8 @@ def prescription_body(view: PrescriptionView) -> dict[str, Any]:
         "items": [item_body(i) for i in rx.items],
         "advice": rx.advice.as_json(),
         "follow_up_date": rx.follow_up_date.isoformat() if rx.follow_up_date else None,
+        "starts_on": rx.starts_on.isoformat() if rx.starts_on else None,
+        "previous_starts_on": view.previous_start.isoformat() if view.previous_start else None,
         "language": rx.language.value if rx.language else None,
         "issued_at": _iso(rx.issued_at),
         "doctor_snapshot": rx.doctor_snapshot.as_json() if rx.doctor_snapshot else None,
@@ -464,6 +501,23 @@ def patient_view_body(v: PatientPage) -> dict[str, Any]:
         "advice": [{"heading": a.heading, "entries": list(a.entries)} for a in v.advice],
         "advice_notes": _field(v.advice_notes) if v.advice_notes else None,
         "follow_up": _field(v.follow_up) if v.follow_up else None,
+        # M6b-P3 (prescriptions R25): the Medicine schedule, from the one engine.
+        "schedule_heading": v.schedule_heading,
+        "schedule_columns": list(v.schedule_columns),
+        "schedule_as_written": v.schedule_as_written,
+        "schedule": [
+            {
+                "number": r.number,
+                "name": r.name,
+                "dose": r.dose,
+                "marks": list(r.marks),
+                "as_written": r.as_written,
+                "timing": r.timing,
+                "how": r.how,
+                "duration": r.duration,
+            }
+            for r in v.schedule
+        ],
     }
 
 
@@ -505,6 +559,7 @@ def prescription_summary_body(rx: Prescription) -> dict[str, Any]:
                 "frequency_text": i.frequency_text,
                 "timing": i.timing.value if i.timing else None,
                 "duration_days": i.duration_days,
+                "duration_kind": i.duration_kind.value if i.duration_kind else None,
             }
             for i in rx.items
         ],

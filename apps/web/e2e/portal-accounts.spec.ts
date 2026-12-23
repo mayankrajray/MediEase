@@ -32,8 +32,10 @@ test("M6a-P3: a patient signs up by email at 360 px, sees their account and sign
 
   await expect(page).toHaveURL(/\/portal$/);
   await expect(page.getByRole("heading", { name: "Hello, Asha Patient" })).toBeVisible();
+  // M6b-P2: the fresh dashboard on Home; how the account signs in is under Account.
+  await expect(page.getByRole("region", { name: "No appointments yet" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Patient app" }).getByRole("link", { name: "Account" }).click();
   await expect(page.getByText("Email and password")).toBeVisible();
-  await expect(page.getByRole("region", { name: "No clinic linked yet" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
@@ -41,7 +43,7 @@ test("M6a-P3: a patient signs up by email at 360 px, sees their account and sign
   await page.goto("/today");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Ftoday$/);
 
-  await page.goto("/portal");
+  await page.goto("/portal/account");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/portal\/sign-in$/);
   await page.goto("/portal");
@@ -63,14 +65,15 @@ test("M6a-P3: a patient signs in with Google (fake provider) and gets a verified
 
   await expect(page).toHaveURL(/\/portal$/);
   await expect(page.getByRole("heading", { name: /^Hello, Ravi/ })).toBeVisible();
+  await page.getByRole("navigation", { name: "Patient app" }).getByRole("link", { name: "Account" }).click();
   await expect(page.getByText("Google", { exact: true })).toBeVisible();
   await expect(page.getByText("Verified", { exact: true })).toBeVisible();
 });
 
-test("M6a-P3: the seeded doctor uses Continue with Google and lands on Today", async ({ page }) => {
+test("M6a-P3: the seeded doctor uses Sign in with Google and lands on Today", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email or phone number").fill(DOCTOR);
-  await page.getByRole("link", { name: /Continue with Google/ }).click();
+  await page.getByRole("link", { name: /Sign in with Google/ }).click();
 
   await expect(page).toHaveURL(/\/(today|select-clinic)/);
   if (new URL(page.url()).pathname === "/select-clinic") {
@@ -83,7 +86,7 @@ test("M6a-P3: the seeded doctor uses Continue with Google and lands on Today", a
 test("M6a-P3 failure path: an unknown Google address on the staff page is told so", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email or phone number").fill(uniqueEmail("stranger"));
-  await page.getByRole("link", { name: /Continue with Google/ }).click();
+  await page.getByRole("link", { name: /Sign in with Google/ }).click();
 
   await expect(page).toHaveURL(/\/sign-in\?reason=google_no_account$/);
   await expect(page.getByRole("status")).toHaveText(/No MediEase staff account uses this Google address/);

@@ -38,10 +38,45 @@ AUTH_EMAIL_KIND = "send_auth_email"
 # M6a-P5: an owner's emailed staff invitation. It belongs to a clinic, so it is a clinic kind (no
 # migration: only system kinds are listed in ``ck_jobs_system_kind``).
 STAFF_INVITE_KIND = "send_staff_invite"
+# M6b-P5 (booking-requests R32): every 5 minutes, find the clinics with open requests past their
+# deadline (IDs only) and enqueue one EXPIRE_REQUESTS_KIND job per clinic.
+REQUEST_EXPIRY_SWEEP_KIND = "schedule_request_expiry"
+EXPIRE_REQUESTS_KIND = "expire_booking_requests"
+# M6b-P6 (portal R65, R66): every 5 minutes, find the clinics with medicine reminders turned on
+# (IDs only) and enqueue one NOTIFY_MEDICINE_DUE_KIND job per clinic; and the email of a booking
+# answer (R63), one per notification, a clinic kind.
+MEDICINE_DUE_SWEEP_KIND = "schedule_medicine_due"
+NOTIFY_MEDICINE_DUE_KIND = "notify_medicine_due"
+PATIENT_EMAIL_KIND = "send_patient_email"
+# M7e-E3 (ADR-0025, spec web-push R30-R37): one web push to one device for one notice. It belongs
+# to the notice's clinic, so it is a clinic kind (no migration).
+PUSH_KIND = "send_push"
+# M6c-P1 (clinic-onboarding R9, R12, R14): an application's emails (no clinic yet), and the daily
+# deletion of applications never confirmed, with their certificates.
+APPLICATION_EMAIL_KIND = "send_application_email"
+APPLICATION_PURGE_KIND = "purge_applications"
+# M7b (prescription-uploads R4-R8, R18): an upload's scan, identifier and verification, and the
+# 10-minute sweep of abandoned uploads and old rows. They belong to no clinic, and only the upload
+# worker claims them (``UPLOAD_KINDS``, ``WORKER_QUEUE``), so scanning never delays reminders.
+PROCESS_UPLOAD_KIND = "process_prescription_upload"
+UPLOAD_SWEEP_KIND = "purge_prescription_uploads"
+UPLOAD_KINDS: frozenset[str] = frozenset({PROCESS_UPLOAD_KIND, UPLOAD_SWEEP_KIND})
 # R9d: the only kinds allowed to have no clinic. The database CHECK ``ck_jobs_system_kind`` lists
 # the same kinds; a test keeps the two in step, and adding a kind is a migration.
 SYSTEM_KINDS: frozenset[str] = frozenset(
-    {PURGE_KIND, WEBHOOK_KIND, RECONCILE_KIND, NO_SHOW_SWEEP_KIND, AUTH_EMAIL_KIND}
+    {
+        PURGE_KIND,
+        WEBHOOK_KIND,
+        RECONCILE_KIND,
+        NO_SHOW_SWEEP_KIND,
+        AUTH_EMAIL_KIND,
+        REQUEST_EXPIRY_SWEEP_KIND,
+        MEDICINE_DUE_SWEEP_KIND,
+        APPLICATION_EMAIL_KIND,
+        APPLICATION_PURGE_KIND,
+        PROCESS_UPLOAD_KIND,
+        UPLOAD_SWEEP_KIND,
+    }
 )
 
 DEFAULT_MAX_ATTEMPTS = 5

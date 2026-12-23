@@ -88,7 +88,7 @@ and a portal session is 401 on every staff route.
 | POST | `/api/v1/portal/auth/sign-in` | Email and password | FR-PRT-01 | Implemented (M6a-P3) |
 | POST | `/api/v1/portal/auth/refresh` | Rotate the portal refresh token | FR-AUTH-02 | Implemented (M6a-P3) |
 | POST | `/api/v1/portal/auth/sign-out` | Revoke the portal session | FR-AUTH-02 | Implemented (M6a-P3) |
-| GET | `/api/v1/portal/me` | The signed-in account (no clinic data until M6b) | FR-PRT-01 | Implemented (M6a-P3) |
+| GET | `/api/v1/portal/me` | The signed-in account, with its portal `language` (linked records: below, M6b-P1) | FR-PRT-01 | Implemented (M6a-P3) |
 | POST | `/api/v1/portal/auth/password-reset` | As staff; a Google-only account gets a "use Google" notice | FR-AUTH-05 | Implemented (M6a-P4) |
 | POST | `/api/v1/portal/auth/password-reset/complete` | As staff; also verifies the email | FR-AUTH-05 | Implemented (M6a-P4) |
 | POST | `/api/v1/portal/auth/verify-email` | `{token}` → 204 (the emailed page POSTs; a GET verifies nothing) | FR-AUTH-08 | Implemented (M6a-P4) |
@@ -190,7 +190,8 @@ the person holding the link knows whether to ask for a new one.
 | POST | `/api/v1/ops/clinics/{clinic_id}/doctors` | Add a doctor while onboarding | Implemented (M1-P5) |
 | POST | `/api/v1/ops/clinics/{clinic_id}/staff-invites` | Invite the owner (or any role) | Implemented (M1-P5) |
 | PUT | `/api/v1/ops/clinics/{clinic_id}/doctors/{doctor_id}/schedule` | Set a doctor's weekly schedule while onboarding; `POST /ops/clinics` also takes `booking_mode` | Implemented (M3-P1) |
-| GET | `/api/v1/ops/clinics/{clinic_id}/health` | Usage metrics, no clinical data (FR-OPS-03) | M6-P4 |
+| GET | `/api/v1/ops/clinics/{clinic_id}/health` | Usage metrics, no clinical data (FR-OPS-03) | Superseded by `/ops/clinic-usage` (M9-P4) |
+| GET | `/api/v1/ops/clinic-usage?weeks=1-12` | Every clinic's records per week (Monday–Sunday, India time) and in total, people, last active, failed messages and dead jobs in 7 days; counts only (FR-OPS-03, spec ops-clinic-usage) | Implemented (M9-P4) |
 | POST | `/api/v1/ops/clinics/{clinic_id}/patient-imports?dry_run=true` | CSV import (FR-PAT-08), dry run unless `dry_run=false` | Implemented (M2-P4) |
 | GET | `/api/v1/ops/jobs?state=dead` | Dead jobs | M5-P1 |
 | GET | `/api/v1/ops/messaging-costs?month=YYYY-MM` | Each clinic's messages and their cost in a month (spec R18) | Implemented (M5-P5) |
@@ -236,7 +237,150 @@ codes, consent "not asked". Nothing from the file is echoed and no existing pati
 ops cannot browse patients. A file that cannot be read at all is `422 PAT_IMPORT_INVALID` with
 `details.problems`; nothing is imported. Procedure: RUNBOOK §10.
 
-### Audit trail (M1-P4)
+### Clinic applications (M6c-P1, ADR-0020)
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| POST | `/api/v1/public/applications` | Apply: `multipart/form-data` with a JSON part `application` and a certificate per doctor (`certificate_<n>`, PDF/JPEG/PNG up to 5 MB, 30 MB in all). 202 `{reference, email_masked}`; the application waits until its email is confirmed | FR-ONB-01, 02, 07 | Implemented (M6c-P1), no sign-in, not CSRF-checked |
+| POST | `/api/v1/public/applications/confirm` | `{token}` from the emailed link (once, 48 hours): the application goes to the reviewer queue and a "received" email is sent | FR-ONB-01 | Implemented (M6c-P1), no sign-in |
+| GET | `/api/v1/ops/applications` | Confirmed applications, oldest first: reference, kind, clinic name, city, doctor count, times, possible duplicate. No phone, email, registration number or certificate | FR-ONB-03 (queue, read-only) | Implemented (M6c-P1), `@ops` |
+
+M6c-P1 rules (spec clinic-onboarding R1-R23; contract 0.36.0): nothing creates a clinic, user,
+membership or doctor. Errors: `REQ_VALIDATION_FAILED` (fields named with doctors from 1),
+`ONB_FILE_REJECTED` (the doctor's position and `type`, `size` or `missing`), `ONB_CONFIRM_INVALID`
+(one answer), `ONB_RATE_LIMITED` (5 a day per address, 3 per owner phone and per owner email; 20
+confirmations a minute per address; `Retry-After`), `ONB_UPLOAD_FAILED` (503), 413 and 415. A
+duplicate registration is flagged for the reviewer and never revealed to the applicant. Audit
+`application.submitted` and `application.email_verified` (actor `APPLICANT`, no clinic, IDs, kind
+and doctor count only). Responses are `no-store` and `noindex`.
+
+M6c-P2 and P3 (spec R24-R49; contract 0.37.0, 0.38.0). The review routes need `OPS_REVIEWER`
+(`@reviewer`); the earlier `@ops` routes now need `OPS_ADMIN`; every ops user from before M6c holds
+both, and `SessionUser.ops_roles` carries them.
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| GET | `/api/v1/ops/applications?queue=waiting\|review\|decided` | The reviewer queue, oldest first, with status and times (no `queue`: every confirmed one) | FR-ONB-03 | Implemented (M6c-P2), `@reviewer` |
+| GET | `/api/v1/ops/applications/{id}` | The whole application, each doctor's registration and latest check (audited) | FR-ONB-03 | Implemented (M6c-P2), `@reviewer` |
+| GET | `/api/v1/ops/applications/{id}/doctors/{doctor_id}/certificate` | The certificate file (audited; `inline`, `nosniff`, `sandbox` CSP) | FR-ONB-03 | Implemented (M6c-P2), `@reviewer` |
+| POST | `/api/v1/ops/applications/{id}/take` | `PENDING` -> `UNDER_REVIEW` (409 `ONB_ALREADY_TAKEN` if taken) | FR-ONB-03 | Implemented (M6c-P2), `@reviewer` |
+| PUT | `/api/v1/ops/applications/{id}/doctors/{doctor_id}/check` | A doctor's check: register looked up, certificate matches, result, note | FR-ONB-03 | Implemented (M6c-P2), `@reviewer` |
+| POST | `/api/v1/ops/applications/{id}/reject` | Reject with a reason code and a message; the applicant is emailed | FR-ONB-05 | Implemented (M6c-P2), `@reviewer` |
+| POST | `/api/v1/ops/applications/{id}/approve` | Create the clinic (`ONBOARDING`, verified), its verified doctors and the owner's emailed invitation in one transaction; 201 | FR-ONB-04, 08 | Implemented (M6c-P3), `@reviewer` |
+| POST | `/api/v1/ops/clinics/{id}/doctors/{doctor_id}/verify` | Verify an ops-created clinic's doctor (both answers yes) | FR-ONB-06 | Implemented (M6c-P3), `@reviewer` |
+| POST | `/api/v1/ops/clinics/{id}/verify` | Verify an ops-created clinic (needs a verified active doctor) | FR-ONB-06 | Implemented (M6c-P3), `@reviewer` |
+
+M6c-P4 (spec R50-R58; contract 0.39.0):
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| GET | `/api/v1/clinic/listing` | The listing, whether the clinic is discoverable, the problems in the way and each doctor's state | FR-ONB-09, 10 | Implemented (M6c-P4), `CLINIC_VIEW` |
+| PUT | `/api/v1/clinic/listing` | List (only with no problem: 409 `CLN_LISTING_BLOCKED`) or unlist | FR-ONB-10 | Implemented (M6c-P4), `CLINIC_MANAGE` |
+| PUT | `/api/v1/clinic/listing/doctors/{doctor_id}` | Show (active and verified only: 409 `CLN_DOCTOR_NOT_VERIFIED`) or hide a doctor | FR-ONB-09 | Implemented (M6c-P4), `CLINIC_MANAGE` |
+| POST | `/api/v1/ops/clinics/{id}/suspend` | Suspend with a reason; open booking requests are declined (`CLINIC_UNAVAILABLE`) and their patients told | FR-ONB-05 | Implemented (M6c-P4), `@ops` (`OPS_ADMIN`) |
+| POST | `/api/v1/ops/clinics/{id}/reactivate` | Reactivate (needs an active owner); the listing is kept | FR-ONB-05 | Implemented (M6c-P4), `@ops` |
+
+M6c-P5 (spec R59-R64; contract 0.40.0): `PUT /api/v1/clinic/listing` also takes
+`search_indexing`; `PUT /api/v1/clinic/listing/doctors/{doctor_id}/profile {languages, fee_paise}`
+(`CLINIC_MANAGE`) sets the published profile; `GET /api/v1/public/sitemap` (public) lists the
+indexable profile URLs. The public clinic body adds `specialties`, `indexable` and each doctor's
+`languages` and `fee_paise`, and lists only doctors who are active, verified and shown.
+
+M6c-P6 (spec discovery R1-R10; ADR-0021; contract 0.41.0):
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| GET | `/api/v1/public/search/clinics?q=&city=&pincode=&specialty=&language=&available=` | Discoverable clinics by relevance, place and first free day (at most 20) | FR-DIS-01, 04, 05 | Implemented (M6c-P6), public, rate limited |
+| GET | `/api/v1/public/search/doctors?...` | Public doctors of discoverable clinics, the same filters | FR-DIS-02, 04, 05 | Implemented (M6c-P6), public, rate limited |
+
+M6c-P7 (spec discovery R11-R13; contract 0.42.0): `GET /api/v1/public/clinics/{slug}` and its
+`/availability` take `via=directory` (any other value is 422): opened from a search result, the
+clinic must also be discoverable, otherwise the same 404 as an unknown slug.
+
+`Clinic` and `Doctor` bodies gain `verified_at` and `verification_source` (and the P4/P5 fields
+`listed`, `search_indexing`, `visible`, `languages`, `fee_paise`). The public clinic page and
+booking requests need the clinic `ACTIVE` and verified (one 404 otherwise).
+
+### Billing (M6d)
+
+M6d-P1 (spec billing R1-R12; contract 0.43.0). Every answer is the whole `FeeSchedule`; amounts
+are integer paise; `no-store`.
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| GET | `/api/v1/clinic/fees` | The services in order, each active doctor's own and effective price, the active doctors | FR-BIL-01 | Implemented (M6d-P1), `BILLING_MANAGE` |
+| POST | `/api/v1/clinic/fees/services` | Add a service (409 `BIL_SERVICE_NAME_TAKEN`, `BIL_TOO_MANY_SERVICES`) | FR-BIL-01 | Implemented (M6d-P1), `FEES_MANAGE` |
+| PATCH | `/api/v1/clinic/fees/services/{service_id}` | Rename, reprice (`null` removes the default), reorder, retire or restore | FR-BIL-01 | Implemented (M6d-P1), `FEES_MANAGE` |
+| PUT | `/api/v1/clinic/fees/services/{service_id}/doctors/{doctor_id}` | Set a doctor's own price (`null` removes it) | FR-BIL-01 | Implemented (M6d-P1), `FEES_MANAGE` |
+
+M6d-P1 (D8) also changes the M6c profile: `PUT /api/v1/clinic/listing/doctors/{doctor_id}/profile`
+takes `{languages?, show_fee?}` and refuses `fee_paise` (422); the listing's doctors carry the
+effective consultation price as `fee_paise` and `show_fee`; the `Doctor` body drops `fee_paise`
+for `show_fee`. Public `fee_paise` (clinic page, profile, doctor search) is the consultation
+price when `show_fee` is on, else null. Permissions gain `BILLING_MANAGE` and `FEES_MANAGE`;
+audit categories gain `BILLING`.
+
+M6d-P2 (spec billing R13-R30; ADR-0022; contract 0.44.0). `BILLING_MANAGE`; a doctor reaches only
+their own bills (another's is 404).
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| GET | `/api/v1/clinic/bills?patient_id&doctor_id&status&cursor` | Bills newest first, 50 a page | FR-BIL-02 | Implemented (M6d-P2) |
+| POST | `/api/v1/clinic/bills` | A draft for a patient, optionally from a completed visit (prefilled) | FR-BIL-02 | Implemented (M6d-P2) |
+| GET | `/api/v1/clinic/bills/{bill_id}` | The bill, its lines and credit notes | FR-BIL-02 | Implemented (M6d-P2) |
+| PUT | `/api/v1/clinic/bills/{bill_id}` | Replace a draft's lines, discount and notes | FR-BIL-02 | Implemented (M6d-P2) |
+| DELETE | `/api/v1/clinic/bills/{bill_id}` | Discard a draft | FR-BIL-02 | Implemented (M6d-P2) |
+| POST | `/api/v1/clinic/bills/{bill_id}/issue` | Number (per financial year) and freeze | FR-BIL-07 | Implemented (M6d-P2) |
+| POST | `/api/v1/clinic/bills/{bill_id}/credit-notes` | A numbered credit note for some or all lines | FR-BIL-07 | Implemented (M6d-P2) |
+| POST | `/api/v1/clinic/bills/{bill_id}/payments` | A payment (up to the balance) or a refund (when overpaid) | FR-BIL-03 | Implemented (M6d-P3) |
+| POST | `/api/v1/clinic/bills/{bill_id}/payments/{payment_id}/void` | Void today's payment, with a reason | FR-BIL-03 | Implemented (M6d-P3) |
+| GET | `/api/v1/clinic/dues?patient_id` | Who owes, the largest first | FR-BIL-05 | Implemented (M6d-P3), `COLLECTION_VIEW` |
+
+M6d-P3 (contract 0.45.0): the bill body gains `payments`; the queue entry gains `dues_paise`;
+permissions gain `COLLECTION_VIEW` (owners and the front desk).
+
+M6d-P4 (spec billing R43-R54; contract 0.46.0):
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| GET | `/api/v1/clinic/bills/{bill_id}/receipt.pdf` | The bill and its receipts, rendered once per state, audited | FR-BIL-04 | Implemented (M6d-P4), `BILLING_MANAGE` |
+| GET | `/api/v1/clinic/bills/{bill_id}/link` | The receipt link (`/r/<token>`) for the QR code | FR-BIL-04 | Implemented (M6d-P4), `BILLING_MANAGE` |
+| POST | `/api/v1/clinic/bills/{bill_id}/link/reset` | Unlock it after five wrong answers | FR-BIL-04 | Implemented (M6d-P4), `BILLING_MANAGE` |
+| GET | `/api/v1/public/links/{token}/receipt` | The amounts, after the last-4 check (`X-Link-View`) | FR-BIL-04 | Implemented (M6d-P4), public |
+| GET | `/api/v1/public/links/{token}/receipt.pdf` | The clinic's PDF, after the check | FR-BIL-04 | Implemented (M6d-P4), public |
+| GET | `/api/v1/portal/bills` | The linked records' issued bills | FR-BIL-04 | Implemented (M6d-P4), `@patient` |
+| GET | `/api/v1/portal/bills/{bill_id}/receipt.pdf` | One bill's receipt | FR-BIL-04 | Implemented (M6d-P4), `@patient` |
+
+`GET /api/v1/public/links/{token}` gains `purpose` (`RX_VIEW` or `RECEIPT`).
+
+M6d-P5 (spec billing R55-R62; contract 0.47.0):
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| GET | `/api/v1/clinic/collection?date` | One clinic-local day by mode and doctor, voids apart | FR-BIL-06 | Implemented (M6d-P5), `COLLECTION_VIEW` |
+| GET | `/api/v1/clinic/collection/export?date` | The same list as CSV, audited | FR-BIL-06 | Implemented (M6d-P5), `COLLECTION_VIEW` |
+
+M6d-P6 (spec visit-attachments R1-R13; contract 0.48.0; permissions gain `ATTACHMENTS_ADD`, every role):
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| POST | `/api/v1/visits/{visit_id}/attachments` | Attach a PDF, JPEG or PNG (multipart `file`, 10 MB, first bytes) | FR-VIS-04 | Implemented (M6d-P6), `ATTACHMENTS_ADD` |
+| GET | `/api/v1/visits/{visit_id}/attachments` | The visit's reports | FR-VIS-04 | Implemented (M6d-P6), `CLINICAL_VIEW` |
+| GET | `/api/v1/visits/{visit_id}/attachments/{attachment_id}/file` | Open one (inline, nosniff, sandbox CSP), audited | FR-VIS-04 | Implemented (M6d-P6), `CLINICAL_VIEW` |
+| DELETE | `/api/v1/visits/{visit_id}/attachments/{attachment_id}` | The uploader, within 24 hours | FR-VIS-04 | Implemented (M6d-P6), `ATTACHMENTS_ADD` |
+| PUT | `/api/v1/visits/{visit_id}/attachments/{attachment_id}/share` | Show in the patient's portal, or stop | FR-VIS-04 | Implemented (M6d-P6), `CLINICAL_WRITE`, the visit's doctor |
+| GET | `/api/v1/portal/attachments` | The linked records' shared reports | FR-VIS-04 | Implemented (M6d-P6), `@patient` |
+| GET | `/api/v1/portal/attachments/{attachment_id}/file` | Open a shared report | FR-VIS-04 | Implemented (M6d-P6), `@patient` |
+
+M6d-P7 (spec plans-and-trial R1-R10; contract 0.49.0). `POST /api/v1/ops/clinics` takes `plan`
+(`CLINIC` by default); the ops clinic list items gain `subscription`; adding a doctor, inviting,
+accepting an invitation and bringing a doctor back (`is_active: true`) can answer 409
+`SUB_LIMIT_REACHED`.
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| GET | `/api/v1/clinic/subscription` | The plan, its limits, what is used and the trial | FR-SUB-01 | Implemented (M6d-P7), `CLINIC_MANAGE` |
+| PUT | `/api/v1/ops/clinics/{clinic_id}/plan` | Set the plan (never below the use), audited | FR-SUB-01 | Implemented (M6d-P7), `OPS_ADMIN` |### Audit trail (M1-P4)
 
 Every audited action writes one row to `audit_events` in the same transaction as the change, so a
 committed change always has its record. Rows hold IDs, enums, the `request_id` and a salted IP
@@ -275,6 +419,70 @@ Contract 0.28.0. `AUDIT_VIEW` is held by owners only: doctors and the front desk
 - **Tenancy.** Both routes read through `SqlAlchemyAuditReader`, reached only as
   `uow.tenant(clinic).audit_log`: the events, memberships and patients it joins are filtered by the
   request's clinic (a reviewed exception in the tenancy suite, with its own case).
+
+### Patient portal: linking and the patient's records (M6b-P1)
+
+Contract 0.29.0; spec `docs/specs/patient-portal.md`. Patient routes are `@patient` (the portal
+cookies); every response is `Cache-Control: no-store`.
+
+| Method | Path | Purpose | Req | Status |
+|---|---|---|---|---|
+| GET | `/api/v1/portal/links` | The account's linked clinics: the clinic (name, phone, address, city), the record's first name and code, method, since | FR-PRT-02 | Implemented (M6b-P1) |
+| DELETE | `/api/v1/portal/links/{link_id}` | Unlink one; 200 `{id, revoked_at}` | FR-PRT-02 | Implemented (M6b-P1) |
+| POST | `/api/v1/portal/links/prescription` | `{token, phone_last4}`: link the record a prescription link names; verified accounts only (403 `PRT_UNVERIFIED_ACCOUNT`); the page's own last-4 check and lockout | FR-PRT-06 (c) | Implemented (M6b-P1) |
+| GET | `/api/v1/portal/invites/{token}` | Who a clinic's invite is for (clinic, first name, code) | FR-PRT-06 (b) | Implemented (M6b-P1) |
+| POST | `/api/v1/portal/invites/{token}/accept` | Link the invited record (201) | FR-PRT-06 (b) | Implemented (M6b-P1) |
+| GET | `/api/v1/portal/appointments` | Grouped by clinic, upcoming first then past; at most 50 per clinic; no reason or notes | FR-PRT-03 | Implemented (M6b-P1) |
+| GET | `/api/v1/portal/prescriptions` | Each chain's latest issued version (doctor, date, version) | FR-PRT-03 | Implemented (M6b-P1) |
+| GET | `/api/v1/portal/prescriptions/{rx_id}?lang=en\|hi` | The patient page, as the prescription link shows it | FR-PRT-03 | Implemented (M6b-P1) |
+| GET | `/api/v1/portal/prescriptions/{rx_id}/pdf` | The same PDF the clinic prints (rendered once) | FR-PRT-03 | Implemented (M6b-P1) |
+| GET | `/api/v1/portal/reminders` | Kind, date, due time and visible status | FR-REM-05 | Implemented (M6b-P1) |
+| GET | `/api/v1/portal/medicine-plan?date=` | One day's plan by slot, then "As the doctor wrote"; default today, ±30 days (else 422) | FR-REM-03 | Implemented (M6b-P3) |
+| GET | `/api/v1/portal/medicine-plan/courses` | Each current version's course with the reminder choices per line and slot | FR-REM-03 | Implemented (M6b-P3) |
+| PUT | `/api/v1/portal/medicine-plan/doses` | Mark a dose Taken or Skipped (409 `PRT_DOSE_NOT_MARKABLE` outside its window; 422 untimed line, slot or day) | FR-REM-03 | Implemented (M6b-P3b), not audited |
+| DELETE | `/api/v1/portal/medicine-plan/doses?prescription_id&item_id&on_date&slot` | Clear a dose's mark within its window | FR-REM-03 | Implemented (M6b-P3b) |
+| GET | `/api/v1/portal/medicine-plan/history?prescription_id=` | A version's doses by day with counts per state | FR-REM-03 | Implemented (M6b-P3b) |
+| PUT | `/api/v1/portal/medicine-plan/reminders` | A reminder choice for one line and slot (422 untimed line or slot it lacks; 404 out of scope or not current) | FR-REM-03 | Implemented (M6b-P3); delivered in the app from M6b-P6 |
+| POST | `/api/v1/patients/{patient_id}/portal-invite` | Staff: a single-use invite `{url, expires_at}`, shown once (7 days; supersedes the pending one) | FR-PRT-06 (b) | Implemented (M6b-P1), `PATIENTS_MANAGE` |
+| GET | `/api/v1/public/clinics/{slug}` | A clinic's public page: an allow-list body (name, place, phone, booking mode, doctors and weekly hours, map link, whether age and sex are asked). Unknown slug and a clinic without a page are the same 404 | FR-PUB-01, NFR-17 | Implemented (M6b-P4), no sign-in |
+| GET | `/api/v1/public/clinics/{slug}/availability?doctor_id&from` | One doctor's free times for 14 days, from now + 2 hours, minus booked slots and live holds; days or sessions with nothing left are omitted; computed without writing | FR-PUB-04, FR-DIS-05 | Implemented (M6b-P4), no sign-in, 60 reads a minute per caller |
+| POST | `/api/v1/portal/booking-requests` | Ask a clinic for a time and hold it (201 `REQUESTED`; 403 `PRT_UNVERIFIED_ACCOUNT`; 409 `APT_SLOT_TAKEN`, `APT_SESSION_FULL`, `APT_SLOT_HELD`, `PRT_REQUEST_EXISTS`, `PRT_TOO_MANY_REQUESTS`; 429 `PRT_RATE_LIMITED`) | FR-PUB-02, 03, FR-BKG-01, 02, 07 | Implemented (M6b-P4), `booking_request.created` (PATIENT) |
+| GET | `/api/v1/portal/booking-requests` | The account's open requests, shown as Requested | FR-PRT-07 | Implemented (M6b-P4) |
+| GET | `/api/v1/booking-requests?state=open\|answered` | Staff: the inbox (open oldest first; answered in the last 7 days newest first) with the hold, the outcome, `open_count` and `expired_7d` | FR-BKG-03, 06 | Implemented (M6b-P4, P5), `APPOINTMENTS_MANAGE` |
+| GET | `/api/v1/booking-requests/{id}/candidates` | Staff: records with the request's phone (or the one already linked) and their no-show count | FR-PRT-06 (a), FR-BKG-07 | Implemented (M6b-P5) |
+| POST | `/api/v1/booking-requests/{id}/accept` | Staff: book the request (source `PUBLIC_PAGE`) for a chosen or new record and link the account (409 `BKG_ALREADY_ANSWERED`, `APT_*`, `PRT_ALREADY_LINKED`) | FR-BKG-04, 05, FR-PRT-06 (a) | Implemented (M6b-P5) |
+| POST | `/api/v1/booking-requests/{id}/decline` | Staff: decline with a reason the patient sees and an optional staff note | FR-BKG-04, 05 | Implemented (M6b-P5) |
+| POST | `/api/v1/booking-requests/{id}/propose` | Staff: offer another session or slot of the same doctor; the hold moves | FR-BKG-04 | Implemented (M6b-P5) |
+| POST | `/api/v1/portal/booking-requests/{id}/accept-proposal` | Patient: take the proposed time (books and links) | FR-BKG-04, 05 | Implemented (M6b-P5) |
+| POST | `/api/v1/portal/booking-requests/{id}/decline-proposal` | Patient: *No thanks* (`DECLINED`, hold ended) | FR-BKG-04 | Implemented (M6b-P5) |
+| GET | `/api/v1/portal/notifications` | The account's newest 50 notices, titles in its language, never a suspended or unlinked clinic's appointment or prescription notice | FR-NTF-04, 05 | Implemented (M6b-P6), not audited |
+| GET | `/api/v1/portal/notifications/summary` | `{unread, latest_id}` with a strong ETag (304 while unchanged); polled every 30 s | FR-NTF-05 | Implemented (M6b-P6) |
+| POST | `/api/v1/portal/notifications/{id}/read` · `/read-all` | Mark one read (204; another account's is 404) or all (`{marked}`) | FR-NTF-05 | Implemented (M6b-P6) |
+| GET/PUT | `/api/v1/portal/notification-preferences` | Per kind: `in_app`, and `email` for the four booking kinds (null elsewhere; `EMAIL` for any other kind is 422) | FR-NTF-05 | Implemented (M6b-P6) |
+| GET | `/api/v1/portal/appointments/{id}/live-link` | The account's own appointment's live token link `{url, expires_at}` (another account's is 404; cancelled or finished 422) | FR-QUE-06 | Implemented (M6b-P6) |
+| GET | `/api/v1/appointments/{id}/live-link` | Staff: the same link to send by hand | FR-QUE-06 | Implemented (M6b-P6), `APPOINTMENTS_MANAGE` |
+| GET | `/api/v1/public/queue/{token}` | The live token page's data: clinic, doctor, mode, own token or slot, `ahead`, now seeing, state; ETag, `no-store`, `noindex`; 404 `LINK_INVALID`, 410 `LINK_EXPIRED`, 429 | FR-QUE-06 | Implemented (M6b-P6), no sign-in (ADR-0019), 120 reads a minute per caller and 30 per link |
+| GET | `/api/v1/patients/{patient_id}/portal` | Staff: `NOT_LINKED`, `INVITED` (with expiry) or `LINKED` (method, since); never the account's details | FR-PRT-06 | Implemented (M6b-P1), `PATIENTS_MANAGE` |
+| DELETE | `/api/v1/patients/{patient_id}/portal-link` | Staff: end the link; returns the new status | FR-PRT-06 | Implemented (M6b-P1), `PATIENTS_MANAGE` |
+
+- **M6b-P2 (contract 0.30.0).** `PATCH /api/v1/portal/me {language: en|hi}` changes the account's portal language (logged as `portal.language_changed`, not audited); sign-up takes an optional `language`, else the `me_pt_lang` cookie the signed-out pages set, else `en` (a new Google account reads the same cookie). Links' `clinic` and each appointment group carry the clinic's `timezone` (groups also its `phone_e164`); `GET /portal/prescriptions/{rx_id}` without `?lang` uses the account's language.
+- **M6b-P3 (contract 0.31.0).** `frequency` is a 0/1 pattern of 3 or 4 slots (the input may be `101` or `1 0 1`; all zeros or other digits are 422 on `items.N.frequency`) or SOS, ONCE, CUSTOM. Lines gain `duration_kind` and, in responses, the engine's `slots` and non-blocking `line_warnings`; drafts take `starts_on` and a revision's draft returns `previous_starts_on`. `PATCH /portal/me` also takes `slot_times`; the account carries them. The patient page gains the Medicine schedule (`schedule*`, empty before layout 2). Plan reads and reminder choices are not audited; logs carry IDs only.
+- **M6b-P4 (contract 0.33.0).** `POST /appointments` and `POST /appointments/{id}/reschedule` take `override_hold` (default false): a time held for an online request is 409 `APT_SLOT_HELD` (`details.held_until`, `details.first_name`) unless it is set, which ends the hold and records `appointment.hold_overridden`. `GET /sessions` items carry `held: [{slot_start, until}]`. The clinic carries `request_hold_minutes` (30-480) and `request_requires_age_sex`, both editable with `PATCH /clinic` (`CLINIC_MANAGE`). The notification kind `booking.requested` is new. Public routes are never cached and send `X-Robots-Tag: noindex` until M6c.
+- **M6b-P6 (contract 0.35.0).** Patient notifications are written by the notification service for the request's account or the account linked to the record, once per `(account, event)` (a database constraint). The decline title carries the reason's words; the booking emails (`send_patient_email`) never do. Medicine-due notices come from the reminder choices through the P3 engine, every 5 minutes, at most 30 minutes late. The live token is a stateless signed token valid on the session's day until 2 hours after it ends; `ahead` counts BOOKED and ARRIVED entries before this one. Logs carry IDs and counts only.
+- **M6b-P3b (contract 0.32.0).** The plan's timed entries carry `mark` (`status` TAKEN / SKIPPED / NOT_RECORDED / UPCOMING, `marked_at`, `markable`) and every entry the clinic's `timezone`. Dose records are private to the account (no staff or ops route), not audited, and logged with IDs and counts only.
+- **Scope (NFR-18).** Every patient read goes through `PortalScope`: the account's active links,
+  read per request, each a (clinic, record) pair; a suspended clinic is left out. An ID outside it
+  (another clinic, another record in the same clinic, a revoked link, a draft or superseded
+  version) is 404 `REQ_NOT_FOUND`, never 403. `tests/tenancy/test_portal_scope.py` fails when a new
+  `@patient` route with an ID has no cross-account case.
+- **Linking.** Nothing links automatically (not by phone, email or name). An invite is one answer
+  when unknown, used, superseded or expired: 404 `PRT_INVITE_INVALID`. A record with another
+  account, or an account already linked in that clinic, is 409 `PRT_ALREADY_LINKED` (an invite
+  stays usable). The prescription route answers `LINK_CHALLENGE_FAILED` / `LINK_LOCKED` like the
+  page, and its wrong answers count towards the page's lock.
+- **Audit.** `patient.portal_invited` (STAFF), `patient.portal_linked` (PATIENT, with the method),
+  `patient.portal_unlinked` (PATIENT or STAFF), on the `patient` entity; a wrong last-4
+  `patient_link.challenge_failed` (PATIENT). Reading the portal is not audited (decision 7A).
 
 ### Patients (M2)
 
@@ -427,6 +635,7 @@ that kept booked sessions also tells the active owners and front desk in the app
 | GET/POST | `/api/v1/rx-favourites` · PUT/DELETE `…/{favourite_id}` | The caller's favourites | FR-RX-05 | Implemented (M4-P3) |
 | GET/POST | `/api/v1/rx-templates` · GET/PUT/DELETE `…/{template_id}` | The caller's templates | FR-RX-05 | Implemented (M4-P3) |
 | GET | `/api/v1/medicine-suggestions?q=` | The caller's favourites, then names this clinic issued; at most 10 | FR-RX-10 | Implemented (M4-P3) |
+| GET | `/api/v1/rx-vocabulary` | The engine's slot sets (3 and 4 digits) and every code the editor offers | FR-RX-01 | Implemented (M6b-P3), `CLINICAL_VIEW` |
 
 M4-P1 rules (spec prescriptions R1-R3, R16, R17; decisions 1A-6A; contract 0.13.0): reads need
 `CLINICAL_VIEW` (doctors, owners), writes `CLINICAL_WRITE` and being the visit's doctor, so front
@@ -562,3 +771,56 @@ that fails tells the owners and the front desk; an accepted invitation tells the
 member who made the change is never told. From M6a-P8 (contract 0.28.0) the kind
 `schedule.bookings_to_move` tells the active owners and front desk when a schedule change kept
 booked sessions (link `/bookings-to-move`).
+
+### The assistant (M7a)
+
+| Method | Path | Purpose | Req |
+|---|---|---|---|
+| POST | `/api/v1/portal/assistant/turns` | One patient turn: `{messages, language?, context?}` → `{kind, reply, proposal}` | FR-AI-01, 02, 04 |
+| POST | `/api/v1/portal/assistant/confirm` | Run a patient proposal once: `{token, language?}` | FR-AI-01 |
+| POST | `/api/v1/assistant/turns` | One staff turn (`APPOINTMENTS_MANAGE`, `X-Clinic-ID` with several clinics) | FR-AI-01, 02 |
+| POST | `/api/v1/assistant/confirm` | Run a staff proposal once | FR-AI-01 |
+
+Contract 0.50.0. `messages` is the visible conversation: 1–20 items `{role: user|assistant,
+content}` (1–2,000 characters, the last the user's); tool calls and results never come from the
+client. `context` is exactly one of `{prescription_id}` (an `ISSUED` version of one of the
+account's linked records) or `{upload_id}` (a verified upload, M7b), re-checked every turn.
+`kind` is `ANSWER`, `REFERRAL` (the fixed "ask your clinic" text, the model not called),
+`CONFIRM` (with `proposal: {token, summary, expires_at}`), `UNAVAILABLE` or, from confirm, `DONE`.
+Patient tools: `search_clinics`, `list_slots`, `request_booking` (write), `my_appointments`,
+`my_booking_requests`, `answer_proposal` (write), `my_prescriptions`, `explain_prescription`.
+Staff tools, offered by permission: `today_queue`, `list_sessions`, `find_patient`,
+`patient_appointments`, `book_appointment`, `cancel_appointment`, `reschedule_appointment`
+(writes). 12 turns a minute per caller. `Cache-Control: no-store`. Errors: `docs/ERRORS.md` "The
+assistant".
+
+### Prescription uploads (M7b)
+
+| Method | Path | Purpose | Req |
+|---|---|---|---|
+| POST | `/api/v1/portal/prescription-uploads` | Upload a photo or PDF (`multipart/form-data`, part `file`) → 202 `QUARANTINED` | FR-UPL-01 |
+| POST | `/api/v1/portal/prescription-uploads/by-code` | `{code}`: the printed code typed instead → 201, resolved at once | FR-UPL-03 |
+| GET | `/api/v1/portal/prescription-uploads/{upload_id}` | The upload's state (polled while checked) | FR-UPL-01 |
+| POST | `/api/v1/portal/prescription-uploads/{upload_id}/challenge` | `{phone_last4}` for someone else's prescription | FR-UPL-04 |
+| POST | `/api/v1/portal/prescription-uploads/{upload_id}/selection` | `{choice: UPLOADED\|LATEST}` for an older version | FR-UPL-05 |
+| DELETE | `/api/v1/portal/prescription-uploads/{upload_id}` | Withdraw: the file and any grant go → 204 | FR-UPL-05 |
+
+Contract 0.51.0. All `@patient`, `Cache-Control: no-store`. The body `PrescriptionUpload` is
+`{id, state, source, rejection_code, attempts_left, created_at, verification}`; `verification`
+is null until `VERIFIED`, then `{access, clinic_name, doctor_name, version, issued_at, superseded,
+latest_version, latest_issued_at, selected, expires_at}`. Nothing from the file is ever returned,
+and no route serves the file back, to the account or to staff. A verified upload is used by
+naming `{upload_id}` as the assistant turn's `context`. Errors: `docs/ERRORS.md` "Prescription
+uploads".
+
+### Web push and app reminders (M7e)
+
+Contract 0.52.0 (E2): `GET /push/config` (public), and add, list and remove this browser's push
+device at `/portal/push-subscriptions` (`@patient`) and `/me/push-subscriptions` (staff); `PUSH`
+in both preference channel enums. Rules: spec `web-push.md` R10–R21. E3 (delivery) changed no
+route.
+
+Contract 0.53.0 (E4): `PatientNotificationKind` gains `appointment.reminder` and `follow_up.due`
+(the clinic's reminders for the account linked to the record), and `ReminderStatus` gains
+`SENT_IN_APP` (no WhatsApp consent; the app account was told). `POST /patients/{id}/reminders`
+is no longer `REM_NO_CONSENT` for a patient with a linked app account. Rules: R40–R46.

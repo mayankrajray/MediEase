@@ -12,6 +12,9 @@ same transaction:
    - **WhatsApp** for the patient: the existing M5 send jobs (booking confirmation, prescription
      link), enqueued with their own keys. Their handlers re-check consent and the facts when they
      send, exactly as before (decision 3A).
+   - **push** (M7e-E3, ADR-0025): a ``send_push`` job per device of each staff recipient and of
+     the patient's linked account, with a switch of its own per kind
+     (``application/push/delivery.py``).
 
 So an event exists exactly when the change commits, and no feature calls WhatsApp itself.
 """
@@ -27,17 +30,30 @@ import structlog
 from mediease_api.application.messaging.booking import enqueue_booking_confirmation
 from mediease_api.application.messaging.cancellation import enqueue_cancellation_notice
 from mediease_api.application.messaging.rx_link import enqueue_rx_link
+from mediease_api.application.portal.patient_notifications import (
+    APPOINTMENTS_LINK,
+    linked_account,
+    notify_patient,
+    place_params,
+    prescription_link,
+)
+from mediease_api.application.push.delivery import enqueue_push
 from mediease_api.application.reminders.appointment import (
     cancel_appointment_reminders,
     schedule_appointment_reminders,
 )
 from mediease_api.domain.appointments.appointment import Appointment
+from mediease_api.domain.appointments.status import AppointmentSource
+from mediease_api.domain.booking.request import DecidedBy, RequestStatus
 from mediease_api.domain.clinics.clinic import Clinic
 from mediease_api.domain.identity.membership import MembershipStatus, Role
 from mediease_api.domain.notifications.events import (
     AppointmentBooked,
     AppointmentCancelled,
     AppointmentRescheduled,
+    BookingRequestAnswered,
+    BookingRequested,
+    BookingRequestExpired,
     BookingsToMove,
     Event,
     MessageFailed,
@@ -46,6 +62,7 @@ from mediease_api.domain.notifications.events import (
     StaffJoined,
 )
 from mediease_api.domain.notifications.notification import (
+    BOOKING_REQUESTS_LINK,
     BOOKINGS_TO_MOVE_LINK,
     Channel,
     Notification,
@@ -56,6 +73,7 @@ from mediease_api.domain.notifications.notification import (
     RoleLabel,
     arrived_title,
     booked_title,
+    booking_requested_title,
     bookings_to_move_title,
     cancelled_title,
     message_failed_title,
@@ -64,6 +82,8 @@ from mediease_api.domain.notifications.notification import (
     staff_joined_title,
 )
 from mediease_api.domain.patients.patient import Patient
+from mediease_api.domain.portal.notifications import PatientNotificationKind
+from mediease_api.domain.push.subscription import OwnerKind
 from mediease_api.domain.scheduling.mode import BookingMode
 from mediease_api.domain.scheduling.sessions import Session
 from mediease_api.domain.shared.time import local_date
@@ -149,12 +169,29 @@ class NotificationService:
                 rx = tenant.prescriptions.get(prescription_id)
                 if rx is not None:
                     enqueue_rx_link(uow, ids=self._ids, rx=rx, request_id=request_id, now=now)
+                    # M6b-P6 (R57): the linked account is told, without the medicines (R59).
+                    account = linked_account(tenant, rx.patient_id)
+                    if account is not None:
+                        notify_patient(
+                            uow,
+                            tenant,
+                            ids=self._ids,
+                            account_id=account,
+                            kind=PatientNotificationKind.PRESCRIPTION_READY,
+                            event_key=f"prescription.ready:{rx.id}",
+                            entity=("prescription", rx.id),
+                            link=prescription_link(rx.id),
+                            params={"doctor_id": str(rx.doctor_id)},
+                            now=now,
+                            request_id=request_id,
+                        )
                 return 0
             case MessageFailed(message_id=message_id, patient_id=patient_id):
                 patient = tenant.patients.get(patient_id)
                 if patient is None:  # pragma: no cover - a foreign key keeps it
                     return 0
                 return self._in_app(
+                    uow,
                     tenant,
                     NotificationKind.MESSAGE_FAILED,
                     self._members(tenant, {Role.OWNER, Role.FRONT_DESK}),
@@ -172,6 +209,7 @@ class NotificationService:
                     return 0
                 joined = membership.invite_accepted_at or now
                 return self._in_app(
+                    uow,
                     tenant,
                     NotificationKind.STAFF_JOINED,
                     [u for u in self._members(tenant, {Role.OWNER}) if u != user.id],
@@ -184,6 +222,13 @@ class NotificationService:
                     now=now,
                     actor=actor_user_id,
                 )
+            case BookingRequested(request_id=booking_request_id):
+                return self._booking_requested(uow, tenant, booking_request_id, now=now)
+            case (
+                BookingRequestAnswered(request_id=answered)
+                | BookingRequestExpired(request_id=answered)
+            ):
+                return self._booking_answered(uow, tenant, answered, now=now, request_id=request_id)
             case BookingsToMove(doctor_id=doctor_id, change_id=change_id, on_date=on_date):
                 return self._bookings_to_move(
                     uow, tenant, doctor_id, change_id, on_date, now=now, actor=actor_user_id
@@ -241,7 +286,17 @@ class NotificationService:
             token_number=appointment.token_number if session.mode is BookingMode.TOKENS else None,
             timezone=clinic.timezone,
         )
+        self._patient_appointment(
+            uow,
+            tenant,
+            event,
+            appointment=appointment,
+            session=session,
+            now=now,
+            request_id=request_id,
+        )
         return self._in_app(
+            uow,
             tenant,
             kind,
             self._doctor_user(tenant, doctor.user_id),
@@ -310,6 +365,132 @@ class NotificationService:
                 now=now,
             )
 
+    # --- the patient's side (M6b-P6, portal R56, R57) ------------------------------------------
+
+    def _patient_appointment(
+        self,
+        uow: UnitOfWork,
+        tenant: TenantRepositories,
+        event: AppointmentEvent,
+        *,
+        appointment: Appointment,
+        session: Session,
+        now: datetime,
+        request_id: str | None,
+    ) -> None:
+        """Confirmed, moved or cancelled, to the account linked to the record. An appointment
+        made by accepting a request is told once, as the booking answer."""
+        kind = {
+            AppointmentBooked: PatientNotificationKind.APPOINTMENT_CONFIRMED,
+            AppointmentRescheduled: PatientNotificationKind.APPOINTMENT_MOVED,
+            AppointmentCancelled: PatientNotificationKind.APPOINTMENT_CANCELLED,
+        }.get(type(event))
+        if kind is None:
+            return
+        if kind is PatientNotificationKind.APPOINTMENT_CONFIRMED and (
+            appointment.source is AppointmentSource.PUBLIC_PAGE
+        ):
+            return
+        account = linked_account(tenant, appointment.patient_id)
+        if account is None:
+            return
+        notify_patient(
+            uow,
+            tenant,
+            ids=self._ids,
+            account_id=account,
+            kind=kind,
+            event_key=f"{kind.value}:{appointment.id}",
+            entity=("appointment", appointment.id),
+            link=APPOINTMENTS_LINK,
+            params=place_params(appointment, session),
+            now=now,
+            request_id=request_id,
+        )
+
+    def _booking_answered(
+        self,
+        uow: UnitOfWork,
+        tenant: TenantRepositories,
+        booking_request_id: UUID,
+        *,
+        now: datetime,
+        request_id: str | None,
+    ) -> int:
+        """Accepted, declined, another time suggested, or expired, to the requester. A choice the
+        patient made themselves (taking or refusing a proposal) is not told back to them."""
+        request = tenant.booking_requests.get(booking_request_id)
+        if request is None or request.decided_by_type is DecidedBy.PATIENT:
+            return 0
+        kinds = {
+            RequestStatus.ACCEPTED: PatientNotificationKind.BOOKING_ACCEPTED,
+            RequestStatus.DECLINED: PatientNotificationKind.BOOKING_DECLINED,
+            RequestStatus.PROPOSED: PatientNotificationKind.BOOKING_PROPOSED,
+            RequestStatus.EXPIRED: PatientNotificationKind.BOOKING_EXPIRED,
+        }
+        kind = kinds.get(request.status)
+        session = tenant.sessions.get(request.session_id)
+        if kind is None or session is None:
+            return 0
+        params: dict[str, str] = {"doctor_id": str(request.doctor_id)}
+        appointment = (
+            tenant.appointments.get(request.appointment_id) if request.appointment_id else None
+        )
+        if appointment is not None:
+            params |= place_params(appointment, session)
+        else:
+            params["at"] = (request.slot_start or session.starts_at).isoformat()
+        if request.decline_reason is not None:
+            params["reason"] = request.decline_reason.value
+        return notify_patient(
+            uow,
+            tenant,
+            ids=self._ids,
+            account_id=request.account_id,
+            kind=kind,
+            event_key=f"{kind.value}:{request.id}",
+            entity=("booking_request", request.id),
+            link=APPOINTMENTS_LINK,
+            params=params,
+            now=now,
+            request_id=request_id,
+        )
+
+    def _booking_requested(
+        self, uow: UnitOfWork, tenant: TenantRepositories, request_id: UUID, *, now: datetime
+    ) -> int:
+        """M6b-P4 (FR-BKG-03, R21): front desk and owners hear of a request. The title holds the
+        requester's first name, the place and the doctor; never the reason, phone, age or sex."""
+        request = tenant.booking_requests.get(request_id)
+        clinic = uow.clinics.get(tenant.clinic_id)
+        if request is None or clinic is None:  # pragma: no cover - published with the request
+            return 0
+        session = tenant.sessions.get(request.session_id)
+        doctor = tenant.doctors.get(request.doctor_id)
+        account = uow.patient_accounts.get(request.account_id)
+        if session is None or doctor is None or account is None:  # pragma: no cover - foreign keys
+            return 0
+        first = (account.full_name.split() or ["Patient"])[0]
+        place = Place.of(
+            starts_at=request.slot_start or session.starts_at,
+            token_number=None,
+            timezone=clinic.timezone,
+        )
+        return self._in_app(
+            uow,
+            tenant,
+            NotificationKind.BOOKING_REQUESTED,
+            self._members(tenant, {Role.OWNER, Role.FRONT_DESK}),
+            event_key=f"{NotificationKind.BOOKING_REQUESTED.value}:{request.id}",
+            title=booking_requested_title(
+                PersonName(first), place, PersonName(doctor.display_name)
+            ),
+            link=BOOKING_REQUESTS_LINK,
+            entity=("booking_request", request.id),
+            now=now,
+            actor=None,
+        )
+
     def _bookings_to_move(
         self,
         uow: UnitOfWork,
@@ -332,6 +513,7 @@ class NotificationService:
         if count == 0:
             return 0
         return self._in_app(
+            uow,
             tenant,
             NotificationKind.BOOKINGS_TO_MOVE,
             self._members(tenant, {Role.OWNER, Role.FRONT_DESK}),
@@ -364,6 +546,7 @@ class NotificationService:
 
     def _in_app(
         self,
+        uow: UnitOfWork,
         tenant: TenantRepositories,
         kind: NotificationKind,
         recipients: Sequence[UUID],
@@ -375,6 +558,8 @@ class NotificationService:
         now: datetime,
         actor: UUID | None,
     ) -> int:
+        """The in-app rows and (M7e-E3) a push to each recipient's devices. The two channels have
+        their own switches: push may be on with the in-app notice off, and the other way round."""
         wanted = [u for u in dict.fromkeys(recipients) if u != actor]
         if not wanted:
             return 0
@@ -396,12 +581,29 @@ class NotificationService:
             if user_id not in off
         ]
         written = tenant.notifications.add_many(rows)
+        # M7e-E3 (web-push R30): every recipient's devices in one query; their push switches only
+        # when someone has a device. The cost stays flat however many members are told.
+        devices = uow.push_subscriptions.active_for_owners(OwnerKind.STAFF, wanted)
+        pushed = 0
+        if devices:
+            push_off = tenant.notification_preferences.disabled_among(wanted, kind, Channel.PUSH)
+            pushed = enqueue_push(
+                uow,
+                ids=self._ids,
+                devices=[d for d in devices if d.owner.id not in push_off],
+                clinic_id=tenant.clinic_id,
+                notice=kind,
+                event_key=event_key,
+                link=link,
+                now=now,
+            )
         logger.info(
             "notification.dispatched",
             kind=kind.value,
             recipients=len(rows),
             written=written,
             muted=len(off),
+            push_devices=pushed,
         )
         return written
 

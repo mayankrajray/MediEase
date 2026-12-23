@@ -53,6 +53,8 @@ flowchart TB
       WEB[web — Next.js server<br/>renders pages, proxies /api]
       API[api — Flask + Gunicorn<br/>HTTP + webhooks]
       WRK[worker — same codebase<br/>runs jobs]
+      UPW[upload-worker — same codebase<br/>upload jobs only]
+      AV[clamav — clamd<br/>malware scan]
       MIG[migrate — one-off<br/>Alembic]
       DB[(PostgreSQL<br/>data + job table)]
       FS[(Object storage<br/>PDFs, attachments)]
@@ -64,6 +66,9 @@ flowchart TB
     MIG --> DB
     API --> FS
     WRK --> FS
+    UPW --> DB
+    UPW --> FS
+    UPW -->|INSTREAM| AV
     WRK -->|HTTPS| EXT[WhatsApp / SMS]
     EXT -->|webhooks| API
 ```
@@ -74,7 +79,9 @@ flowchart TB
 | `api` | HTTP API, webhook receivers, readiness | M0 |
 | `db` | PostgreSQL: all data, including the job table | M0 |
 | `migrate` | Runs Alembic migrations once, then exits | M0 |
-| `worker` | Claims and runs jobs (reminders, message sends, PDF rendering) | M5 |
+| `worker` | Claims and runs jobs (reminders, message sends, PDF rendering); `WORKER_QUEUE=default` skips the upload jobs | M5 |
+| `upload-worker` | The same worker with `WORKER_QUEUE=uploads`: scans, reads and verifies uploaded prescriptions, deletes the files (ADR-0023) | M7b |
+| `clamav` | ClamAV's clamd, reached only by the upload worker over the compose network | M7b |
 | object storage | Local volume in dev; S3-compatible bucket in production | M4 |
 
 The API and worker share one Python package; only the entrypoint differs.
@@ -169,7 +176,7 @@ apps/web/src/
 │   │   └── settings/      clinic, doctors, schedules, staff
 │   ├── (patient)/
 │   │   ├── p/[token]/     prescription view (mobile-first, bilingual)
-│   │   └── c/[slug]/      public booking page (M7)
+│   │   └── c/[slug]/      public clinic page and booking request (M6b-P4)
 │   ├── (ops)/ops/         clinic onboarding, import, health
 │   └── (auth)/sign-in/
 ├── features/              appointments/ queue/ patients/ prescriptions/ reminders/
@@ -317,6 +324,12 @@ flowchart LR
   a table with `clinic_id` has no scoped repository. `tests/tenancy/test_http_isolation.py`
   (M1-P3) proves the same over HTTP and fails if a clinic route that takes a resource ID has no
   cross-clinic case.
+- **The patient portal (M6b-P1, NFR-18).** A portal caller names no clinic. `PortalScope`
+  (`application/portal/scope.py`) starts from the account's active `patient_account_links`,
+  read through `uow.portal_lookup` (a reviewed platform read: IDs, method and dates only), and
+  reaches every record through `uow.tenant(link.clinic_id)` filtered by that link's patient.
+  `tests/tenancy/test_portal_scope.py` is the portal's guard: every `@patient` route with an ID
+  has a cross-account case.
 
 ## 7. Background jobs
 
@@ -363,7 +376,10 @@ class MessagingPort(Protocol):
 
 - Adapters: `ConsoleMessagingAdapter` (dev/test — one log line with variable *names*, never values;
   the `messages` row is the record; refused by the worker when `APP_ENV=production`),
-  `WhatsAppCloudAdapter` (P3), `SmsAdapter` (P5). Selected by settings, wired in `bootstrap.py`.
+  `WhatsAppCloudAdapter` (P3), `SmsAdapter` (P5), `DisabledMessagingAdapter` (M9-P1,
+  `MESSAGING_PROVIDER=disabled`: sends nothing; each message is closed as `FAILED` with
+  `MSG_CHANNEL_DISABLED`, the job ends normally, no alert and no SMS fallback; allowed in
+  production). Selected by settings, wired in `bootstrap.py`.
 - Sending (M5-P2, `application/messaging/sender.py`): three short transactions, no lock held over
   the call. (1) Find the row by idempotency key; settled ends the job; a row still marked started
   means an earlier attempt died mid-call, so it is `FAILED` with `MSG_OUTCOME_UNKNOWN` and never
@@ -465,6 +481,19 @@ Full controls list: [SECURITY_AND_COMPLIANCE.md](SECURITY_AND_COMPLIANCE.md).
   invariants. Implementation (M1-P3): `delivery/http/access.py`,
   `application/auth/authenticate.py`, `application/context.py`,
   `domain/identity/permissions.py`.
+- **Client address (M7e, A11):** every browser request reaches the API through the web server,
+  so the API's `remote_addr` is the web server and per-address limits and audit fingerprints
+  would be shared by everyone. `src/proxy.ts` in the web app runs on every request, pages and
+  `/api` alike, and always removes `X-MediEase-Client-IP` and `X-MediEase-Proxy-Secret` from
+  what the browser sent. When `TRUSTED_PROXY_SECRET` and `CLIENT_IP_HEADER` are set, it adds the
+  browser's address with the secret. The address is the last value of the header the hosting
+  edge writes (`x-real-ip` on Vercel, `x-forwarded-for` behind Caddy or nginx). Server-side
+  calls to the API forward the same two headers (`lib/api/forwarded.ts`), and so does the
+  upload proxy (`proxyWithLimit`), whose two routes stay outside the proxy's matcher because Next
+  cuts a matched body at 10 MB. The API (`delivery/http/request_info.py`) uses the address only
+  with the matching secret and a valid IP, and otherwise the connection's address. With the
+  settings empty, as in local compose and CI where nothing sets an edge header, nothing changes.
+  The public read limit is `PUBLIC_READS_PER_MINUTE` (60 in production).
 - **Patient links:** HMAC-signed tokens containing `purpose`, `resource_id`, `clinic_id`, `exp`;
   server-side revocation list; last-4-digit phone challenge with attempt limits.
 - **Audit trail:** every audited action writes one `audit_events` row through the same unit of
@@ -494,6 +523,13 @@ See [DEBUGGING.md](DEBUGGING.md) for how to use it.
   webhook failures, sign-in failures.
 - Alerts (M6): API 5xx rate, `/ready` failing, oldest queued job > 10 minutes, dead jobs > 0,
   WhatsApp failure rate > 5% in 15 minutes, backup job failure.
+- **Built in M9-P2 (RUNBOOK §41):** a Google Cloud Monitoring uptime check on `/ready` from
+  outside the VM, and `scripts/watch.sh` on the VM every 5 minutes (systemd timer) for
+  containers, API 5xx (5 in 5 minutes), dead and stuck jobs, the oldest due job (> 10 minutes),
+  the backup, the disk and the certificate. It emails `OPS_ALERT_EMAIL` through the email adapter
+  (`delivery/cli/ops_alert.py`) only on a change, once a day while a problem lasts; site-down at
+  any hour, the rest 08:00–22:00 IST. Logs stay on the VM (no log shipping, NFR-07). Not yet:
+  the WhatsApp failure rate (WhatsApp is off), sign-in failure spikes, webhook signature failures.
 
 ## 11. Deployment (pilot)
 
@@ -514,6 +550,13 @@ flowchart LR
 - Single India region. Containers built in CI, tagged with the commit SHA, pushed to a registry.
 - Release: `migrate` runs first as a one-off job; then `api`, `worker`, `web` roll.
 - Environments: `local`, `staging` (synthetic data only), `production`.
+
+**As built for the pilot (M9-P1, ADR-0026).** One Compute Engine VM (e2-standard-2, Mumbai) runs
+the compose stack with `infra/gcp/docker-compose.prod.yml` on top: Caddy is the reverse proxy
+(TLS, HSTS, the only published ports 80 and 443), PostgreSQL runs in Docker on the VM's disk,
+files stay on the `blobs` volume, and images are built on the VM. Backups go nightly to a private
+Cloud Storage bucket (`scripts/backup.sh`) and the disk is snapshotted daily; the restore drill is
+`scripts/restore-check.sh`. Managed PostgreSQL and a bucket for files are the next step.
 
 ## 12. Local stack (M0)
 

@@ -14,6 +14,8 @@ from enum import StrEnum
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from mediease_api.domain.booking.request import DEFAULT_HOLD_MINUTES, HOLD_MINUTES_RANGE
+from mediease_api.domain.clinics.verification import VerificationSource
 from mediease_api.domain.patients.code import derive_code_prefix, format_code, validate_code_prefix
 from mediease_api.domain.scheduling.mode import BookingMode
 from mediease_api.domain.shared.errors import DomainError, InvalidTransition, InvalidValue
@@ -23,7 +25,7 @@ from mediease_api.domain.shared.time import require_utc
 
 DEFAULT_TIMEZONE = "Asia/Kolkata"
 
-# Lower-case words joined by single hyphens; used in public URLs from M7.
+# Lower-case words joined by single hyphens; the public page is /c/<slug> (M6b-P4).
 _SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _SLUG_LENGTH = range(3, 64)
 # Indian PIN code: six digits, never starting with 0.
@@ -44,6 +46,17 @@ class PaperSize(StrEnum):
 
 
 REMINDER_HOURS_MAX = 6
+
+
+class SuspendReason(StrEnum):
+    """M6c-P4 (FR-ONB-05, R56): why MediEase suspended a clinic (audited, never shown to
+    patients, who read only that the clinic is not taking requests)."""
+
+    VERIFICATION_PROBLEM = "VERIFICATION_PROBLEM"
+    CLINIC_REQUEST = "CLINIC_REQUEST"
+    TERMS_BREACH = "TERMS_BREACH"
+    PAYMENT = "PAYMENT"
+    OTHER = "OTHER"
 
 
 class ClinicOwnerRequired(DomainError):
@@ -86,6 +99,63 @@ class Clinic:
     # before the visit (0 = off). Applied to bookings made or moved after a change.
     reminder_evening_before: bool = True
     reminder_hours_before: int = 2
+    # M6b-P4 (spec booking-requests R12, R27; ADR-0018): how long an online request holds its
+    # slot, and whether the request form must ask age and sex (phone is always asked).
+    request_hold_minutes: int = DEFAULT_HOLD_MINUTES
+    request_requires_age_sex: bool = False
+    # M6c-P3 (FR-ONB-04, 06): verified by a MediEase reviewer, never inferred from the status.
+    verified_at: datetime | None = None
+    verified_by: UUID | None = None
+    verification_source: VerificationSource | None = None
+    application_id: UUID | None = None
+    # M6c-P4 (FR-ONB-09, 10): the owner's directory listing; P5 (FR-DIS-06): search engines may
+    # index the public profiles unless the clinic opts out.
+    listed: bool = False
+    listed_at: datetime | None = None
+    search_indexing: bool = True
+
+    @property
+    def is_verified(self) -> bool:
+        return self.verified_at is not None
+
+    @property
+    def has_public_page(self) -> bool:
+        """R1, NFR-19, FR-PUB-01: the one rule for ``/c/{slug}`` and its booking requests:
+        ``ACTIVE`` and verified by MediEase (M6c-P3). Listing is not needed (FR-DIS-07)."""
+        return self.status is ClinicStatus.ACTIVE and self.is_verified
+
+    def verify(
+        self,
+        *,
+        by: UUID,
+        source: VerificationSource,
+        now: datetime,
+        application_id: UUID | None = None,
+    ) -> bool:
+        """Record MediEase's verification (R43, R45); False if it was already verified."""
+        if self.is_verified:
+            return False
+        now = require_utc(now, "now")
+        self.verified_at = now
+        self.verified_by = by
+        self.verification_source = source
+        self.application_id = application_id
+        self.updated_at = now
+        return True
+
+    def set_listed(self, listed: bool, *, now: datetime) -> bool:
+        """The owner's switch (FR-ONB-10); the caller checks the requirements first."""
+        if self.listed == listed:
+            return False
+        now = require_utc(now, "now")
+        self.listed = listed
+        self.listed_at = now if listed else None
+        self.updated_at = now
+        return True
+
+    def set_search_indexing(self, allowed: bool, *, now: datetime) -> None:
+        self.search_indexing = allowed
+        self.updated_at = require_utc(now, "now")
 
     @classmethod
     def create(
@@ -179,8 +249,8 @@ class Clinic:
         """Change the clinic's own details (FR-ORG-01, M1-P5).
 
         Only the fields given are touched, so a caller cannot blank a field by
-        omitting it. The slug is not editable: it appears in public links from
-        M7, so changing it would break them; the status has its own
+        omitting it. The slug is not editable: it appears in the public page's
+        address (/c/<slug>, M6b-P4), so changing it would break shared links; the status has its own
         transitions. Every value is validated before anything changes.
         """
         validated_name = required_text(name, "name", max_length=200) if name is not None else None
@@ -201,6 +271,23 @@ class Clinic:
         for attribute, value in validated.items():
             if value is not None:
                 setattr(self, attribute, value)
+
+    def change_booking_requests(
+        self,
+        *,
+        now: datetime,
+        hold_minutes: int | None = None,
+        requires_age_sex: bool | None = None,
+    ) -> None:
+        """Developer decision 25 Oct 2026: the hold (30 minutes to 8 hours) and whether the
+        request form must ask age and sex; only the values given change."""
+        if hold_minutes is not None and hold_minutes not in HOLD_MINUTES_RANGE:
+            raise InvalidValue("request_hold_minutes", "must be 30-480")
+        self.updated_at = require_utc(now, "now")
+        if hold_minutes is not None:
+            self.request_hold_minutes = hold_minutes
+        if requires_age_sex is not None:
+            self.request_requires_age_sex = requires_age_sex
 
     def change_reminders(
         self, *, now: datetime, evening_before: bool | None = None, hours_before: int | None = None

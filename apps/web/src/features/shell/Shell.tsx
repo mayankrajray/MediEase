@@ -1,14 +1,20 @@
 "use client";
 
+import { Menu as MenuIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 import { Drawer } from "@/components/Drawer";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
+import { Logo } from "@/components/ui/Logo";
 import { MotionProvider } from "@/components/ui/Motion";
+import { ThemeToggle } from "@/features/theme/ThemeToggle";
 
+import "./sidebar.css";
+import { RailTooltip, useRail } from "./RailTooltip";
+import { SidebarToggle } from "./SidebarToggle";
 import { SignOutButton } from "./SignOutButton";
 
 export interface ShellLink {
@@ -16,6 +22,12 @@ export interface ShellLink {
   readonly label: string;
   /** Current only on this exact path (a section whose pages are its siblings' parent, like /ops). */
   readonly exact?: boolean;
+  /** M6b-P5 (R45): a count waiting there, shown beside the label and read as words. */
+  readonly badge?: number;
+  /** M7c-P7 (M3): a decorative icon before the label. */
+  readonly icon?: LucideIcon;
+  /** M7c-P7 (M3): consecutive links of one group sit under its heading. */
+  readonly group?: string;
 }
 
 /**
@@ -48,28 +60,42 @@ export function Shell({
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // M10-P2b (issue #100): the shipped UI carries no "demo"; the platform-ops account's name
+  // ("MediEase Ops (demo)") shows as "MediEase Ops" without changing the stored record.
+  const shownName = person.replace(/\s*\(demo\)\s*$/i, "");
+  const rail = useRail();
 
   return (
     <MotionProvider>
       <div className="min-h-screen bg-canvas lg:flex">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded focus:bg-white focus:p-2"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded focus:bg-surface focus:p-2"
         >
           Skip to content
         </a>
 
-        <aside className="hidden border-r border-slate-200 bg-white lg:flex lg:w-60 lg:shrink-0 lg:flex-col">
-          <div className="px-5 py-4">
-            <Brand />
+        {/* M10-P2b: when collapsed, the rail names its links in a bubble and opens on a click in
+            its empty space (RailTooltip.tsx); the emblem button is the keyboard way to open it. */}
+        <aside
+          {...rail.handlers}
+          className="app-sidebar hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto"
+        >
+          {/* M10-P2b (issue #100): the logo with the hide/show control beside it. */}
+          <div className="sidebar-head flex items-center justify-between gap-2 px-5 py-4">
+            <span className="sidebar-brand">
+              <Brand />
+            </span>
+            <SidebarToggle />
           </div>
           <NavLinks label={navLabel} links={links} />
         </aside>
+        <RailTooltip tip={rail.tip} />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white">
+          <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-              <div className="order-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="order-1 flex min-w-0 flex-1 items-center gap-x-3 sm:flex-wrap sm:gap-y-2 lg:flex-none">
                 <Button
                   variant="secondary"
                   size="sm"
@@ -77,18 +103,23 @@ export function Shell({
                   aria-haspopup="dialog"
                   aria-expanded={menuOpen}
                   onClick={() => setMenuOpen(true)}
+                  icon={<MenuIcon className="size-4" />}
                 >
                   Menu
                 </Button>
-                <span className="lg:hidden">
+                <span className="shrink-0 lg:hidden">
                   <Brand compact />
                 </span>
                 {identity}
               </div>
 
-              <div className="order-2 hidden items-center gap-3 sm:flex lg:order-3">
-                <span>{person}</span>
-                <SignOutButton />
+              <div className="order-2 flex items-center gap-3 lg:order-3">
+                {/* M10-P2a (issue #98): the light/dark switch, on phones too. */}
+                <ThemeToggle />
+                <span className="hidden max-w-48 truncate text-sm font-medium text-slate-800 sm:inline">{shownName}</span>
+                <span className="hidden sm:inline-flex">
+                  <SignOutButton />
+                </span>
               </div>
 
               {tools !== undefined && (
@@ -107,7 +138,7 @@ export function Shell({
 
       {menuOpen && (
         <Drawer title="Menu" side="left" onClose={() => setMenuOpen(false)}>
-          <p className="text-sm text-slate-700">{person}</p>
+          <p className="text-sm text-slate-700">{shownName}</p>
           <NavLinks label={navLabel} links={links} onNavigate={() => setMenuOpen(false)} />
           {/* On a phone the header has no room for it: Sign out lives here too. */}
           <div className="sm:hidden">
@@ -120,15 +151,8 @@ export function Shell({
 }
 
 function Brand({ compact = false }: { compact?: boolean }) {
-  return (
-    <span className="flex items-center gap-2 text-lg font-bold text-slate-900">
-      <span aria-hidden="true" className="grid size-7 place-items-center rounded-lg bg-brand-700 text-sm text-white">
-        M
-      </span>
-      {/* On a phone the mark alone, so the clinic and role fit on one line. */}
-      <span className={compact ? "sr-only sm:not-sr-only" : undefined}>MediEase</span>
-    </span>
-  );
+  // On a phone the mark alone, so the clinic and role fit on one line.
+  return <Logo compact={compact} />;
 }
 
 /** The sections, with the one being shown marked as current (a link state, not a colour only). */
@@ -142,36 +166,78 @@ function NavLinks({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  // Consecutive links of one group share a heading (Hick's law: five short lists, not fifteen
+  // links). The order is the workspace's own; grouping never moves a link.
+  const groups: { readonly name: string | undefined; readonly items: ShellLink[] }[] = [];
+  for (const item of links) {
+    const last = groups.at(-1);
+    if (last !== undefined && last.name === item.group) last.items.push(item);
+    else groups.push({ name: item.group, items: [item] });
+  }
+  const headingId = useId();
   return (
     <nav aria-label={label} className="px-3 pb-4">
-      <ul className="space-y-1">
-        {links.map((item) => {
-          const current = pathname === item.href || (item.exact !== true && pathname.startsWith(`${item.href}/`));
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
-                aria-current={current ? "page" : undefined}
-                className={cx(
-                  "flex min-h-10 items-center rounded-lg px-3 py-2 font-medium transition-colors motion-reduce:transition-none",
-                  current ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-200" : "text-slate-700 hover:bg-slate-100",
-                )}
-              >
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
+      <ul className="space-y-3">
+        {groups.map((group, g) => (
+          <li key={`${group.name ?? ""}-${g}`}>
+            {group.name !== undefined && groups.length > 1 && (
+              <p id={`${headingId}-${g}`} className="nav-group-heading px-3 pb-1 text-xs font-semibold text-slate-600">
+                {group.name}
+              </p>
+            )}
+            <ul className="space-y-0.5" aria-labelledby={group.name !== undefined && groups.length > 1 ? `${headingId}-${g}` : undefined}>
+              {group.items.map((item) => (
+                <NavLink key={item.href} item={item} pathname={pathname} {...(onNavigate === undefined ? {} : { onNavigate })} />
+              ))}
+            </ul>
+          </li>
+        ))}
       </ul>
     </nav>
   );
 }
 
-/** A small pill naming the role or the console ("Owner", "Ops console"). */
-export function RolePill({ children }: { children: ReactNode }) {
+function NavLink({ item, pathname, onNavigate }: { item: ShellLink; pathname: string; onNavigate?: () => void }) {
+  const current = pathname === item.href || (item.exact !== true && pathname.startsWith(`${item.href}/`));
+  const Icon = item.icon;
   return (
-    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-sm font-medium text-brand-900 ring-1 ring-inset ring-brand-200">
+    <li>
+      <Link
+        href={item.href}
+        {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
+        aria-current={current ? "page" : undefined}
+        // M10-P2b: the name the collapsed rail's bubble shows (RailTooltip.tsx).
+        data-label={item.label}
+        className={cx(
+          "nav-link relative flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 font-medium transition-colors duration-200 ease-brand motion-reduce:transition-none",
+          current ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-200" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+        )}
+      >
+        {Icon !== undefined && (
+          <Icon aria-hidden="true" className={cx("size-[1.125rem] shrink-0", current ? "text-brand-700" : "text-slate-500")} />
+        )}
+        <span className="nav-label min-w-0 flex-1 truncate">{item.label}</span>
+        {item.badge !== undefined && item.badge > 0 && (
+          <>
+            <span className="sr-only">{`, ${item.badge} waiting`}</span>
+            {/* The visible count, after the label in the same line; the words above name it. */}
+            <span
+              aria-hidden="true"
+              className="nav-badge shrink-0 rounded-full bg-amber-100 px-2 text-sm font-semibold tabular-nums text-amber-950 ring-1 ring-inset ring-amber-300"
+            >
+              {item.badge > 99 ? "99+" : item.badge}
+            </span>
+          </>
+        )}
+      </Link>
+    </li>
+  );
+}
+
+/** A small pill naming the role or the console ("Owner", "Ops console"). */
+export function RolePill({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={cx("shrink-0 whitespace-nowrap rounded-full bg-brand-50 px-2.5 py-0.5 text-sm font-medium text-brand-900 ring-1 ring-inset ring-brand-200", className)}>
       {children}
     </span>
   );

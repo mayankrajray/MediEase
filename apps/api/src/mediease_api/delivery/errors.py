@@ -21,16 +21,22 @@ import structlog
 from flask import Flask, Response, jsonify
 from werkzeug.exceptions import HTTPException
 
+from mediease_api.application.assistant.errors import RateLimited as AssistantRateLimited
 from mediease_api.application.auth.errors import AccountLocked, AuthRateLimited
 from mediease_api.application.clinics.errors import InvitesRateLimited
 from mediease_api.application.patients.errors import ImportInvalid, PhoneExists
 from mediease_api.delivery.http.bodies import candidate_body
 from mediease_api.delivery.http.validation import RequestValidationFailed
 from mediease_api.delivery.middleware import get_request_id
+from mediease_api.domain.assistant.llm import LlmBusy
+from mediease_api.domain.booking.request import BookingRateLimited
 from mediease_api.domain.links.errors import LinkRateLimited
 from mediease_api.domain.messaging.errors import WebhookRateLimited
+from mediease_api.domain.onboarding.application import ApplicationRateLimited
 from mediease_api.domain.prescriptions.errors import PdfBusy
+from mediease_api.domain.push.errors import PushRateLimited
 from mediease_api.domain.shared.errors import DomainError, InvalidValue
+from mediease_api.domain.uploads.errors import UploadRateLimited
 from mediease_api.ports.readiness import DatabaseTimeout, DatabaseUnavailable, ReadinessError
 
 logger = structlog.get_logger(__name__)
@@ -72,6 +78,47 @@ DOMAIN_ERROR_STATUS = {
     "AUTH_GOOGLE_NO_STAFF_ACCOUNT": 403,
     "PRT_INVALID_CREDENTIALS": 401,
     "PRT_EMAIL_TAKEN": 409,
+    # M6b-P1: linking a patient account to a clinic record.
+    "PRT_INVITE_INVALID": 404,
+    "PRT_ALREADY_LINKED": 409,
+    "PRT_UNVERIFIED_ACCOUNT": 403,
+    # M6b-P4: online booking requests and their soft hold.
+    "PRT_TOO_MANY_REQUESTS": 409,
+    "PRT_REQUEST_EXISTS": 409,
+    "BKG_ALREADY_ANSWERED": 409,
+    "PRT_RATE_LIMITED": 429,
+    "APT_SLOT_HELD": 409,
+    # M6c-P1: clinic applications (clinic-onboarding R7, R10, R12, R16).
+    "ONB_RATE_LIMITED": 429,
+    "ONB_FILE_REJECTED": 422,
+    "ONB_CONFIRM_INVALID": 404,
+    "ONB_UPLOAD_FAILED": 503,
+    # M6c-P2 (R27, R29, R33): the review.
+    "ONB_ALREADY_TAKEN": 409,
+    "ONB_NOT_UNDER_REVIEW": 409,
+    # M6c-P4 (R52, R53): the directory listing.
+    "CLN_LISTING_BLOCKED": 409,
+    "CLN_DOCTOR_NOT_VERIFIED": 409,
+    # M6d-P1 (R3): the fee schedule.
+    "BIL_SERVICE_NAME_TAKEN": 409,
+    "BIL_TOO_MANY_SERVICES": 409,
+    # M6d-P2 (R14-R26): bills and credit notes.
+    "BIL_NOT_DRAFT": 409,
+    "BIL_NOT_ISSUED": 409,
+    "BIL_EMPTY": 409,
+    "BIL_LINE_ALREADY_CREDITED": 409,
+    "BIL_VISIT_BILLED": 409,
+    "BIL_VISIT_NOT_COMPLETED": 409,
+    "BIL_NOT_YOURS": 403,
+    # M6d-P3 (R32-R36): payments and refunds.
+    "BIL_PAYMENT_TOO_LARGE": 409,
+    "BIL_VOID_TOO_LATE": 409,
+    "BIL_ALREADY_VOIDED": 409,
+    "BIL_VOID_REFUNDED": 409,
+    # M6d-P4 (R43): a draft has no receipt.
+    "BIL_RECEIPT_NOT_READY": 409,
+    # M6b-P3b (R46): a dose outside its marking window.
+    "PRT_DOSE_NOT_MARKABLE": 409,
     # M6a-P4: emailed verification and reset links.
     "AUTH_TOKEN_INVALID": 404,
     "AUTH_TOKEN_EXPIRED": 410,
@@ -114,6 +161,15 @@ DOMAIN_ERROR_STATUS = {
     "VIS_LOCKED": 409,
     "VIS_STALE": 409,
     "VIS_NOT_COMPLETED": 409,
+    # M6d-P6 (visit-attachments R2-R8): reports on visits.
+    "VIS_FILE_REJECTED": 422,
+    "VIS_ATTACHMENT_LIMIT": 409,
+    "VIS_ATTACHMENT_NOT_YOURS": 403,
+    "VIS_ATTACHMENT_LOCKED": 409,
+    "VIS_UPLOAD_FAILED": 503,
+    # M6d-P7 (plans R4, R8): plan limits.
+    "SUB_LIMIT_REACHED": 409,
+    "SUB_PLAN_TOO_SMALL": 409,
     "RX_NOT_DRAFT": 409,
     "RX_EMPTY": 422,
     "RX_DOCTOR_INCOMPLETE": 422,
@@ -143,6 +199,24 @@ DOMAIN_ERROR_STATUS = {
     "REM_NOT_SCHEDULED": 409,
     "REM_FOLLOWS_APPOINTMENT": 409,
     "AUD_RANGE_TOO_LONG": 422,
+    # M7a (spec assistant R2, R8, R11): the assistant.
+    "AI_UNAVAILABLE": 503,
+    "AI_PROVIDER_BUSY": 503,
+    "AI_RATE_LIMITED": 429,
+    "AI_PROPOSAL_INVALID": 404,
+    "AI_PROPOSAL_USED": 409,
+    # M7b (spec prescription-uploads §10): verified uploads.
+    "UPL_FILE_REJECTED": 422,
+    "UPL_RATE_LIMITED": 429,
+    # M7e-E2 (ADR-0025): web push devices.
+    "PSH_TOO_MANY_DEVICES": 409,
+    "PSH_RATE_LIMITED": 429,
+    "UPL_TOO_MANY": 409,
+    "UPL_UPLOAD_FAILED": 503,
+    "UPL_CHALLENGE_FAILED": 401,
+    "UPL_NOT_AWAITING": 409,
+    "UPL_NOT_VERIFIED": 409,
+    "UPL_SELECTION_REQUIRED": 409,
 }
 
 
@@ -171,7 +245,13 @@ def domain_error_response(exc: DomainError) -> tuple[Response, int]:
         | PdfBusy
         | LinkRateLimited
         | WebhookRateLimited
-        | InvitesRateLimited,
+        | InvitesRateLimited
+        | BookingRateLimited
+        | ApplicationRateLimited
+        | AssistantRateLimited
+        | LlmBusy
+        | UploadRateLimited
+        | PushRateLimited,
     ):
         response.headers["Retry-After"] = str(exc.retry_after_seconds)
     return response, status

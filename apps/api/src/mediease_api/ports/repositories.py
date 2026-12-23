@@ -45,6 +45,7 @@ from mediease_api.domain.scheduling.exceptions import ScheduleException
 from mediease_api.domain.scheduling.sessions import Session
 from mediease_api.domain.shared.email import EmailAddress
 from mediease_api.domain.shared.phone import PhoneNumber
+from mediease_api.domain.visits.attachment import VisitAttachment
 from mediease_api.domain.visits.visit import Visit, VisitAddendum
 
 
@@ -90,6 +91,10 @@ class ClinicRepository(Protocol):
         ...
 
     def get_by_slug(self, slug: str) -> Clinic | None: ...
+    def list_listed(self, *, limit: int) -> Sequence[Clinic]:
+        """M6c-P5: listed, ``ACTIVE`` and verified clinics, by slug (the sitemap's candidates)."""
+        ...
+
     def update(self, clinic: Clinic) -> None: ...
     def list_onboarding(self) -> Sequence[tuple[Clinic, OnboardingChecklist | None]]:
         """Every clinic with its checklist, newest first — the ops console list (FR-OPS-01).
@@ -391,6 +396,11 @@ class AppointmentRepository(Protocol):
         """Appointments still ``BOOKED`` whose session ended by ``cutoff`` (M5-P4, R10)."""
         ...
 
+    def count_no_shows(self, patient_ids: Collection[UUID], since: datetime) -> dict[UUID, int]:
+        """M6b-P5 (FR-BKG-07, R47): ``NO_SHOW`` appointments per record whose session started on
+        or after ``since``; records without any are left out."""
+        ...
+
     def list_to_move(
         self, *, from_date: date, doctor_id: UUID | None = None, limit: int
     ) -> Sequence[tuple[Appointment, Session]]:
@@ -446,6 +456,32 @@ class VisitAddendumRepository(Protocol):
 
     def list_for_visit(self, visit_id: UUID) -> Sequence[VisitAddendum]:
         """Oldest first."""
+        ...
+
+
+class VisitAttachmentRepository(Protocol):
+    """M6d-P6: reports on visits. A delete or share is a column change; rows are never removed."""
+
+    def add(self, attachment: VisitAttachment) -> None: ...
+
+    def update(self, attachment: VisitAttachment) -> None:
+        """Save the share and delete columns."""
+        ...
+
+    def get(self, attachment_id: UUID) -> VisitAttachment | None:
+        """Deleted ones too (the caller decides)."""
+        ...
+
+    def list_for_visit(self, visit_id: UUID) -> Sequence[VisitAttachment]:
+        """Not deleted, oldest first."""
+        ...
+
+    def count_for_visit(self, visit_id: UUID) -> int:
+        """Not deleted."""
+        ...
+
+    def list_shared_for_patient(self, patient_id: UUID, *, limit: int) -> Sequence[VisitAttachment]:
+        """Shared and not deleted, newest share first."""
         ...
 
 
@@ -511,6 +547,10 @@ class PatientLinkRepository(Protocol):
         self, prescription_id: UUID, *, for_update: bool = False
     ) -> PatientLink | None:
         """The chain's link that is not revoked (version 1's ID), if any."""
+        ...
+
+    def active_for_bill(self, bill_id: UUID, *, for_update: bool = False) -> PatientLink | None:
+        """M6d-P4: the bill's receipt link that is not revoked, if any."""
         ...
 
 

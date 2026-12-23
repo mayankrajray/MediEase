@@ -7,6 +7,115 @@ first production release.
 ## [Unreleased]
 
 ### Security
+- #96: `pip-audit` ignores pillow `CVE-2026-137940` (no fixed release yet; 13.0.0 is the latest),
+  time-boxed in the Makefile and CI with the reason in `docs/SECURITY_AND_COMPLIANCE.md`. Removed
+  when a patched Pillow ships. Patient images reaching Pillow are already size-capped,
+  bomb-guarded and ClamAV-scanned.
+
+### Changed
+- #94 (M10-P1): landing pricing updated to the pilot prices — Solo ₹2,000, Clinic ₹3,500, Clinic
+  Plus ₹5,000 per month (GST included) — with a Monthly/Yearly toggle (yearly is 11 months, one
+  month free) that switches with no JavaScript. English and Hindi. Prices appear only on the
+  landing, so no other page changed.
+
+### Added
+- #100 (M10-P2b): the shared shell's sidebar now collapses on desktop from a header button
+  (hidden/shown per device, no flash); the ops account shows as `MediEase Ops` with no `demo`
+  wording. Mobile keeps the off-canvas drawer.
+- #98 (M10-P2a): dark mode on the clinic and ops screens. A Sun/Moon switch in the header and an
+  Appearance page (light / dark / system, per device); the theme is set before paint, so no flash.
+  One palette flipped by CSS variables, so screens turn dark without markup changes. Landing,
+  sign-in, apply and patient pages stay light until their phases; printing stays light.
+- #92: the nightly demo job (RUNBOOK §37b): `scripts/demo-daily.sh` on a 00:05 IST timer keeps the
+  demo clinics listed on the VM current (4-8 visits a day, today's bookings, the week ahead) and
+  creates one more invented clinic after 30 days. It refuses any clinic that is not a bundled demo.
+- #90: printed prescriptions carry the official MediEase emblem in the footer (layout 4), in place
+  of the placeholder mark. Prescriptions issued before keep their layout and reprint as issued.
+- #88: `make demo-refresh` (RUNBOOK §37a) brings the demo clinic's days up to date: the demo's
+  past visits on the days since its last completed visit, a queue for today and the week's
+  appointments ahead. A second run the same day adds nothing; it refuses any other clinic.
+- M9 (#86): ops **Import patients** (`/ops/clinics/<id>/import`, FR-OPS-02, FR-PAT-08), opened from
+  each clinic's row: choose a CSV, *Check file* (a dry run; nothing is saved), read what each row
+  would do (rows with a problem by column, a phone already in use, already registered), then
+  *Import N patients*, which names the new codes. A blank template downloads from the page. The
+  checklist's "Patients imported" step shows in the clinic list.
+- M9-P3 (#86): failed sign-in spikes and webhook signature failures are alerted by the watch.
+- M9-P5 (#86): the onboarding rehearsal (RUNBOOK §44) and `make onboarding-report SLUG=<slug>`,
+  which reads a clinic's onboarding checklist and prints the minutes to each step and whether the
+  60-minute goal (G4) was met.
+- M9-P3 (#86): patient data requests (spec patient-data-requests, RUNBOOK §43).
+  `make patient-data ARGS="export <clinic-slug> <code>"` writes one patient's whole record and
+  files as an AES-256 zip whose password is shown once; `ARGS="erase …"` anonymises the patient
+  and keeps the clinical record the clinic must retain. Both run only on the clinic owner's
+  written request and are audited. New dependency `pyzipper`. `docs/DEVELOPER_ACTIONS.md` lists
+  what the developer does by hand for each phase.
+- M9-P3 (#86): the security review (SECURITY_AND_COMPLIANCE §3, M9 design §12).
+  `scripts/log-review.sh` counts phone-, email- and Aadhaar-like values in each service's log
+  without printing them (RUNBOOK §42); the breach procedure gains its clocks (RUNBOOK §15); the
+  sub-processor list (SECURITY_AND_COMPLIANCE §5).
+- M9-P2 (#86): alerting (NFR-03, NFR-04; RUNBOOK §41). A Google Cloud Monitoring uptime check on
+  `/ready`, and `scripts/watch.sh` on a 5-minute systemd timer on the VM
+  (`infra/gcp/mediease-watch.*`) that emails `OPS_ALERT_EMAIL` when a container is down or
+  unhealthy, the API has 5 server errors in 5 minutes, jobs die, stick or wait over 10 minutes,
+  the backup fails or is older than 26 hours, the disk passes 85% or the certificate has under 14
+  days. Only on a change and once a day while it lasts; site-down at any hour, the rest
+  08:00–22:00 IST. New setting `OPS_ALERT_EMAIL`, `make watch` (shows, sends nothing) and
+  `make alert-test`; `make config-check` shows the alert address masked.
+- M9-P4 (#77): ops *Clinic usage* (`/ops/usage`, FR-OPS-03; spec ops-clinic-usage). For each
+  clinic: last active, its people and who was active in 7 days, patients, appointments, visits,
+  prescriptions and bills per week (4, 8 or 12 weeks, Monday–Sunday India time) and in total,
+  and failed messages and dead jobs in 7 days. Counts only. *Download CSV* gives the usage
+  evidence for all clinics or one. `GET /api/v1/ops/clinic-usage`, contract 0.54.0.
+- M9 (#75): `make import-clinic` loads one clinic with its people and recent history (visits,
+  prescriptions, bills, payments, follow-ups, upcoming appointments, patient app logins) from CSV
+  files, through the domain's rules, in one transaction (spec clinic-import). A complete invented
+  demo clinic is bundled (`DEMO=1`); passwords are generated and printed once; production asks
+  for the slug.
+- M9 (#75): production on one Google Cloud VM (ADR-0026): `infra/gcp/` (compose override with
+  Caddy for HTTPS, the production settings by name, `new-env.sh`, the backup timer),
+  `scripts/backup.sh` and `scripts/restore-check.sh` (nightly dump and files to a private bucket,
+  the restore drill), and `make smoke-live` for the deployed site (RUNBOOK §37–§39).
+- M9 (#75): `MESSAGING_PROVIDER=disabled` for a deployment while WhatsApp may not send
+  (reminders-and-messaging R23). Nothing is sent; each message shows "Not sent: WhatsApp messages
+  are switched off for now" (`MSG_CHANNEL_DISABLED`), with no retry, no alert to the desk and no
+  SMS fallback. Allowed in production; the console provider stays refused there.
+- M7e (#73): the installable app and pop-up alerts (web push) for patients and staff (spec
+  web-push; ADR-0025). MediEase installs from the browser and shows an offline page; staff and
+  patients turn alerts on per device (Settings → Notifications, portal Account) and per kind.
+  Every notice also goes by push with fixed words per kind, never a name, time or medicine, held
+  until 08:00 at night; expired devices are disabled. Appointment and follow-up reminders now
+  reach app users without WhatsApp (status `SENT_IN_APP`). Migrations `0043`, `0044`; contracts
+  0.52.0, 0.53.0; settings `VAPID_*`, `PUSH_PROVIDER`, `PUBLIC_READS_PER_MINUTE`,
+  `TRUSTED_PROXY_SECRET`; `make vapid-keys`; dependency `pywebpush`. Android and iPhone checks:
+  see the design §8.
+- M7b (#65): verified prescription uploads (FR-UPL-01..05, NFR-20; spec prescription-uploads;
+  ADR-0023). On `/portal/assistant` a patient account uploads a photo or PDF of a MediEase
+  prescription, or types its verification code. The file is held in quarantine, scanned by
+  ClamAV on a separate upload worker, reduced to its MediEase ID (QR or the PDF text layer; no
+  OCR) and deleted. The ID is verified against the account's own linked records, or for
+  anyone else's prescription by the patient's last 4 phone digits (24 hours, nothing linked).
+  An older version is never swapped silently: the user chooses it or the latest. The assistant
+  explains only the database record. Uploads are never shown to staff. Migration `0042`,
+  contract 0.51.0, compose services `clamav` and `upload-worker`, settings `WORKER_QUEUE` and
+  `CLAMD_*`.
+- M7a (#65): the assistant (FR-AI-01..04; spec assistant; ADR-0013, ADR-0024). A patient
+  assistant at `/portal/assistant` (booking requests by chat, appointments, the chosen
+  prescription restated from its record) and a staff assistant at `/assistant` (queue, sessions,
+  patients, book, cancel, move), both acting with the caller's own permissions; writes need an
+  explicit Confirm of a signed, single-use proposal; advice questions get a fixed referral before
+  the model. The model sits behind `LlmPort`: the console rules by default, Groq, DeepInfra or
+  OpenAI by settings (`LLM_*`). Contract 0.50.0.
+- M7a-P1 (#65): prescriptions issued from now on print layout 3 with the MediEase mark, a
+  verification code and a QR code holding only `MEDIEASE-RX:1:<id>` on every page (FR-RX-11).
+
+### Fixed
+- #30: an oversized upload or ops patient import through the web origin now answers the API's
+  413 envelope from a size-checked route handler instead of an occasional 500 from the proxy.
+
+### Security
+- M9-P3 (#86): staff password sign-in is limited to 30 attempts a minute per caller, like the
+  portal's; PostgreSQL logs constraint errors without the row's values (`log_error_verbosity=terse`);
+  Next.js 16.4.6 and the dev tree updated, so `make audit` reports nothing.
 - Next.js 16.4.0 → 16.4.3 (#49): the October 2026 out-of-band release fixing GHSA-2464-fhr4-w9xw
   (critical: remote code execution in the Image Optimization API with SVG files), GHSA-673q-mjm6-r5xr
   (critical: remote code execution in `use cache` functions) and GHSA-p3m5-59mp-jv5r (denial of
@@ -14,6 +123,43 @@ first production release.
   stays at 16.3.8 (dev only).
 
 ### Changed
+- #82 (FR-ONB-01): applying to join MediEase follows the developer's "Progressive Role Matrix"
+  design. A full-width top bar has the logo where the landing page has it and a five-step tracker;
+  "Who is applying" is two cards side by side (a clinic, a doctor with my own practice), each
+  listing what it includes; a bottom bar holds the reply promise, Back and Next; steps 2-5 are a
+  white card each. Back on step 1 returns to the landing page, and the browser's Back and Forward
+  move one step at a time. The way home keeps the landing page's language (`?lang=`), so the
+  patient app's Hindi cookie no longer switches it; the Hindi landing page's Apply links pass
+  `?lang=hi`. Fields, checks and sending are unchanged.
+- #82 (FR-AUTH-01, FR-AUTH-07): staff sign-in is one rounded card on a soft sage page, from the
+  developer's design. From 768 px the left half is a mint panel with a doctor-and-patient line
+  drawing (`public/brand/sign-in-care.svg`) and four highlights with dots; the right half has
+  the MediEase logo over the form. The form has lighter 44 px fields with an eye toggle inside
+  the password field, Forgot password under it, a dark Sign in button, a compact Sign in with
+  Google button and "Are you new? Apply to join MediEase". Forgot and reset password,
+  invitations and the clinic chooser share the frame and the dark button; patient pages are
+  unchanged.
+- #82 (FR-LND-01): the page behind cards is a warm off-white (`#FAFAF7`) and the primary teal is
+  `#0F766E` (white text 5.5:1); the queue's status dots are amber, sky and green. Landing
+  sections alternate with a light teal (`#F0FDFA`); the hero drawing drops the booked slot, is
+  capped at 384 px on tablets, and the eyebrow pill is a teal fill; second actions share Find a
+  doctor's outline; the header gains a hairline and soft shadow once the page scrolls.
+- #82 (FR-LND-01): the landing page sections run up to 1440 px with a 48 px margin. The hero has
+  the text and buttons on the left and, from tablet width up, a wordless drawing of the clinic's
+  day (`public/brand/landing-clinic-day.svg`: the queue and a prescription with its QR code) on
+  the right; "Your clinic, organised. Your patients, informed." is a large extra-bold
+  headline (square full stops in English), and Find a doctor is an outlined button that grows and
+  changes colour while pressed. The landing page's first-load check allows 210 KB (other pages
+  keep 200 KB).
+- #80 (FR-LND-01): the landing page header is a solid, full-width bar with its contents edge to
+  edge: the logo and section links on the left; a rounded language pill, Staff sign in and Apply
+  on the right. Below desktop width the extra items move into the full-screen menu, which now
+  unlocks page scrolling when it is hidden at desktop width and closes on Escape.
+- M6d-P1 (#63, D8): the public doctor fee is now the consultation price from the fee schedule,
+  shown only when the owner turns on *Show the consultation fee publicly* (*Directory*). The
+  profile `PUT` takes `show_fee` and refuses `fee_paise`; the `Doctor` body has `show_fee`
+  instead of `fee_paise`. Migration `0036` carries each M6c fee over, so public pages show the
+  same fee; `doctors.fee_paise` is deprecated (kept, unused).
 - CI (#19): web `npm audit` now blocks on production dependencies only (`--omit=dev`); the
   full-tree audit still runs but is non-blocking. Reason: braces advisory GHSA-vfj7-8cjw-p6xm
   (CVE-2026-93687, braces ≤ 3.0.3) has no patched version and is reachable only through
@@ -21,7 +167,163 @@ first production release.
   the web image). Revisit when braces is patched or Next drops `fast-glob`. `make audit` mirrors CI.
 
 ### Added
-- M6a-P8 (#49): appointment reminders, bookings to move after leave, and the owner's audit log
+- M6d-P7 (#63): plans, the trial and limits (FR-SUB-01; spec plans-and-trial). Each clinic is on Solo
+  (1 doctor, 2 people), Clinic (3, 5) or Clinic Plus (5, no limit on people), chosen by ops (Clinic by
+  default; an approved application by its doctors) and enforced on every path that adds or brings
+  back a doctor or a member (`SUB_LIMIT_REACHED`). A 14-day trial starts when the owner joins; when it
+  ends the owner sees a notice and ops a flag, and nothing locks. *Settings → Plan* for owners, a *Plan*
+  column with a picker in the ops clinic list (`SUB_PLAN_TOO_SMALL` below the clinic's use). Doctors
+  can now be brought back (`is_active: true`). Migration `0041` puts every existing clinic on Clinic
+  Plus with no trial; contract 0.49.0.
+- M6d-P6 (#63): report attachments on visits (FR-VIS-04; spec visit-attachments). A PDF, JPEG or
+  PNG of at most 10 MB, recognised by its first bytes, attached from the consultation screen or, by
+  the front desk, from the queue row (*Attach report…*, D7: the desk cannot open it). Opening needs
+  `CLINICAL_VIEW` and is audited; the uploader may delete within 24 hours; the visit's doctor shares
+  a report with the patient's portal (*Reports from your doctor*). New permission `ATTACHMENTS_ADD`,
+  migration `0040`, contract 0.48.0, five `VIS_` errors. The file sniffer moved to
+  `domain/shared/files.py` (certificates unchanged).
+- M6d-P5 (#63): the daily collection (FR-BIL-06; spec billing R55-R62). *Collection* for owners
+  and the front desk shows one clinic-local day's payments and refunds by mode and by doctor, the
+  net and the entries (voids listed, not counted), with an audited, formula-safe CSV export. The
+  reconciliation test (the milestone's exit criterion) checks the net against the recorded payments.
+  Contract 0.47.0.
+- M6d-P4 (#63): receipts (FR-BIL-04; spec billing R43-R54). *Print bill* gives the bill, credit
+  notes, payments and balance as a PDF on the letterhead, rendered once per state. The receipt link
+  `/r/<token>` (QR at the desk) works with the last 4 digits of the patient's phone and the
+  prescription link's lockout. The patient portal gains *Bills* with each receipt. Migration
+  `0039` (receipt links), contract 0.46.0. WhatsApp sending waits for an approved template (D6).
+- M6d-P3 (#63): payments, refunds and dues (FR-BIL-03, 05; spec billing R31-R42). Cash, UPI or
+  card payments on issued bills, partial allowed, never more than the balance. A refund after
+  a credit note leaves a bill overpaid. A void the same day with a reason. *Dues* for owners
+  and the front desk (new `COLLECTION_VIEW`), and the amount owed on queue rows and the patient
+  profile. Migration `0038`, contract 0.45.0, four `BIL_` errors.
+- M6d-P2 (#63): bills and credit notes (FR-BIL-02, 07; spec billing R13-R30; ADR-0022). Drafts
+  for a patient or from a completed visit (the doctor's consultation filled in), lines from the
+  fee schedule or typed, line and bill discounts in rupees or percent, notes. *Issue* numbers a
+  bill per financial year (`<prefix>/26-27/0001`) and freezes it. Credit notes
+  (`<prefix>/CN/26-27/0001`) reverse chosen lines once and cancel a fully credited bill. Doctors
+  see only their own bills. Screens: *Bills*, the bill page, the patient's bills, *Bill this visit*
+  in the queue. Migration `0037`, contract 0.44.0, seven `BIL_` errors.
+- M6d-P1 (#63): the clinic's fee schedule (FR-BIL-01; spec billing R1-R12). Services
+  (consultation, follow-up, procedure, other) with an optional default price and each doctor's
+  own price, in paise (migration `0036`); every clinic starts with *Consultation* and
+  *Follow-up*. The owner's *Settings → Fees* page (amounts typed in rupees); doctors and the
+  front desk read it. New permissions `BILLING_MANAGE` and `FEES_MANAGE`, audit category
+  *Billing*, errors `BIL_SERVICE_NAME_TAKEN` and `BIL_TOO_MANY_SERVICES`; contract 0.43.0.
+- M6c-P8 (#53): the landing page at `/` for signed-out visitors (FR-LND-01..03): the clinic path
+  (problem, features, a screen per role, the 5-minute set-up promise, pilot pricing from PRD §12,
+  privacy and safety, FAQ, *Apply to join MediEase*) and the patient path (*Find a doctor*, the
+  patient app's sign-in). English and Hindi, indexable, no images, PII-free analytics events
+  queued in the page (no processor yet). Signed-in staff still land on Today.
+- M6c-P7 (#53): from search to a request (FR-DIS-08; spec discovery R11-R15). Search results open
+  the profile with `via=directory`; a clinic that has left the directory since then answers like
+  an unknown page, while its own link keeps working. The chosen time, sign-in and the request keep
+  the same rule. The portal's *Find a doctor* now opens `/find`. Contract 0.42.0.
+- M6c-P6 (#53): directory search (FR-DIS-01, 02, 04, 05; spec discovery R1-R10; ADR-0021). `/find`
+  searches doctors and clinics by name or specialty, city or PIN, specialty, language and "free in
+  the next 7 days", ordered by relevance, then place (same PIN, same city, same PIN district), then
+  the first free day. Only discoverable clinics and public doctors are ever returned. English and
+  Hindi; works without JavaScript. Migration `0035` (`pg_trgm`); contract 0.41.0.
+- M6c-P5 (#53): public profiles (FR-DIS-03, 06, 07; spec clinic-onboarding R59-R64). A clinic's
+  page shows its specialties and each doctor's languages and fee; each doctor has a profile at
+  `/c/{slug}/doctors/{id}`. Only doctors who are active, verified and shown appear. Pages are
+  indexable only when the clinic is discoverable and has not opted out; `sitemap.xml` and
+  `robots.txt` are served. Owners set languages, fees and the search-engine switch on
+  *Directory*. Contract 0.40.0.
+- M6c-P4 (#53): owners choose whether their clinic is in the MediEase directory and which doctors
+  are shown (FR-ONB-09, 10; spec clinic-onboarding R50-R55). The *Directory* page says what is in
+  the way (verification, the address, a verified and visible doctor with weekly hours). Ops can
+  suspend and reactivate a clinic (FR-ONB-05, R56-R58): suspension stops its page and booking at
+  once and withdraws its open requests, telling each patient in the app. Contract 0.39.0; errors
+  `CLN_LISTING_BLOCKED`, `CLN_DOCTOR_NOT_VERIFIED`; decline reason `CLINIC_UNAVAILABLE`.
+- M6c-P2, P3 (#53): MediEase reviews applications and approved clinics are created through the one
+  creation path (FR-ONB-03..06, 08; spec clinic-onboarding R24-R49). Ops roles `OPS_ADMIN` and
+  `OPS_REVIEWER` (every existing ops user holds both). Reviewers work a queue at
+  `/ops/applications`: take an application, open each certificate (audited, never a public link),
+  record a check per doctor, then reject with a reason the applicant is emailed, or approve. Approving
+  creates the clinic, its verified doctors and the owner's emailed invitation in one transaction;
+  the clinic goes live when the owner accepts. A clinic's public page now needs it to be `ACTIVE`
+  **and verified**; ops-created clinics are verified doctor by doctor. Rejected applications are
+  deleted 180 days after the decision. Migrations `0033`, `0034`; contract 0.37.0, 0.38.0; errors
+  `ONB_ALREADY_TAKEN`, `ONB_NOT_UNDER_REVIEW`.
+- M6c-P1 (#53): clinics and doctors with their own practice can apply to join MediEase at
+  `/apply` (FR-ONB-01, 02, 07; spec clinic-onboarding R1-R23; ADR-0020). Five short steps at 360 px
+  (158 KB): the clinic, the owner, and each doctor's registration details with the certificate
+  (PDF, JPEG or PNG, up to 5 MB, checked by its content). The owner confirms the email from a link;
+  only then does the application reach MediEase, and ops see it waiting on `/ops`. The form and
+  the "received" email say MediEase will reply within 2 working days. Nothing creates a clinic or
+  an account before approval. Limits per address, phone and email; duplicate registration numbers
+  are flagged for the reviewer; unconfirmed applications are deleted after 72 hours. English only
+  in M6c. Migration `0032`, contract 0.36.0.
+- M6b-P6 (#51): patient notifications and the live token link (FR-NTF-04, 05 for patients,
+  FR-REM-03, FR-QUE-06; spec patient-portal R55-R74; ADR-0019). The portal header has a bell with
+  the unread count and a *Notifications* screen: booking answers (accepted, declined with the
+  reason's words, another time suggested, expired), appointments booked, moved or cancelled by
+  staff, a new prescription, and medicine times from the reminder choices ("Morning medicines ·
+  08:00", never a medicine name), in English or Hindi. Each notice is written once per account and
+  event (a database constraint). The four booking answers are also emailed to a verified address,
+  without the reason. *Account -> Notifications* turns each kind off in the app or by email. Today's
+  appointments have *Live queue*, and staff can *Copy live link* from the queue row: a public page
+  with no sign-in showing the token or time, how many are ahead and who is being seen, refreshed
+  every 20 seconds, valid that day only. Migration `0031`, contract 0.35.0.
+- M6b-P5 (#51): answering booking requests (FR-BKG-04..07, FR-PRT-06 a; spec R31-R52). The
+  *Booking requests* inbox has Open and Answered lists with Accept (book the time for a chosen or
+  new record and link the patient's app), Propose another time (the hold moves; the patient
+  accepts or says no thanks in *My appointments*) and Decline (a reason the patient reads in
+  English or Hindi; a staff-only note). Exactly one answer wins, under the request's row lock
+  (`BKG_ALREADY_ANSWERED`). An unanswered request expires at its deadline, persisted by a 5-minute
+  sweep. The nav and Today show the open count; owners see the answered-in-time rate; candidates
+  show a 12-month no-show count. Migration `0030`, contract 0.34.0.
+- M6b-P4 (#51): the public clinic page `/c/{slug}` and booking requests with a soft hold
+  (FR-PUB-01..04, FR-BKG-01..03, 07, NFR-17, NFR-19; ADR-0018). A clinic's page (English and
+  Hindi, 360 px, under 200 KB) shows only what it publishes and the next 14 days of free times; an
+  unknown or inactive clinic is one plain 404. A patient with a verified account asks for a time:
+  the request holds it for the clinic's setting (default 2 hours, 30 minutes to 8 hours), stays
+  open up to 4 hours, and shows as *Requested* in *My appointments*; after the hold the time can
+  be booked again. Owners and front desk are notified (no reason, phone or age in it) and see a
+  *Booking requests* list and *Held* times in the booking drawer; booking over a hold needs
+  *Book anyway* and is audited. Limits per account, address and phone. Age and sex are optional
+  unless the clinic asks. Contract 0.33.0, migration `0029`, error codes `APT_SLOT_HELD`,
+  `PRT_REQUEST_EXISTS`, `PRT_TOO_MANY_REQUESTS`, `PRT_RATE_LIMITED`; RUNBOOK 24.
+- M6b-P3b (#51): dose tracking (FR-REM-03; portal R45–R54; decisions D4, D5). On *Today* the
+  patient marks each timed dose Taken or Skipped, with the time marked, and may change or clear it
+  from 00:00 of its day until 48 hours after its time; a past dose with no mark shows "Not recorded"
+  and is never stored; for Skipped and Not recorded the only guidance is to contact the clinic.
+  *Courses* show each version's history with counts per state. Private to the patient: no staff
+  or ops route, no audit row per mark, IDs and counts only in logs. Kept one year after the course
+  (subject to privacy and legal review); `make dose-data` exports or deletes an account's records
+  on request. Migration `0028`, contract 0.32.0.
+- M6b-P3 (#51): the medicine planner (FR-REM-03; prescriptions R21–R25; portal R28–R44;
+  decisions D1–D3, D6, D8, D9). Frequency is now any 0/1 pattern of 3 or 4 slots (or SOS, ONCE,
+  CUSTOM), read by one domain engine (`schedule.py`, `plan.py`) that the editor (via
+  `GET /rx-vocabulary`), the PDF (layout 2's Medicine schedule), the patient page and the portal use;
+  non-blocking bedtime notes for the doctor; explicit duration kinds and an optional start day;
+  with-water, warm-water and milk instructions. The portal gains a *Medicines* tab (*Today* by time
+  of day, *Courses*), the person's times of day under *Account*, and reminder choices per line and
+  slot (stored; delivery in M6b-P6). Migration `0027`, contract 0.31.0. `1-1-1` now reads "Three
+  times a day, morning, afternoon and night".
+- M6b-P2 (#51): the patient portal's screens (FR-PRT-03, 04, 05, 07; NFR-02, 10, 11; decisions
+  1A–8A). A signed-in shell with bottom tabs at 360 px (*Home*, *Appointments*, *Prescriptions*,
+  *Account*); a fresh dashboard with *Find a doctor* (an interim page until directory search,
+  M6c); My Appointments grouped by clinic, on each clinic's clock, with statuses in words; the
+  prescription page and its PDF inside the portal; linked clinics and unlinking under *Account*.
+  English and Hindi (`src/lib/i18n/portal.ts`): the language is kept on the account (migration
+  `0026`, `PATCH /portal/me`), and a `me_pt_lang` cookie sets the signed-out pages' language and a
+  new account's. Contract 0.30.0 (the clinic's `timezone` on links and appointment groups). Each
+  portal screen measured at 169–175 KB on first load; Playwright runs axe (`@axe-core/playwright`
+  4.14.0, dev-only) on every portal screen in both languages.
+- M6b-P1 (#51): linking a patient account to a clinic's record, and the read-only patient API
+  (FR-PRT-02, FR-PRT-03, FR-PRT-06 b and c, NFR-18; decisions 1A–8A). Staff invite a patient from
+  the profile's new *Patient app* card (a single-use link and QR code, shown once, 7 days); the
+  patient opens it signed in (or signs up on the way) and confirms. A verified account can also
+  choose *Save to my MediEase* on a prescription page and pass the same last-4 check, with the
+  same lockout. Either side can unlink. The portal API lists the linked clinics, appointments by
+  clinic, current prescriptions (the patient page and PDF) and reminders, all through one scope
+  of the account's active links, so another clinic's or another record's ID is 404; a new tenancy
+  suite enforces it for every `@patient` route with an ID. Migration `0025`
+  (`patient_account_links`, `patient_portal_invites`), contract 0.29.0, errors
+  `PRT_INVITE_INVALID`, `PRT_ALREADY_LINKED`, `PRT_UNVERIFIED_ACCOUNT`, audit actions
+  `patient.portal_invited`, `patient.portal_linked`, `patient.portal_unlinked`.- M6a-P8 (#49): appointment reminders, bookings to move after leave, and the owner's audit log
   (FR-APT-08, FR-APT-09, FR-AUD-03; decisions 1A–8A). A booking now gets WhatsApp reminders at
   19:00 the evening before and a set number of hours before the visit (per clinic, default 2;
   never 21:00–08:00), scheduled, moved and cancelled with the booking by the notification service
