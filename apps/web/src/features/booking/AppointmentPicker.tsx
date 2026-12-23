@@ -155,7 +155,7 @@ export function AppointmentPicker({
               <button
                 type="button"
                 onClick={() => pickDate(target)}
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-white transition-colors hover:bg-primary-hover"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 font-semibold text-white transition-colors hover:bg-brand-800"
               >
                 <CalendarDays aria-hidden="true" className="size-4" />
                 {next === undefined ? words.firstAvailable(fullDay(target)) : words.nextAvailable(fullDay(target))}
@@ -222,7 +222,7 @@ function PartOfDay({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => onChoice(selected ? null : choiceOf(offer))}
-                  className={`${CHIP} ${selected ? "border-brand-700 bg-primary text-white" : "border-brand-300 bg-brand-50 text-brand-900 hover:border-brand-700 hover:bg-brand-100"}`}
+                  className={`${CHIP} ${selected ? "border-brand-700 bg-brand-700 text-white" : "border-brand-300 bg-brand-50 text-brand-900 hover:border-brand-700 hover:bg-brand-100"}`}
                 >
                   {selected && <Check aria-hidden="true" className="size-4 shrink-0" />}
                   {time}
@@ -250,7 +250,7 @@ function PartOfDay({
                 aria-label={words.chooseLabel(span)}
                 onClick={() => onChoice(selected ? null : choiceOf(offer))}
                 className={`inline-flex min-h-11 min-w-24 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors ${
-                  selected ? "bg-primary-hover text-white" : "border border-brand-700 bg-surface text-brand-800 hover:bg-brand-50"
+                  selected ? "bg-brand-800 text-white" : "border border-brand-700 bg-surface text-brand-800 hover:bg-brand-50"
                 }`}
               >
                 {selected && <Check aria-hidden="true" className="size-4 shrink-0" />}

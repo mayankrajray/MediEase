@@ -16,7 +16,7 @@ export function FindADoctor() {
       <PortalCard id="find-soon-heading" title={s.find.soon}>
         <Link
           href={s.lang === "hi" ? "/find?lang=hi" : "/find"}
-          className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-white hover:bg-primary-hover"
+          className="inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 font-semibold text-white hover:bg-brand-800"
         >
           {s.find.search}
         </Link>

@@ -25,7 +25,7 @@ export function LanguageCookieSwitch({ language }: Readonly<{ language: PortalLa
         rememberPortalLanguage(other);
         router.refresh();
       }}
-      className="inline-flex min-h-11 items-center rounded-lg border border-slate-400 bg-surface px-3 text-sm font-medium text-slate-900 hover:bg-slate-100"
+      className="inline-flex min-h-11 items-center rounded-lg border border-slate-400 bg-white px-3 text-sm font-medium text-slate-900 hover:bg-slate-100"
     >
       {s.switchLanguage}
     </button>
