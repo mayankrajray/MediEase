@@ -1,7 +1,10 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+
+import { cx } from "@/components/ui/cx";
 
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
 import { ROLE_LABELS } from "@/features/auth/labels";
@@ -132,83 +135,120 @@ export function CreateClinicWizard({ resumeClinicId }: { resumeClinicId?: string
     );
   }
 
+  const title = (
+    <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-slate-900">
+      {clinic !== null && step !== "clinic" ? `${clinic.name}: ` : ""}
+      {HEADINGS[step]}
+    </h2>
+  );
+  const position = step === "done" ? STEPS.length : STEPS.findIndex((s) => s.id === step);
+
   return (
-    <section aria-labelledby="wizard-title" className="space-y-5">
-      <h1 id="wizard-title" className="text-2xl font-bold tracking-tight">
-        Create clinic
-      </h1>
+    <section aria-labelledby="wizard-title" className="space-y-6">
+      {/* M10-P2c (issue #102): the frame mediease_ops_redesign.html draws: back link, title, pills. */}
+      <div>
+        <Link href="/ops" className="mb-1 inline-flex items-center gap-1 text-sm font-semibold text-brand-800 hover:underline">
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          <span>Back to Clinics</span>
+        </Link>
+        <h1 id="wizard-title" className="text-2xl font-bold text-slate-900">
+          Create clinic
+        </h1>
+      </div>
 
-      <ol aria-label="Progress" className="flex flex-wrap gap-x-6 gap-y-1">
-        {STEPS.map((item, index) => {
-          const current = item.id === step;
-          const complete = step === "done" || STEPS.findIndex((s) => s.id === step) > index;
-          return (
-            <li key={item.id} aria-current={current ? "step" : undefined} className={current ? "font-bold" : ""}>
-              {index + 1}. {item.label}
-              {complete && <span> (done)</span>}
-            </li>
-          );
-        })}
-      </ol>
+      <div className="rounded-xl border border-line bg-surface p-4">
+        <ol aria-label="Progress" className="grid grid-cols-3 gap-3">
+          {STEPS.map((item, index) => {
+            const current = index === position;
+            const complete = index < position;
+            return (
+              <li
+                key={item.id}
+                aria-current={current ? "step" : undefined}
+                className={cx(
+                  "flex items-center gap-2.5 rounded-lg border p-2.5",
+                  current ? "border-brand-200 bg-brand-50" : "border-line bg-surface-muted/60",
+                )}
+              >
+                <span
+                  className={cx(
+                    "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                    current || complete ? "bg-primary text-white" : "bg-slate-100 text-slate-600",
+                  )}
+                >
+                  {complete ? "✓" : index + 1}
+                </span>
+                <span className={cx("truncate text-sm font-semibold", current ? "text-brand-900" : "text-slate-600")}>
+                  {item.label}
+                  {complete && <span className="sr-only"> (done)</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        {startedAt !== null && (
+          <div className="mt-3 text-sm text-slate-600">
+            <ElapsedTimer startedAt={startedAt} />
+          </div>
+        )}
+        {timerError !== null && (
+          <p className="mt-3 text-sm text-slate-600">The onboarding timer could not be loaded; the steps still work.</p>
+        )}
+      </div>
 
-      {startedAt !== null && <ElapsedTimer startedAt={startedAt} />}
-      {timerError !== null && (
-        <p className="text-sm text-slate-700">The onboarding timer could not be loaded; the steps still work.</p>
-      )}
+      {step === "clinic" && <ClinicStep onCreated={created} title={title} />}
 
-      <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">
-        {clinic !== null && step !== "clinic" ? `${clinic.name}: ` : ""}
-        {HEADINGS[step]}
-      </h2>
+      {step !== "clinic" && (
+        <div className="space-y-5 rounded-xl border border-line bg-surface p-6 lg:max-w-[66%]">
+          {title}
 
-      {step === "clinic" && <ClinicStep onCreated={created} />}
-
-      {step === "doctors" && clinic !== null && (
-        <DoctorsStep
-          clinicId={clinic.id}
-          doctors={doctors}
-          alreadyAdded={earlierDoctors}
-          onAdded={(doctor) => setDoctors((list) => [...list, doctor])}
-          onContinue={() => setStep("invite")}
-        />
-      )}
-
-      {step === "invite" && clinic !== null && (
-        <InviteStep
-          clinicId={clinic.id}
-          doctors={doctors}
-          invited={invited}
-          onInvited={(invitation) => setInvited((list) => [...list, invitation])}
-          onFinish={() => setStep("done")}
-        />
-      )}
-
-      {step === "done" && clinic !== null && (
-        <div className="max-w-2xl space-y-3">
-          <p>
-            <strong>{clinic.name}</strong> is created with {doctors.length + earlierDoctors}{" "}
-            {doctors.length + earlierDoctors === 1 ? "doctor" : "doctors"} and {invited.length}{" "}
-            {invited.length === 1 ? "invitation" : "invitations"}.
-          </p>
-          {invited.length > 0 && (
-            <ul className="list-disc pl-6">
-              {invited.map((person) => (
-                <li key={person.membership_id}>
-                  {person.full_name}, {ROLE_LABELS[person.role]}
-                </li>
-              ))}
-            </ul>
+          {step === "doctors" && clinic !== null && (
+            <DoctorsStep
+              clinicId={clinic.id}
+              doctors={doctors}
+              alreadyAdded={earlierDoctors}
+              onAdded={(doctor) => setDoctors((list) => [...list, doctor])}
+              onContinue={() => setStep("invite")}
+            />
           )}
-          <p>
-            The clinic becomes <strong>active</strong> when its owner accepts the invitation. Follow it in the clinics
-            list.
-          </p>
-          <Link
-            href="/ops"
-            className="inline-block rounded bg-primary px-4 py-2 font-semibold text-white hover:bg-primary-hover"
-          >
-            Back to the clinics
-          </Link>
+
+          {step === "invite" && clinic !== null && (
+            <InviteStep
+              clinicId={clinic.id}
+              doctors={doctors}
+              invited={invited}
+              onInvited={(invitation) => setInvited((list) => [...list, invitation])}
+              onFinish={() => setStep("done")}
+            />
+          )}
+
+          {step === "done" && clinic !== null && (
+            <div className="space-y-3 text-sm text-slate-900">
+              <p>
+                <strong>{clinic.name}</strong> is created with {doctors.length + earlierDoctors}{" "}
+                {doctors.length + earlierDoctors === 1 ? "doctor" : "doctors"} and {invited.length}{" "}
+                {invited.length === 1 ? "invitation" : "invitations"}.
+              </p>
+              {invited.length > 0 && (
+                <ul className="list-disc pl-6">
+                  {invited.map((person) => (
+                    <li key={person.membership_id}>
+                      {person.full_name}, {ROLE_LABELS[person.role]}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p>
+                The clinic becomes <strong>active</strong> when its owner accepts the invitation. Follow it in the clinics list.
+              </p>
+              <Link
+                href="/ops"
+                className="inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+              >
+                Back to the clinics
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </section>

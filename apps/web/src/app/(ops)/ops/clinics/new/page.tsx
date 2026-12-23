@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { CreateClinicWizard } from "@/features/ops/CreateClinicWizard";
+import { CreateClinicWizard } from "@/features/ops-console/create/CreateClinicWizard";
 
 export const metadata: Metadata = { title: "Create clinic · Ops · MediEase" };
 

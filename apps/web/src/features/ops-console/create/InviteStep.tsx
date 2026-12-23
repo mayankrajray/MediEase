@@ -12,9 +12,9 @@ import type { PostResponse } from "@/lib/api/client";
 import { fieldErrors } from "@/lib/api/field-errors";
 import { sessionPost } from "@/lib/auth/refresh";
 
-import { AcceptLink } from "./AcceptLink";
+import { AcceptLink } from "@/features/ops/AcceptLink";
 import type { AddedDoctor } from "./DoctorsStep";
-import { emptyToNull } from "./fields";
+import { emptyToNull } from "@/features/ops/fields";
 
 const PATH = "/api/v1/ops/clinics/{clinic_id}/staff-invites" as const;
 const ROLES: readonly Role[] = ["OWNER", "DOCTOR", "FRONT_DESK"];
