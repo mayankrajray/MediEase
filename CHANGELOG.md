@@ -19,6 +19,10 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #98 (M10-P2a): dark mode on the clinic and ops screens. A Sun/Moon switch in the header and an
+  Appearance page (light / dark / system, per device); the theme is set before paint, so no flash.
+  One palette flipped by CSS variables, so screens turn dark without markup changes. Landing,
+  sign-in, apply and patient pages stay light until their phases; printing stays light.
 - #92: the nightly demo job (RUNBOOK §37b): `scripts/demo-daily.sh` on a 00:05 IST timer keeps the
   demo clinics listed on the VM current (4-8 visits a day, today's bookings, the week ahead) and
   creates one more invented clinic after 30 days. It refuses any clinic that is not a bundled demo.

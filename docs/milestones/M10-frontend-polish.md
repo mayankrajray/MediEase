@@ -33,7 +33,7 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | Landing pricing: new prices and the monthly/yearly toggle | ▶ 22 Dec 2026 (issue #94, `m10/94-pricing`) |
-| P2a | Theming foundation: dark tokens in `@theme`, the Sun/Moon header toggle, an Appearance setting, FOUC guard | todo |
+| P2a | Theming foundation: dark tokens in `@theme`, the Sun/Moon header toggle, an Appearance setting, FOUC guard | ▶ 23 Dec 2026 (issue #98, `m10/98-dark-foundation`) |
 | P2b | Ops console + the shared shell: collapsible sidebar, remove "demo", ops redesign | todo |
 | P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | todo |
 | P4 | Patient portal (mobile, 200 KB budget) | todo |
@@ -73,3 +73,39 @@ control show no figures), confirmed 22 Dec 2026.
 
 Files: `apps/web/src/lib/i18n/landing.ts` (prices, types, strings), `features/landing/Landing.tsx`
 (section), `features/landing/landing-theme.css` (toggle), `features/landing/Landing.test.tsx`.
+
+
+## M10-P2a — Dark mode foundation (issue #98)
+
+**Requirement:** DESIGN.md §1a, NFR-12 (accessibility). **Scope:** clinic and ops screens only.
+
+**How it works**
+- `lib/theme/theme.ts` holds the preference (`mediease-theme-pref` in `localStorage`: light /
+  dark / **system**, default system) and the `dark` class on `<html>`; nothing is stored on the
+  server. `THEME_SCRIPT` is a nonce'd inline script the clinic and ops layouts render
+  (`ThemeScript`) so the class is set before paint — no white flash. `ThemeSync` keeps it right
+  on navigation, in another tab, and when the device flips with "system"; it also removes the class
+  when leaving for a not-yet-dark surface.
+- `globals.css` defines the dark palette under `html.dark` (`@media screen` only, so print
+  stays light), redefining the same colour tokens every screen already uses — so screens turn dark
+  with **no markup change**. New fill tokens `--color-primary`/`-hover`, `--color-danger-fill`,
+  `--color-success-fill` keep white text at AA in both themes.
+- The header's Sun↔Moon button (`ThemeToggle`) is the quick switch; the **Appearance** page
+  (`/settings/appearance` for staff, `/ops/appearance` for ops) offers all three choices.
+
+**Codemod (light is unchanged; only dark benefits):** `bg-white` → `bg-surface` (88),
+`bg-brand-700` → `bg-primary` (41), `hover:bg-brand-800` → `hover:bg-primary-hover` (20),
+`bg-danger`/`bg-success` fills → `-fill` tokens, one timeline dot `border-white` →
+`border-surface`. Each new value equals the old one in light mode, so light-only pages (landing,
+auth, apply, patient) are visually identical.
+
+**Acceptance**
+1. On a clinic or ops screen, the Sun/Moon button and the Appearance page switch light↔dark; the
+   choice persists across reloads and tabs; "system" follows the device.
+2. No flash for a dark-mode user on first load.
+3. Landing, sign-in, apply and patient pages stay light.
+4. Printed prescriptions, bills and receipts stay light.
+5. `axe` clean at 1366 and 360 px in both themes; text pairs meet AA (see DESIGN.md §1a).
+
+**Not here (next phases):** the landing/auth/apply/patient surfaces go dark when each is
+redesigned (P3, P4); the ops redesign and collapsible sidebar are P2b.

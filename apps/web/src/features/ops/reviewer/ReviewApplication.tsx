@@ -242,7 +242,7 @@ function DoctorCard({
 
   const id = `doctor-${doctor.position}`;
   return (
-    <article aria-labelledby={`${id}-name`} className="space-y-3 rounded-card border border-slate-200 bg-white p-4">
+    <article aria-labelledby={`${id}-name`} className="space-y-3 rounded-card border border-slate-200 bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={`${id}-name`} className="font-semibold">
           {doctor.position}. {doctor.name} {doctor.is_owner && <span className="text-sm font-normal text-slate-700">(owner)</span>}

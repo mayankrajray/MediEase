@@ -41,7 +41,7 @@ function Shell({ id, label, error, children }: { id: string; label: string; erro
       {children}
       {error !== undefined && (
         <p id={`${id}-error`} className={ERROR}>
-          <span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-danger text-[0.625rem] font-bold text-white">
+          <span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-danger-fill text-[0.625rem] font-bold text-white">
             !
           </span>
           {error}

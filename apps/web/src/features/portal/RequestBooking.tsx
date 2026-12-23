@@ -201,7 +201,7 @@ function RequestForm({
         </Alert>
         <Link
           href="/portal/appointments"
-          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brand-700 px-4 font-semibold text-white transition-colors hover:bg-brand-800 sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-primary px-4 font-semibold text-white transition-colors hover:bg-primary-hover sm:w-auto"
         >
           {words.form.goAppointments}
         </Link>

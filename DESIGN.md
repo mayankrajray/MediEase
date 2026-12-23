@@ -62,6 +62,28 @@ Attention `#E8A23A` is 2.2:1 on white: a fill, border or icon beside words, neve
 
 Queue status dots (`StatusBadge`): waiting `#F59E0B`, with doctor `#0EA5E9`, done `#10B981`. The badge stays muted (a 50 fill, 900 text, 300 ring); the dot carries the colour. The dots are 2.1-2.8:1 on white, so they never stand alone or become text colour.
 
+## 1a. Dark mode (M10-P2a, issue #98)
+
+One palette, flipped by CSS variables. The clinic and ops screens read the colour tokens in §1;
+under `html.dark` (set by `lib/theme/theme.ts`) those tokens are redefined to a dark set
+(`globals.css`, adapted from `mediease_dark_mode_design.md`), so every screen turns dark without
+markup changes. Canvas `#0B1317`, surface `#121E24`, ink `#E7F0F3` (14:1). The brand scale
+mirrors: in dark, `brand-700` is the mint `#5EEAD4` for links, rings and active items, while
+filled buttons keep `#0F766E` (semantic `--color-primary`, white text 5.5:1). Fills with white
+text use `--color-primary`, `--color-danger-fill`, `--color-success-fill`, which pass AA in both
+themes.
+
+- **Scope now:** clinic and ops only. Landing, sign-in, apply and patient pages stay light until
+  their own phases (they have hand-tuned page styles); only those two surfaces render `ThemeScript`
+  and `ThemeSync`.
+- **Preference:** light / dark / **system** (default), per device, in `localStorage`
+  (`mediease-theme-pref`), never on the server. The header's Sun↔Moon button is the quick switch;
+  an **Appearance** page (`/settings/appearance`, `/ops/appearance`) offers all three.
+- **No flash:** `ThemeScript` sets the class before paint, with the response's CSP nonce.
+- **Print** (`@media print`) stays light: prescriptions, bills and receipts.
+- New or redesigned code uses the semantic tokens (`bg-surface`, `text-ink`, `border-line`, …) and
+  the fill tokens above, never a raw `bg-white` or a `*-700` fill behind white text.
+
 ## 2. Typography
 
 - **Manrope** on the landing, sign-in, apply, clinic and ops surfaces, weights 400, 500, 600, 700

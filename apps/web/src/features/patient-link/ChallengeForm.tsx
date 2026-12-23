@@ -10,7 +10,7 @@ function TopBar({ language, switchHref, label }: Readonly<{ language: PageLangua
     <div className="flex items-center justify-between gap-3">
       <Logo />
       <a
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-semibold text-slate-900 hover:border-brand-300 hover:bg-brand-50"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold text-slate-900 hover:border-brand-300 hover:bg-brand-50"
         href={switchHref}
         hrefLang={language === "hi" ? "en" : "hi"}
       >
@@ -63,7 +63,7 @@ export function ChallengeForm({
         </p>
       )}
       {!locked && (
-        <form method="post" action={`${base}/${encodeURIComponent(token)}/verify`} className="space-y-4 rounded-card border border-line bg-white p-5 shadow-card">
+        <form method="post" action={`${base}/${encodeURIComponent(token)}/verify`} className="space-y-4 rounded-card border border-line bg-surface p-5 shadow-card">
           <div className="flex items-start gap-3">
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700">
               <LockKeyhole className="size-5" />
@@ -91,11 +91,11 @@ export function ChallengeForm({
               required
               aria-describedby={problem === undefined ? "last4-help" : "last4-help challenge-problem"}
               aria-invalid={problem === undefined ? undefined : true}
-              className="mt-2 min-h-14 w-40 rounded-lg border border-slate-400 bg-white px-3 text-center font-mono text-2xl tracking-[0.4em] text-slate-900 shadow-xs hover:border-slate-600 focus-visible:border-brand-700 focus-visible:outline-brand-700 aria-[invalid=true]:border-danger"
+              className="mt-2 min-h-14 w-40 rounded-lg border border-slate-400 bg-surface px-3 text-center font-mono text-2xl tracking-[0.4em] text-slate-900 shadow-xs hover:border-slate-600 focus-visible:border-brand-700 focus-visible:outline-brand-700 aria-[invalid=true]:border-danger"
             />
           </div>
           <input type="hidden" name="lang" value={language} />
-          <button type="submit" className="flex min-h-12 w-full items-center justify-center rounded-lg bg-brand-700 px-5 font-semibold text-white shadow-sm hover:bg-brand-800">
+          <button type="submit" className="flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-5 font-semibold text-white shadow-sm hover:bg-primary-hover">
             {strings.open}
           </button>
         </form>
@@ -109,7 +109,7 @@ export function LinkProblem({ language, message }: Readonly<{ language: PageLang
   return (
     <main lang={language} className="mx-auto max-w-md space-y-5 px-4 pb-10 pt-3 text-base text-slate-900">
       <Logo />
-      <div className="flex items-start gap-3 rounded-card border border-danger-line bg-white p-5 shadow-card">
+      <div className="flex items-start gap-3 rounded-card border border-danger-line bg-surface p-5 shadow-card">
         <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
           <CircleAlert className="size-5" />
         </span>

@@ -71,7 +71,7 @@ function NameDialog({
           <button
             type="submit"
             disabled={name.trim() === "" || saving}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2 font-medium text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none"
           >
             {saving ? "Saving…" : "Save"}
           </button>
@@ -187,7 +187,7 @@ export function LibraryDrawer({
         {templates.length > 0 && <p className="text-sm text-slate-700">Apply replaces the medicines, advice and follow-up being written.</p>}
         <ul className="space-y-2">
           {templates.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-slate-200 bg-white p-2">
+            <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-slate-200 bg-surface p-2">
               <span>
                 <span className="font-medium">{t.name}</span>
                 <span className="block text-sm text-slate-700">
@@ -200,7 +200,7 @@ export function LibraryDrawer({
                   type="button"
                   aria-label={`Apply template ${t.name}`}
                   onClick={() => onApply(t)}
-                  className="rounded-lg bg-brand-700 px-3 py-1 font-semibold text-white hover:bg-brand-800"
+                  className="rounded-lg bg-primary px-3 py-1 font-semibold text-white hover:bg-primary-hover"
                 >
                   Apply
                 </button>
@@ -232,7 +232,7 @@ export function LibraryDrawer({
         {favourites.length === 0 && <p className="text-slate-700">None yet. Use Save as favourite on a line.</p>}
         <ul className="space-y-2">
           {favourites.map((f) => (
-            <li key={f.id} className="flex items-center justify-between gap-2 rounded-card border border-slate-200 bg-white p-2">
+            <li key={f.id} className="flex items-center justify-between gap-2 rounded-card border border-slate-200 bg-surface p-2">
               <span>
                 <span className="font-medium">{f.name}</span>
                 <span className="block text-sm text-slate-700">{lineSummary(f.item)}</span>

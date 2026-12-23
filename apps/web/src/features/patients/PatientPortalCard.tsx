@@ -227,7 +227,7 @@ export function PatientPortalCard({ patient }: Readonly<{ patient: Patient }>) {
               width={192}
               height={192}
               alt="QR code of the patient app invitation"
-              className="mx-auto rounded-card border border-line bg-white sm:mx-0"
+              className="mx-auto rounded-card border border-line bg-surface sm:mx-0"
             />
           )}
           <div className="min-w-0 flex-1 space-y-2">

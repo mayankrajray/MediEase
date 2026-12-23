@@ -48,7 +48,7 @@ export function PlanPage() {
       {error !== null && <ErrorNotice error={error} />}
       {subscription === undefined && error === null && <p role="status">Loading the plan…</p>}
       {subscription !== undefined && (
-        <div className="space-y-4 rounded-card border border-slate-200 bg-white p-4 shadow-card">
+        <div className="space-y-4 rounded-card border border-slate-200 bg-surface p-4 shadow-card">
           <dl className="grid gap-3 sm:grid-cols-2">
             <div>
               <dt className="text-sm font-medium text-slate-700">Doctors</dt>

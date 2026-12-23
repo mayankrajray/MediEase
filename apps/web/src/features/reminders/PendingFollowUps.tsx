@@ -165,7 +165,7 @@ export function PendingFollowUps() {
                         <button
                           type="button"
                           onClick={() => setBooking(item)}
-                          className="inline-flex min-h-8 items-center justify-center gap-2 rounded-lg bg-brand-700 px-3 py-1 text-sm font-medium text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none"
+                          className="inline-flex min-h-8 items-center justify-center gap-2 rounded-lg bg-primary px-3 py-1 text-sm font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none"
                         >
                           Book follow-up{" "}<span className="sr-only">for {item.patient_name}</span>
                         </button>

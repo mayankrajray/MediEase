@@ -48,7 +48,7 @@ const CTA = "me-cta";
 // button (the hero's "Find a doctor"; the developer, 29 Nov 2026: keep that hierarchy everywhere).
 // On press it turns a lighter teal (brand-700, 5.5:1 on white).
 const OUTLINE =
-  "inline-flex min-h-12 items-center justify-center rounded-lg border border-brand-200 bg-white px-5 font-semibold text-brand-800 shadow-sm hover:border-brand-300 hover:text-brand-950 active:text-brand-700";
+  "inline-flex min-h-12 items-center justify-center rounded-lg border border-brand-200 bg-surface px-5 font-semibold text-brand-800 shadow-sm hover:border-brand-300 hover:text-brand-950 active:text-brand-700";
 const NAV_LINK = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 transition-colors duration-200 ease-brand hover:bg-slate-100 hover:text-slate-900 ${SQUASH}`;
 
 const LANG_PILL = `inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-3.5 text-sm font-medium text-slate-700 transition-colors duration-200 ease-brand hover:bg-slate-100 hover:text-slate-900 ${SQUASH}`;
@@ -79,7 +79,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
     <div lang={language} className={cx(BRAND_FONT, "min-h-screen bg-canvas text-slate-900")}>
       <LandingAnalytics lang={language} />
       <LandingMotion />
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-2">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:p-2">
         {w.skip}
       </a>
 
@@ -156,7 +156,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
             <ol className="mt-10 grid gap-6 sm:grid-cols-3">
               {w.how.steps.map((step, i) => (
                 <li key={step.title} className="relative">
-                  <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-brand-700 font-semibold text-white" data-numeric>
+                  <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-primary font-semibold text-white" data-numeric>
                     {i + 1}
                   </span>
                   <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
@@ -357,7 +357,7 @@ function IconTile({ children, onTint = false }: { children: ReactNode; onTint?: 
       // On a tinted section the teal-50 fill would vanish into the background, so it turns white.
       className={cx(
         "grid size-10 shrink-0 place-items-center rounded-xl text-brand-700 ring-1 ring-inset",
-        onTint ? "bg-white ring-brand-200" : "bg-brand-50 ring-brand-100",
+        onTint ? "bg-surface ring-brand-200" : "bg-brand-50 ring-brand-100",
       )}
     >
       {children}

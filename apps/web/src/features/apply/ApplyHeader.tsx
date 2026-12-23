@@ -42,7 +42,7 @@ export function ApplyHeader({ current, homeHref = "/" }: { current?: number; hom
                 )}
                 {i === current ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 font-semibold text-brand-800">
-                    <span aria-hidden="true" className="me-apply-num grid size-4 place-items-center rounded-full bg-brand-700 text-white" data-numeric>
+                    <span aria-hidden="true" className="me-apply-num grid size-4 place-items-center rounded-full bg-primary text-white" data-numeric>
                       {i + 1}
                     </span>
                     {name}

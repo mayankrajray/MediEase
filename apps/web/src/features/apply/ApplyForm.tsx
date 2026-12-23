@@ -582,7 +582,7 @@ export function ApplyForm({ homeHref = "/?lang=en" }: { homeHref?: string } = {}
         {/* Step 1's bar under the cards: the reply promise (one element, the same words as the
             emails, D3) and Next. */}
         {step === "kind" && (
-          <div className="w-full border-t border-line bg-white px-4 py-4 sm:px-6">
+          <div className="w-full border-t border-line bg-surface px-4 py-4 sm:px-6">
             <div className="me-apply-wide mx-auto flex flex-col items-center justify-between gap-4 sm:flex-row">
               <p className="me-apply-note">{REPLY_PROMISE}</p>
               {/* Step 1's Back leaves the form for the page it came from, in that page's language. */}
@@ -639,7 +639,7 @@ function KindCard({
         aria-describedby={`${id}-description ${id}-includes`}
       />
       <span className="mb-5 flex items-center justify-between">
-        <span aria-hidden="true" className={cx("grid size-12 place-items-center rounded-xl transition-colors", checked ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-700")}>
+        <span aria-hidden="true" className={cx("grid size-12 place-items-center rounded-xl transition-colors", checked ? "bg-primary text-white" : "bg-slate-100 text-slate-700")}>
           <Icon className="size-6" />
         </span>
         <span
@@ -649,7 +649,7 @@ function KindCard({
             checked ? "border-brand-200 bg-brand-50 text-brand-800" : "border-slate-200 bg-slate-50 text-slate-600",
           )}
         >
-          <span className={cx("size-2 rounded-full", checked ? "bg-brand-700" : "bg-slate-400")} />
+          <span className={cx("size-2 rounded-full", checked ? "bg-primary" : "bg-slate-400")} />
           {checked ? "Selected" : "Select"}
         </span>
       </span>

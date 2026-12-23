@@ -340,7 +340,7 @@ gone, a collapsible sidebar, and one unified sign-in entry. **Design:**
 | Phase | Scope | Status |
 |---|---|---|
 | M10-P1 | Landing pricing: ₹2,000 / ₹3,500 / ₹5,000, a monthly/yearly toggle (yearly = 11 months), GST-inclusive, EN + HI | ▶ 22 Dec 2026: issue #94, branch `m10/94-pricing` |
-| M10-P2a | Theming foundation: dark tokens in `@theme`, header Sun/Moon toggle, Appearance setting, FOUC guard | ◻ todo |
+| M10-P2a | Theming foundation: dark tokens, header Sun/Moon toggle, Appearance page, no-flash guard (clinic + ops) | ▶ 23 Dec 2026: issue #98, branch `m10/98-dark-foundation` |
 | M10-P2b | Ops + shared shell: collapsible sidebar, remove "demo", ops redesign | ◻ todo |
 | M10-P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ◻ todo |
 | M10-P4 | Patient portal (mobile, 200 KB budget) | ◻ todo |

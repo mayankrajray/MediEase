@@ -71,7 +71,7 @@ export function PatientVisits({ patientId }: Readonly<{ patientId: string }>) {
       {items !== undefined && items.length > 0 && (
         <ol className="space-y-3">
           {items.map((v) => (
-            <li key={v.id} className="rounded-card border border-line bg-white p-3">
+            <li key={v.id} className="rounded-card border border-line bg-surface p-3">
               <p className="flex flex-wrap items-baseline justify-between gap-2">
                 <Link href={visitPath(v.id)} className="font-semibold text-brand-800 underline underline-offset-2 hover:text-brand-900">
                   {formatDateTime(v.started_at, clinic.timezone)}
