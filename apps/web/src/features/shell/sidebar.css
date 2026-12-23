@@ -1,27 +1,114 @@
 /*
  * M10-P2b (issue #100): the shared shell's sidebar collapses on desktop. Imported by Shell only, so
  * pages without the shell (the patient pages' 200 KB budget) never load it. `lib/shell/sidebar.ts`
- * puts `sidebar-collapsed` on <html>; from lg up that hides the fixed column (it has class
- * `app-sidebar`). Below lg the column is already hidden and the drawer is used, so this does
- * nothing there.
+ * puts `sidebar-collapsed` on <html>; from lg up that narrows the fixed column (class
+ * `app-sidebar`) to a 4rem rail: the emblem, which is the "Show the sidebar" button, and the
+ * links as icons.
+ * Below lg the column is already hidden and the drawer is used, so this does nothing there.
  */
 
 .app-sidebar {
-  transition:
-    width 220ms var(--ease-brand),
-    opacity 200ms var(--ease-brand);
+  transition: width 220ms var(--ease-brand);
 }
+
+/* Open: the logo with "Hide the sidebar" beside it; the rail's button is not shown. */
+.sidebar-expand {
+  display: none;
+}
+
+/* The rail's button: the emblem, swapped for the panel icon on hover or keyboard focus. */
+.sidebar-expand > * {
+  grid-area: 1 / 1;
+  transition: opacity 150ms var(--ease-brand);
+}
+.sidebar-expand-icon {
+  opacity: 0;
+}
+.sidebar-expand:hover .sidebar-expand-logo,
+.sidebar-expand:focus-visible .sidebar-expand-logo {
+  opacity: 0;
+}
+.sidebar-expand:hover .sidebar-expand-icon,
+.sidebar-expand:focus-visible .sidebar-expand-icon {
+  opacity: 1;
+}
+
 @media (width >= 64rem) {
   html.sidebar-collapsed .app-sidebar {
-    width: 0 !important;
-    border-right-width: 0 !important;
+    width: 4rem !important;
+    overflow-x: hidden;
+  }
+  html.sidebar-collapsed .sidebar-head {
+    justify-content: center;
+    padding-inline: 0.75rem;
+  }
+  html.sidebar-collapsed .sidebar-brand,
+  html.sidebar-collapsed .sidebar-collapse {
+    display: none;
+  }
+  html.sidebar-collapsed .sidebar-expand {
+    display: grid;
+  }
+
+  /* The rail keeps the links as icons: names stay for screen readers and show in a bubble on
+     hover or focus (RailTooltip.tsx), group headings give way to a thin divider, a waiting count
+     sits on the icon's corner. */
+  html.sidebar-collapsed .app-sidebar .nav-group-heading {
+    display: none;
+  }
+  html.sidebar-collapsed .app-sidebar nav > ul > li + li {
+    border-top: 1px solid var(--color-line);
+    padding-top: 0.75rem;
+  }
+  html.sidebar-collapsed .app-sidebar .nav-link {
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+  }
+  html.sidebar-collapsed .app-sidebar .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
     overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html.sidebar-collapsed .app-sidebar .nav-badge {
+    position: absolute;
+    top: -0.125rem;
+    right: -0.125rem;
+    min-width: 1rem;
+    padding-inline: 0.25rem;
+    font-size: 0.625rem;
+    line-height: 1rem;
+    text-align: center;
+  }
+
+  /* The whole rail opens the sidebar: its empty space has the left-right resize cursor and opens
+     on a click (RailTooltip.tsx), and pointing at it turns the emblem into the panel icon, as
+     pointing at the emblem does. Links and buttons keep the hand cursor and their own action. */
+  html.sidebar-collapsed .app-sidebar {
+    cursor: ew-resize;
+  }
+  html.sidebar-collapsed .app-sidebar a,
+  html.sidebar-collapsed .app-sidebar button {
+    cursor: pointer;
+  }
+  html.sidebar-collapsed .app-sidebar:hover:not(:has(a:hover)) .sidebar-expand-logo {
     opacity: 0;
-    pointer-events: none;
+  }
+  html.sidebar-collapsed .app-sidebar:hover:not(:has(a:hover)) .sidebar-expand-icon {
+    opacity: 1;
+  }
+  html.sidebar-collapsed .app-sidebar:hover:not(:has(a:hover)) .sidebar-expand {
+    background-color: var(--color-slate-100);
+    color: var(--color-slate-900);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .app-sidebar {
+  .app-sidebar,
+  .sidebar-expand > * {
     transition: none;
   }
 }

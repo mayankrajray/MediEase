@@ -116,12 +116,19 @@ redesigned (P3, P4); the ops redesign and collapsible sidebar are P2b.
 
 **Requirement:** DESIGN.md, FR-UX-04. **Scope:** the shared clinic/ops shell. Stacked on #98.
 
-- **Collapsible sidebar (desktop).** A header button (`SidebarToggle`) hides or shows the
-  fixed left column from `lg` up. The choice is per device (`mediease-sidebar` in
+- **Collapsible sidebar (desktop).** The hide/show control (`SidebarToggle`) sits in the sidebar
+  head, to the right of the logo, from `lg` up. Collapsed, the column becomes a 4rem rail: the
+  emblem, which is the "Show the sidebar" button and turns into the panel icon on hover or
+  keyboard focus, and below it the links as icons (names on hover and for screen readers, a thin
+  divider between groups, waiting counts on the icon's corner) (developer, 23 Dec 2026). On the
+  rail, pointing at or tabbing to a link shows its name in a bubble to the right
+  (`RailTooltip.tsx`, `position: fixed` so the rail never clips it); the empty space has the
+  left-right resize cursor, turns the emblem into the panel icon, and opens the sidebar on a click.
+  The choice is per device (`mediease-sidebar` in
   `localStorage`, `lib/shell/sidebar.ts`), set before paint by `SidebarScript` so a collapsed
   sidebar never flashes open — the same no-flash pattern as the theme. `features/shell/sidebar.css`
-  (imported by `Shell` only, so the patient pages never load it) hides the
-  `.app-sidebar` column (width 0) under `html.sidebar-collapsed` at `lg`. Below `lg` nothing
+  (imported by `Shell` only, so the patient pages never load it) narrows the
+  `.app-sidebar` column under `html.sidebar-collapsed` at `lg`. Below `lg` nothing
   changes: the column is already hidden and the "Menu" button opens the off-canvas drawer.
 - **No "demo" in the shipped UI.** The platform-ops account is stored as "MediEase Ops (demo)";
   the shell strips a trailing "(demo)" from the displayed name (`shownName` in `Shell.tsx`), so
