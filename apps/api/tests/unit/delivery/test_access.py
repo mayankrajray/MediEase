@@ -117,6 +117,12 @@ EXPECTED_POLICIES = {
     "visits.complete_visit": (Access.CLINIC, Permission.CLINICAL_WRITE),
     "visits.add_addendum": (Access.CLINIC, Permission.CLINICAL_WRITE),
     "visits.list_patient_visits": (Access.CLINIC, Permission.CLINICAL_VIEW),
+    # M6d-P6 (visit-attachments R1-R10; D7): the desk attaches, only clinical roles open.
+    "attachments.add_attachment": (Access.CLINIC, Permission.ATTACHMENTS_ADD),
+    "attachments.list_attachments": (Access.CLINIC, Permission.CLINICAL_VIEW),
+    "attachments.attachment_file": (Access.CLINIC, Permission.CLINICAL_VIEW),
+    "attachments.delete_attachment": (Access.CLINIC, Permission.ATTACHMENTS_ADD),
+    "attachments.share_attachment": (Access.CLINIC, Permission.CLINICAL_WRITE),
     "prescriptions.create_prescription": (Access.CLINIC, Permission.CLINICAL_WRITE),
     "prescriptions.get_prescription": (Access.CLINIC, Permission.CLINICAL_VIEW),
     "prescriptions.replace_prescription": (Access.CLINIC, Permission.CLINICAL_WRITE),
@@ -185,8 +191,85 @@ EXPECTED_POLICIES = {
     "ops.invite_staff": (Access.OPS, None),
     # M5-P5 (R18): counts and money per clinic, platform staff only.
     "ops.messaging_costs": (Access.OPS, None),
+    # M9-P4 (ops-clinic-usage R2): counts per clinic and week, platform staff only.
+    "ops.clinic_usage": (Access.OPS, None),
+    # M6c-P1 (clinic-onboarding R1, R12, R18): applying, confirming, and the ops list.
+    # M6c-P2 (R24): the reviewer's routes (OPS policy with the OPS_REVIEWER role).
+    "ops_applications.list_applications": (Access.OPS, None),
+    "ops_applications.get_application": (Access.OPS, None),
+    "ops_applications.certificate": (Access.OPS, None),
+    "ops_applications.take": (Access.OPS, None),
+    "ops_applications.check": (Access.OPS, None),
+    "ops_applications.reject": (Access.OPS, None),
+    # M6c-P3 (R41, R45): approval and the verification of ops-created clinics.
+    "ops_applications.approve": (Access.OPS, None),
+    "ops_verification.verify_doctor": (Access.OPS, None),
+    "ops_verification.verify_clinic": (Access.OPS, None),
+    # M6c-P4 (R50-R58): suspension (OPS_ADMIN) and the owner's listing.
+    "ops_suspension.suspend": (Access.OPS, None),
+    "ops_suspension.reactivate": (Access.OPS, None),
+    # M6d-P7 (plans R6, R8): the owner's plan view and ops' plan choice.
+    "subscriptions.get_subscription": (Access.CLINIC, Permission.CLINIC_MANAGE),
+    "subscriptions.set_plan": (Access.OPS, None),
+    "listing.get_listing": (Access.CLINIC, Permission.CLINIC_VIEW),
+    "listing.set_listing": (Access.CLINIC, Permission.CLINIC_MANAGE),
+    "listing.set_visibility": (Access.CLINIC, Permission.CLINIC_MANAGE),
+    # M6c-P5 (R61, R63): a doctor's public profile and the sitemap.
+    "listing.set_profile": (Access.CLINIC, Permission.CLINIC_MANAGE),
+    # M6d-P1 (billing R6): the fee schedule.
+    "fees.get_fees": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "fees.add_service": (Access.CLINIC, Permission.FEES_MANAGE),
+    "fees.change_service": (Access.CLINIC, Permission.FEES_MANAGE),
+    "fees.set_doctor_price": (Access.CLINIC, Permission.FEES_MANAGE),
+    "bills.list_bills": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.draft_bill": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.get_bill": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.change_bill": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.discard_bill": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.issue_bill": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.credit_bill": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.record_payment": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.void_payment": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "dues.list_dues": (Access.CLINIC, Permission.COLLECTION_VIEW),
+    "collection.get_collection": (Access.CLINIC, Permission.COLLECTION_VIEW),
+    "collection.export_collection": (Access.CLINIC, Permission.COLLECTION_VIEW),
+    "bills.download_receipt": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.get_receipt_link": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "bills.reset_receipt_link": (Access.CLINIC, Permission.BILLING_MANAGE),
+    "public_links.view_link_receipt": (Access.PUBLIC, None),
+    "public_links.link_receipt_pdf": (Access.PUBLIC, None),
+    "portal_records.list_bills": (Access.PATIENT, None),
+    "portal_records.bill_receipt_pdf": (Access.PATIENT, None),
+    "portal_records.list_attachments": (Access.PATIENT, None),
+    "portal_records.attachment_file": (Access.PATIENT, None),
+    "public_sitemap.sitemap": (Access.PUBLIC, None),
+    # M6c-P6 (discovery R1-R10): directory search.
+    "public_search.clinics": (Access.PUBLIC, None),
+    "public_search.doctors": (Access.PUBLIC, None),
+    "public_applications.submit": (Access.PUBLIC, None),
+    "public_applications.confirm": (Access.PUBLIC, None),
     # Ops imports patients but cannot browse them (spec patients §2, M2-P4).
     "ops.import_patients": (Access.OPS, None),
+    # M7a (spec assistant R1, R9): the patient and staff assistants.
+    "assistant.patient_turn": (Access.PATIENT, None),
+    "assistant.patient_confirm": (Access.PATIENT, None),
+    "assistant.staff_turn": (Access.CLINIC, Permission.APPOINTMENTS_MANAGE),
+    "assistant.staff_confirm": (Access.CLINIC, Permission.APPOINTMENTS_MANAGE),
+    # M7b (prescription-uploads R1-R17): a patient account's own uploads; no staff route at all.
+    "prescription_uploads.upload": (Access.PATIENT, None),
+    "prescription_uploads.by_code": (Access.PATIENT, None),
+    "prescription_uploads.get_upload": (Access.PATIENT, None),
+    "prescription_uploads.challenge": (Access.PATIENT, None),
+    "prescription_uploads.selection": (Access.PATIENT, None),
+    "prescription_uploads.withdraw": (Access.PATIENT, None),
+    # M7e-E2 (ADR-0025): web push devices; the config is public, devices are the caller's own.
+    "push_config.push_config": (Access.PUBLIC, None),
+    "portal_push.subscribe": (Access.PATIENT, None),
+    "portal_push.list_devices": (Access.PATIENT, None),
+    "portal_push.remove": (Access.PATIENT, None),
+    "staff_push.subscribe": (Access.AUTHENTICATED, None),
+    "staff_push.list_devices": (Access.AUTHENTICATED, None),
+    "staff_push.remove": (Access.AUTHENTICATED, None),
 }
 
 

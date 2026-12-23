@@ -24,6 +24,8 @@ class AuditCategory(StrEnum):
     MESSAGES = "MESSAGES"
     SCHEDULE = "SCHEDULE"
     SETTINGS = "SETTINGS"
+    # M6d: fees, bills, payments and receipts.
+    BILLING = "BILLING"
 
 
 CATEGORY_LABELS: dict[AuditCategory, str] = {
@@ -36,6 +38,7 @@ CATEGORY_LABELS: dict[AuditCategory, str] = {
     AuditCategory.MESSAGES: "Messages and reminders",
     AuditCategory.SCHEDULE: "Schedule",
     AuditCategory.SETTINGS: "Settings",
+    AuditCategory.BILLING: "Billing",
 }
 
 
@@ -85,6 +88,8 @@ ACTIONS: dict[A, ActionInfo] = {
         (A.PATIENT_OPTED_OUT, "Patient opted out of messages"),
         (A.PATIENT_OPTED_IN, "Patient opted back in"),
         (A.PATIENT_IMPORTED, "Imported a patient"),
+        (A.PATIENT_DATA_EXPORTED, "MediEase support exported a patient's data on request"),
+        (A.PATIENT_ERASED, "MediEase support erased a patient's personal details on request"),
         (A.PATIENT_PORTAL_INVITED, "Invited a patient to the patient app"),
         (A.PATIENT_PORTAL_LINKED, "Patient linked their records to the patient app"),
         (A.PATIENT_PORTAL_UNLINKED, "Unlinked a patient from the patient app"),
@@ -110,6 +115,12 @@ ACTIONS: dict[A, ActionInfo] = {
         (A.VISIT_ADDENDUM_ADDED, "Added an addendum"),
         (A.VISIT_VIEWED, "Viewed a consultation"),
         (A.PATIENT_VISITS_VIEWED, "Viewed a patient's visits"),
+        # M6d-P6 (FR-VIS-04): reports on visits.
+        (A.VISIT_ATTACHMENT_ADDED, "Attached a report"),
+        (A.VISIT_ATTACHMENT_OPENED, "Opened a report"),
+        (A.VISIT_ATTACHMENT_DELETED, "Deleted a report"),
+        (A.VISIT_ATTACHMENT_SHARED, "Shared a report with the patient"),
+        (A.VISIT_ATTACHMENT_UNSHARED, "Stopped sharing a report"),
     ),
     **_c(
         AuditCategory.PRESCRIPTIONS,
@@ -127,6 +138,9 @@ ACTIONS: dict[A, ActionInfo] = {
         (A.PATIENT_LINK_CREATED, "Created a prescription link"),
         (A.PATIENT_LINK_RESET, "Unlocked a prescription link"),
         (A.PATIENT_LINK_REPLACED, "Replaced a prescription link"),
+        # M7b (FR-UPL-04): an uploaded or typed prescription code verified in the patient app.
+        (A.PRESCRIPTION_UPLOAD_VERIFIED, "Patient verified a prescription in the patient app"),
+        (A.PRESCRIPTION_UPLOAD_CHALLENGE_FAILED, "Wrong answer on an uploaded prescription"),
         (A.RX_FAVOURITE_CREATED, "Saved a favourite"),
         (A.RX_FAVOURITE_UPDATED, "Changed a favourite"),
         (A.RX_FAVOURITE_DELETED, "Deleted a favourite"),
@@ -149,11 +163,49 @@ ACTIONS: dict[A, ActionInfo] = {
     **_c(
         AuditCategory.SETTINGS,
         (A.CLINIC_CREATED, "Created the clinic"),
+        # M6c-P1: platform events with no clinic; they never reach an owner's log.
+        # M7e-E2: a person's own devices for notifications (no clinic either).
+        (A.PUSH_DEVICE_ADDED, "Turned on notifications on a device"),
+        (A.PUSH_DEVICE_REMOVED, "Turned off notifications on a device"),
+        (A.APPLICATION_SUBMITTED, "Applied to join MediEase"),
+        (A.APPLICATION_EMAIL_VERIFIED, "Confirmed the application's email"),
+        (A.APPLICATION_VIEWED, "Opened a clinic application"),
+        (A.APPLICATION_CERTIFICATE_VIEWED, "Opened a registration certificate"),
+        (A.APPLICATION_TAKEN, "Took a clinic application for review"),
+        (A.APPLICATION_DOCTOR_CHECKED, "Checked a doctor's registration"),
+        (A.APPLICATION_REJECTED, "Rejected a clinic application"),
+        (A.APPLICATION_APPROVED, "Approved the clinic's application"),
+        (A.CLINIC_VERIFIED, "MediEase verified the clinic"),
+        (A.DOCTOR_VERIFIED, "MediEase verified a doctor"),
+        (A.CLINIC_SUSPENDED, "Suspended the clinic"),
+        (A.CLINIC_REACTIVATED, "Reactivated the clinic"),
+        (A.CLINIC_LISTING_CHANGED, "Changed the directory listing"),
+        (A.DOCTOR_VISIBILITY_CHANGED, "Changed a doctor's directory visibility"),
         (A.CLINIC_ACTIVATED, "Activated the clinic"),
         (A.CLINIC_UPDATED, "Changed clinic settings"),
+        # M6d-P7 (FR-SUB-01): MediEase changed the clinic's plan.
+        (A.SUBSCRIPTION_PLAN_CHANGED, "Plan changed by MediEase"),
         (A.NOTIFICATION_PREFERENCES_CHANGED, "Changed notification settings"),
         (A.RETENTION_PURGED, "Deleted expired data"),
         (A.AUDIT_EXPORTED, "Exported the audit log"),
+    ),
+    **_c(
+        AuditCategory.BILLING,
+        (A.FEES_SERVICE_ADDED, "Added a service to the fees"),
+        (A.FEES_SERVICE_CHANGED, "Changed a service's fee"),
+        (A.FEES_DOCTOR_PRICE_SET, "Set a doctor's fee"),
+        (A.BILL_DRAFTED, "Started a bill"),
+        (A.BILL_CHANGED, "Changed a draft bill"),
+        (A.BILL_DISCARDED, "Discarded a draft bill"),
+        (A.BILL_ISSUED, "Issued a bill"),
+        (A.BILL_CREDITED, "Issued a credit note"),
+        (A.PAYMENT_RECORDED, "Recorded a payment or refund"),
+        (A.PAYMENT_VOIDED, "Voided a payment or refund"),
+        (A.BILL_RECEIPT_DOWNLOADED, "Downloaded or printed a bill"),
+        (A.RECEIPT_LINK_CREATED, "Created a receipt link"),
+        (A.RECEIPT_LINK_OPENED, "Patient opened a receipt link"),
+        (A.RECEIPT_LINK_DOWNLOADED, "Patient downloaded a receipt"),
+        (A.COLLECTION_EXPORTED, "Exported the day's collection"),
     ),
 }
 
@@ -163,6 +215,7 @@ ACTOR_LABELS: dict[ActorType, str] = {
     ActorType.SYSTEM: "System",
     ActorType.PATIENT_LINK: "Patient (prescription link)",
     ActorType.PATIENT: "Patient (portal)",
+    ActorType.APPLICANT: "Clinic applicant",
 }
 
 

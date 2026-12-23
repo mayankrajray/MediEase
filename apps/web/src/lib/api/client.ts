@@ -61,9 +61,11 @@ type SuccessBody<Op> = Op extends { readonly responses: infer R }
     ? JsonOf<A>
     : R extends { readonly 201: infer B }
       ? JsonOf<B>
-      : R extends { readonly 204: object }
-        ? undefined
-        : never
+      : R extends { readonly 202: infer C }
+        ? JsonOf<C>
+        : R extends { readonly 204: object }
+          ? undefined
+          : never
   : never;
 
 type JsonRequestBody<Op> = Op extends {
@@ -210,6 +212,38 @@ export async function apiPost<P extends PostPath>(
   return (await send("POST", path, body, options)) as ApiResult<PostResponse<P>>;
 }
 
+/**
+ * M6c-P1: a `multipart/form-data` POST (the clinic application with its certificates). The
+ * browser sets the boundary, so no Content-Type is sent from here; errors are read as for JSON.
+ */
+export async function apiPostForm<P extends PostPath>(
+  path: P,
+  form: FormData,
+  options: RequestOptions = {},
+): Promise<ApiResult<PostResponse<P>>> {
+  return (await send("POST", path, form, options)) as ApiResult<PostResponse<P>>;
+}
+
+/**
+ * M9-P3: a POST whose body is a file sent as it is, with its own content type (the ops patient
+ * import takes the CSV itself, `text/csv`). A `Blob` keeps the bytes the user picked.
+ */
+export async function apiPostRaw<P extends PostPath>(
+  path: P,
+  body: Blob,
+  contentType: string,
+  options: RequestOptions = {},
+): Promise<ApiResult<PostResponse<P>>> {
+  return (await send("POST", path, new RawBody(body, contentType), options)) as ApiResult<PostResponse<P>>;
+}
+
+class RawBody {
+  constructor(
+    readonly blob: Blob,
+    readonly contentType: string,
+  ) {}
+}
+
 export async function apiPut<P extends PutPath>(
   path: P,
   body: PutBody<P>,
@@ -264,8 +298,13 @@ async function send(
       headers[CSRF_HEADER] = csrf;
     }
   }
-  let payload: string | undefined;
-  if (body !== undefined) {
+  let payload: string | FormData | Blob | undefined;
+  if (body instanceof FormData) {
+    payload = body;
+  } else if (body instanceof RawBody) {
+    headers["Content-Type"] = body.contentType;
+    payload = body.blob;
+  } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }

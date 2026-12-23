@@ -63,15 +63,22 @@ class AppEnv(StrEnum):
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 BlobBackend = Literal["local", "s3"]
-# M5-P2: the console provider; M5-P3 adds the WhatsApp Cloud API.
-MessagingProvider = Literal["console", "whatsapp_cloud"]
+# M7b: which jobs a worker claims (prescription-uploads R4).
+WorkerQueue = Literal["default", "uploads", "all"]
+# M5-P2: the console provider; M5-P3 adds the WhatsApp Cloud API; M9-P1 `disabled` (sends nothing,
+# says so on each message, allowed in production).
+MessagingProvider = Literal["console", "whatsapp_cloud", "disabled"]
 # M5-P5: the SMS fallback's provider; a real one follows L-03.
 SmsProvider = Literal["console"]
 # M6a-P3: Google sign-in, or the local-only fake (ADR-0015 decision 6).
 OidcProvider = Literal["fake", "google"]
 # M6a-P4: email over SMTP, or the console for tests (ADR-0016).
 EmailProvider = Literal["console", "smtp"]
+# M7a-P2 (ADR-0013): the assistant's model; M7c-P5 adds Mistral and NVIDIA.
+LlmProvider = Literal["console", "groq", "deepinfra", "openai", "mistral", "nvidia"]
 SmtpSecurity = Literal["starttls", "tls", "none"]
+# M7e-E3 (ADR-0025): web push through the browsers' push services, or the console.
+PushProvider = Literal["console", "webpush"]
 # M5-P3: Graph API v26.0 (released July 2026); overridable without a code change.
 _WHATSAPP_API_VERSION = "v26.0"
 _WHATSAPP_GRAPH_URL = "https://graph.facebook.com"
@@ -123,6 +130,26 @@ class AppSettings(BaseSettings):
     AUDIT_IP_SALT: SecretStr
     # Access token lifetime: 15 min by default (spec R4); 1-60 minutes allowed.
     ACCESS_TOKEN_TTL_SECONDS: int = Field(default=900, ge=60, le=3600)
+    # M7e (booking-requests R15): reads of the public pages, availability and search a minute per
+    # client address. 60 in production; compose raises it for the journeys, whose browsers all
+    # share one address.
+    PUBLIC_READS_PER_MINUTE: int = Field(default=60, ge=10, le=10_000)
+    # M9-P3: password sign-ins a minute per client address, staff and patients (30 in production,
+    # the default). Locally and in CI every browser shares one address, so .env.example raises it.
+    SIGN_INS_PER_MINUTE: int = Field(default=30, ge=5, le=10_000)
+    # M7e, A11 (ARCHITECTURE §9): the secret the web server sends with the browser's address
+    # (X-MediEase-Proxy-Secret with X-MediEase-Client-IP). Empty: the API ignores both headers
+    # and uses the connection's address, as before A11.
+    TRUSTED_PROXY_SECRET: SecretStr = SecretStr("")
+    # M7e-E2 (ADR-0025): the VAPID public key browsers subscribe with, base64url of an uncompressed
+    # P-256 point. Empty: push is not offered (the config endpoint says so).
+    VAPID_PUBLIC_KEY: str = ""
+    # M7e-E3: how the worker sends push. `console` only logs (refused in production by the
+    # worker); `webpush` signs with VAPID_PRIVATE_KEY (base64url of the raw 32-byte P-256 key, the
+    # pair of VAPID_PUBLIC_KEY) and names VAPID_SUBJECT (mailto: or https:) to the push services.
+    PUSH_PROVIDER: PushProvider = "console"
+    VAPID_PRIVATE_KEY: SecretStr = SecretStr("")
+    VAPID_SUBJECT: str = ""
     # Refresh token lifetime: 14 days by default (spec R4); 1 hour to 30 days allowed.
     REFRESH_TOKEN_TTL_SECONDS: int = Field(default=1_209_600, ge=3600, le=2_592_000)
     # Generated files such as prescription PDFs (M4-P4, ADR-0012). `local`: a directory (the
@@ -141,8 +168,18 @@ class AppSettings(BaseSettings):
     # The background worker (M5-P1): seconds to sleep when no job is due, and jobs claimed per poll.
     WORKER_POLL_SECONDS: int = Field(default=2, ge=1, le=60)
     WORKER_BATCH_SIZE: int = Field(default=10, ge=1, le=100)
+    # M7b (prescription-uploads R4): which jobs this worker claims. `default`: everything except
+    # the upload jobs; `uploads`: only them (the upload worker, beside ClamAV); `all`: both, for a
+    # single local worker. Two workers split the queue so a slow scan never delays a reminder.
+    WORKER_QUEUE: WorkerQueue = "all"
+    # M7b (R5): the clamd daemon that scans every uploaded file before anything parses it. An
+    # unreachable scanner is retried and then rejects the upload; it is never skipped.
+    CLAMD_HOST: str = Field(default="clamav", min_length=1)
+    CLAMD_PORT: int = Field(default=3310, ge=1, le=65535)
+    CLAMD_TIMEOUT_SECONDS: int = Field(default=30, ge=1, le=120)
     # Messaging (M5-P2). `console` writes a log line instead of sending; the worker refuses it in
-    # production (bootstrap.build_worker), the API never sends.
+    # production (bootstrap.build_worker), the API never sends. `disabled` (M9-P1) sends nothing
+    # and closes each message with MSG_CHANNEL_DISABLED; allowed in production.
     MESSAGING_PROVIDER: MessagingProvider = "console"
     # Fernet keys for the phone numbers stored on messages, comma-separated; the first encrypts,
     # all decrypt. Empty in local and test means a fixed development key; required when deployed.
@@ -179,6 +216,41 @@ class AppSettings(BaseSettings):
     SMTP_SECURITY: SmtpSecurity = "starttls"
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: SecretStr = SecretStr("")
+    # M9-P2: where the VM's watch (scripts/watch.sh) and `make alert-test` send operational alerts,
+    # through the email settings above. Empty: alerts are only written to the watch's journal.
+    OPS_ALERT_EMAIL: str = ""
+    # The assistant's model (M7a-P2, ADR-0013, spec assistant R1). `console` answers by rules
+    # (offline; refused in production); the others share one OpenAI-compatible adapter. Empty
+    # LLM_BASE_URL / LLM_MODEL mean the provider's defaults (adapters/llm/openai_compatible.py).
+    LLM_PROVIDER: LlmProvider = "console"
+    LLM_BASE_URL: str = ""
+    LLM_MODEL: str = Field(default="", max_length=100)
+    LLM_API_KEY: SecretStr = SecretStr("")
+    LLM_TIMEOUT_SECONDS: int = Field(default=20, ge=1, le=60)
+    # ADR-0024: in staging and production a real provider is refused until this records that the
+    # provider contract and the privacy review are done (SECURITY_AND_COMPLIANCE.md §4).
+    LLM_PATIENT_DATA_ALLOWED: bool = False
+
+    @field_validator("LLM_API_KEY")
+    @classmethod
+    def _llm_api_key(cls, value: SecretStr, info: ValidationInfo) -> SecretStr:
+        raw = value.get_secret_value().strip()
+        if not raw and info.data.get("LLM_PROVIDER", "console") != "console":
+            raise ValueError("is required unless LLM_PROVIDER=console")
+        return SecretStr(raw)
+
+    @field_validator("LLM_BASE_URL")
+    @classmethod
+    def _llm_base_url(cls, value: str, info: ValidationInfo) -> str:
+        value = value.strip().rstrip("/")
+        if not value:
+            return value
+        env = _app_env(info)
+        if value.startswith("http://") and env is not None and env.is_deployed:
+            raise ValueError(f"must use https when APP_ENV={env.value}")
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("must be an absolute http(s) URL or empty")
+        return value
 
     @field_validator("EMAIL_FROM")
     @classmethod
@@ -186,6 +258,14 @@ class AppSettings(BaseSettings):
         value = value.strip()
         if "@" not in value or any(c in value for c in "\r\n"):
             raise ValueError("must be an address like 'MediEase <no-reply@example.com>'")
+        return value
+
+    @field_validator("OPS_ALERT_EMAIL")
+    @classmethod
+    def _ops_alert_email(cls, value: str) -> str:
+        value = value.strip()
+        if value and not re.fullmatch(r"[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+", value):
+            raise ValueError("must be one plain address like you@example.com, or empty")
         return value
 
     @field_validator("SMTP_HOST")
@@ -428,6 +508,68 @@ class AppSettings(BaseSettings):
         if value and not value.startswith(("http://", "https://")):
             raise ValueError("must be an absolute http(s) URL or empty")
         return value
+
+    @field_validator("VAPID_PUBLIC_KEY")
+    @classmethod
+    def _vapid_public_key(cls, value: str) -> str:
+        """Empty, or the 65-byte uncompressed P-256 point a browser's push manager accepts."""
+        value = value.strip()
+        if not value:
+            return value
+        try:
+            raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("must be base64url") from exc
+        if len(raw) != 65 or raw[0] != 0x04:
+            raise ValueError("must be an uncompressed P-256 public key (65 bytes)")
+        return value
+
+    @field_validator("VAPID_PRIVATE_KEY")
+    @classmethod
+    def _vapid_private_key(cls, value: SecretStr, info: ValidationInfo) -> SecretStr:
+        """Empty, or the raw 32-byte P-256 private key as base64url; required for `webpush`."""
+        raw = value.get_secret_value().strip()
+        webpush = info.data.get("PUSH_PROVIDER") == "webpush"
+        if not raw:
+            if webpush:
+                raise ValueError("is required when PUSH_PROVIDER=webpush")
+            return SecretStr("")
+        try:
+            key = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("must be base64url") from exc
+        if len(key) != 32:
+            raise ValueError("must be a raw P-256 private key (32 bytes, base64url)")
+        if webpush and not info.data.get("VAPID_PUBLIC_KEY"):
+            raise ValueError("needs VAPID_PUBLIC_KEY, its public half, when PUSH_PROVIDER=webpush")
+        return SecretStr(raw)
+
+    @field_validator("VAPID_SUBJECT")
+    @classmethod
+    def _vapid_subject(cls, value: str, info: ValidationInfo) -> str:
+        """Who the push services may contact about our sending: a mailto: or an https URL."""
+        value = value.strip()
+        if not value:
+            if info.data.get("PUSH_PROVIDER") == "webpush":
+                raise ValueError("is required when PUSH_PROVIDER=webpush")
+            return value
+        if not re.fullmatch(r"mailto:[^@\s]+@[^@\s]+|https://[^\s]+", value) or len(value) > 200:
+            raise ValueError("must be mailto:address or an https URL")
+        return value
+
+    @field_validator("TRUSTED_PROXY_SECRET")
+    @classmethod
+    def _proxy_secret(cls, value: SecretStr, info: ValidationInfo) -> SecretStr:
+        """A11: empty, or a strong secret; a placeholder only in local and test."""
+        raw = value.get_secret_value().strip()
+        if not raw:
+            return SecretStr("")
+        env = _app_env(info)
+        if _PLACEHOLDER in raw and env is not AppEnv.LOCAL and env is not AppEnv.TEST:
+            raise ValueError(f"contains a '{_PLACEHOLDER}' placeholder; set the real value")
+        if len(raw) < _MIN_SIGNING_KEY_LENGTH:
+            raise ValueError(f"must be at least {_MIN_SIGNING_KEY_LENGTH} characters")
+        return SecretStr(raw)
 
     @field_validator("AUDIT_IP_SALT")
     @classmethod

@@ -40,7 +40,7 @@ export function WorkspaceSwitch({
               key={option}
               className={cx(
                 "relative cursor-pointer rounded-md px-3 py-1 text-sm font-medium transition-colors motion-reduce:transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-700",
-                checked ? "bg-white text-brand-900 shadow-sm ring-1 ring-brand-200" : "text-slate-700 hover:bg-white",
+                checked ? "bg-surface text-brand-900 shadow-sm ring-1 ring-brand-200" : "text-slate-700 hover:bg-surface",
               )}
             >
               <input

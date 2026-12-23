@@ -35,6 +35,15 @@ class Permission(StrEnum):
     USAGE_METRICS_VIEW = "USAGE_METRICS_VIEW"
     # M6a-P8 (FR-AUD-03, decision 8A): the clinic's audit log and its export. Owners only.
     AUDIT_VIEW = "AUDIT_VIEW"
+    # M6d (FR-BIL, PRD §8.1, decision B2): bills, payments and receipts for every role (a doctor's
+    # only for their own visits, checked in the use case); the fee schedule for owners only.
+    BILLING_MANAGE = "BILLING_MANAGE"
+    FEES_MANAGE = "FEES_MANAGE"
+    # M6d-P3, P5 (B2): the clinic's dues list and daily collection. Owners and the front desk.
+    COLLECTION_VIEW = "COLLECTION_VIEW"
+    # M6d-P6 (FR-VIS-04, decisions B8, D7): attach a report to a visit. Every role, so the front
+    # desk can scan one at the counter; opening it still needs CLINICAL_VIEW.
+    ATTACHMENTS_ADD = "ATTACHMENTS_ADD"
 
 
 _EVERY_ROLE = frozenset(
@@ -46,6 +55,8 @@ _EVERY_ROLE = frozenset(
         Permission.QUEUE_MOVE,
         Permission.REMINDERS_SCHEDULE,
         Permission.RX_PRINT,
+        Permission.BILLING_MANAGE,
+        Permission.ATTACHMENTS_ADD,
     }
 )
 
@@ -58,12 +69,14 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
         Permission.CLINICAL_VIEW,
         Permission.USAGE_METRICS_VIEW,
         Permission.AUDIT_VIEW,
+        Permission.FEES_MANAGE,
+        Permission.COLLECTION_VIEW,
     },
     Role.DOCTOR: _EVERY_ROLE
     | {Permission.CLINICAL_VIEW, Permission.CLINICAL_WRITE, Permission.USAGE_METRICS_VIEW},
     # Front desk sees only a "prescription issued" flag, never clinical content on screen; it may
     # print an issued prescription (RX_PRINT, spec D6).
-    Role.FRONT_DESK: _EVERY_ROLE,
+    Role.FRONT_DESK: _EVERY_ROLE | {Permission.COLLECTION_VIEW},
 }
 
 

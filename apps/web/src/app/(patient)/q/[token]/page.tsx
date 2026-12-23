@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 
+import { Alert } from "@/components/ui/Alert";
+import { Logo } from "@/components/ui/Logo";
 import { liveProblemOf, liveProblemText } from "@/features/live-queue/problems";
 import { LiveQueueView } from "@/features/live-queue/LiveQueueView";
 import { apiGet, type ApiResult, type GetResponse } from "@/lib/api/client";
+import { forwardedClient } from "@/lib/api/forwarded";
 import { pickLanguage } from "@/lib/i18n/booking-request";
 import { liveWords } from "@/lib/i18n/patient-notifications";
 import { PORTAL_LANGUAGE_COOKIE } from "@/lib/i18n/portal";
@@ -21,7 +24,7 @@ type First = ApiResult<GetResponse<"/api/v1/public/queue/{token}">>;
 /** The first answer, or the error that stands in for it. */
 async function load(token: string): Promise<First | { readonly error: unknown }> {
   try {
-    return await apiGet("/api/v1/public/queue/{token}", { pathParams: { token } });
+    return await apiGet("/api/v1/public/queue/{token}", { headers: await forwardedClient(), pathParams: { token } });
   } catch (error) {
     return { error };
   }
@@ -45,11 +48,12 @@ export default async function LiveQueuePage({
   }
   const words = liveWords(language);
   return (
-    <main lang={language} className="mx-auto max-w-md px-4 pt-6 text-base text-slate-900">
-      <h1 className="text-2xl font-bold tracking-tight">{words.heading}</h1>
-      <p role="alert" className="mt-3 font-semibold">
-        {liveProblemText(words, liveProblemOf(first.error))}
-      </p>
+    <main lang={language} className="mx-auto min-h-screen max-w-md space-y-4 bg-canvas px-4 pt-4 text-base text-slate-900">
+      <Logo />
+      <h1 className="heading-4">{words.heading}</h1>
+      <Alert tone="danger" role="alert">
+        <span className="font-semibold">{liveProblemText(words, liveProblemOf(first.error))}</span>
+      </Alert>
     </main>
   );
 }

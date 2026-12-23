@@ -281,13 +281,18 @@ def test_fr_ntf_05_a_doctor_who_turns_bookings_off_is_not_told_and_the_change_is
 ) -> None:
     doctor = world.client_for(world.a.doctor_user)
     defaults = doctor.get(f"{NOTIFICATIONS}/preferences").get_json()["items"]
-    assert {p["kind"] for p in defaults} == {k.value for k in NotificationKind}
-    assert all(p["enabled"] and p["channel"] == "IN_APP" for p in defaults)
+    # M7e: one item per kind for each staff channel, in the app and push, every one on.
+    assert sorted((p["kind"], p["channel"]) for p in defaults) == sorted(
+        (k.value, c) for k in NotificationKind for c in ("IN_APP", "PUSH")
+    )
+    assert all(p["enabled"] for p in defaults)
 
     off = {"items": [{"kind": "appointment.booked", "enabled": False}]}
     changed = _send(doctor, "PUT", f"{NOTIFICATIONS}/preferences", off)
     assert changed.status_code == 200, changed.get_json()
-    states = {p["kind"]: p["enabled"] for p in changed.get_json()["items"]}
+    states = {
+        p["kind"]: p["enabled"] for p in changed.get_json()["items"] if p["channel"] == "IN_APP"
+    }
     assert states["appointment.booked"] is False and states["appointment.arrived"] is True
     assert _send(doctor, "PUT", f"{NOTIFICATIONS}/preferences", off).status_code == 200
 
@@ -367,7 +372,8 @@ def test_fr_ntf_03_the_centre_needs_a_clinic_session(world: World) -> None:
 def test_a_dispatch_costs_one_query_per_lookup_whatever_the_recipients(
     world: World, db: Engine, uow_factory: UowFactory, session_factory: sessionmaker[Session]
 ) -> None:
-    """MessageFailed to every owner and desk: patient, members, their choices, one insert."""
+    """MessageFailed to every owner and desk: patient, members, their choices, one insert, and
+    (M7e-E3) one lookup of all their push devices; with none, no push switches are read."""
     _, appointment_id = _booked(world)
     with db.connect() as conn:
         patient_id = conn.execute(
@@ -393,7 +399,7 @@ def test_a_dispatch_costs_one_query_per_lookup_whatever_the_recipients(
         finally:
             event.remove(engine, "before_cursor_execute", count)
     assert written >= 2  # every owner and the desk
-    assert statements == ["SELECT", "SELECT", "SELECT", "INSERT"]
+    assert statements == ["SELECT", "SELECT", "SELECT", "INSERT", "SELECT"]
 
 
 # --- Retention (decision 8A) --------------------------------------------------------------------

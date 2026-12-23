@@ -11,6 +11,7 @@ route takes an ID or token without a case here, so the guard cannot be forgotten
 
 from __future__ import annotations
 
+import io
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -46,6 +47,7 @@ class Scene:
     world: World
     bina_record: str
     bina_appointment: str
+    bina_visit: str
 
 
 def _bina_notice(scene: Scene) -> str:
@@ -76,6 +78,81 @@ def _bina_proposal(scene: Scene) -> str:
     resp = propose(world, world.a, request_id, first["starts_at"], patient_id=scene.bina_record)
     assert resp.status_code == 200, resp.get_json()
     return request_id
+
+
+def _bina_bill(scene: Scene) -> str:
+    """M6d-P4: the desk issues a bill for Bina's record."""
+    desk = scene.world.client_for(scene.world.a.desk)
+    drafted = _send(
+        desk,
+        "POST",
+        "/api/v1/clinic/bills",
+        {
+            "patient_id": scene.bina_record,
+            "lines": [{"description": "Consultation", "unit_price_paise": 50000}],
+        },
+    )
+    assert drafted.status_code == 201, drafted.get_json()
+    bill_id = str(drafted.get_json()["id"])
+    issued = _send(desk, "POST", f"/api/v1/clinic/bills/{bill_id}/issue")
+    assert issued.status_code == 200, issued.get_json()
+    return bill_id
+
+
+def _bina_report(scene: Scene) -> str:
+    """M6d-P6: the doctor attaches a report to Bina's visit and shares it with her portal."""
+    doctor = scene.world.client_for(scene.world.a.doctor_user)
+    csrf = doctor.get_cookie("me_csrf", path="/")
+    assert csrf is not None
+    url = f"/api/v1/visits/{scene.bina_visit}/attachments"
+    added = doctor.post(
+        url,
+        data={"file": (io.BytesIO(b"%PDF-1.7 synthetic report"), "cbc.pdf")},
+        content_type="multipart/form-data",
+        headers={"X-CSRF-Token": csrf.value},
+    )
+    assert added.status_code == 201, added.get_json()
+    report = str(added.get_json()["id"])
+    shared = _send(doctor, "PUT", f"{url}/{report}/share", {"shared": True})
+    assert shared.status_code == 200, shared.get_json()
+    return report
+
+
+def _bina_device(s: Scene) -> str:
+    """M7e-E2: a push device of Bina's."""
+    from tests.integration.test_push_http import PORTAL_DEVICES, subscribe, subscription
+
+    resp = subscribe(s.bina, PORTAL_DEVICES, portal_csrf(s.bina), subscription(41))
+    assert resp.status_code == 201, resp.get_json()
+    return str(resp.get_json()["id"])
+
+
+def _bina_upload(scene: Scene) -> str:
+    """M7b: Bina verifies her own prescription by its printed code."""
+    made = scene.bina.post(
+        f"{PORTAL}/prescription-uploads/by-code",
+        json={"code": scene.rx_id},
+        headers=portal_csrf(scene.bina),
+    )
+    assert made.status_code == 201 and made.get_json()["state"] == "VERIFIED", made.get_json()
+    return str(made.get_json()["id"])
+
+
+def _bina_pending_upload(scene: Scene) -> str:
+    """M7b: an upload of Bina's waiting for the last-4 check (both accounts verified)."""
+    engine = create_engine(scene.world.app.config["SETTINGS"].DATABASE_URL)
+    try:
+        for email in ("asha.scope@example.test", "bina.scope@example.test"):
+            verify_email(engine, email)
+    finally:
+        engine.dispose()
+    made = scene.bina.post(
+        f"{PORTAL}/prescription-uploads/by-code",
+        json={"code": "00000000-0000-7000-8000-000000000042"},
+        headers=portal_csrf(scene.bina),
+    )
+    assert made.get_json()["state"] == "NEEDS_CHALLENGE", made.get_json()
+    return str(made.get_json()["id"])
 
 
 def _scene(world: World) -> Scene:
@@ -121,6 +198,7 @@ def _scene(world: World) -> Scene:
         world,
         bina_record,
         str(visit["appointment_id"]),
+        str(visit["id"]),
     )
 
 
@@ -136,6 +214,18 @@ PORTAL_ID_CASES: dict[str, Case] = {
     "/api/v1/portal/prescriptions/<uuid:rx_id>/pdf": (
         "GET",
         lambda s: f"{PORTAL}/prescriptions/{s.rx_id}/pdf",
+        "REQ_NOT_FOUND",
+    ),
+    # M6d-P4 (billing R52): an issued bill of Bina's record.
+    "/api/v1/portal/bills/<uuid:bill_id>/receipt.pdf": (
+        "GET",
+        lambda s: f"{PORTAL}/bills/{_bina_bill(s)}/receipt.pdf",
+        "REQ_NOT_FOUND",
+    ),
+    # M6d-P6 (visit-attachments R12): a report shared with Bina.
+    "/api/v1/portal/attachments/<uuid:attachment_id>/file": (
+        "GET",
+        lambda s: f"{PORTAL}/attachments/{_bina_report(s)}/file",
         "REQ_NOT_FOUND",
     ),
     "/api/v1/portal/links/<uuid:link_id>": (
@@ -176,15 +266,47 @@ PORTAL_ID_CASES: dict[str, Case] = {
         lambda s: f"{PORTAL}/booking-requests/{_bina_proposal(s)}/decline-proposal",
         "REQ_NOT_FOUND",
     ),
+    # M7b: Bina's uploads; Asha can neither read, choose for, answer for nor withdraw them.
+    "/api/v1/portal/prescription-uploads/<uuid:upload_id>": (
+        "GET",
+        lambda s: f"{PORTAL}/prescription-uploads/{_bina_upload(s)}",
+        "REQ_NOT_FOUND",
+    ),
+    "/api/v1/portal/prescription-uploads/<uuid:upload_id>/selection": (
+        "POST",
+        lambda s: f"{PORTAL}/prescription-uploads/{_bina_upload(s)}/selection",
+        "REQ_NOT_FOUND",
+    ),
+    "/api/v1/portal/prescription-uploads/<uuid:upload_id>/challenge": (
+        "POST",
+        lambda s: f"{PORTAL}/prescription-uploads/{_bina_pending_upload(s)}/challenge",
+        "REQ_NOT_FOUND",
+    ),
+    # M7e-E2: Bina's push device; Asha cannot turn it off.
+    "/api/v1/portal/push-subscriptions/<uuid:device_id>": (
+        "DELETE",
+        lambda s: f"{PORTAL}/push-subscriptions/{_bina_device(s)}",
+        "REQ_NOT_FOUND",
+    ),
 }
+
+# POST bodies the routes validate before they look anything up.
+_BODIES = {
+    "/api/v1/portal/prescription-uploads/<uuid:upload_id>/selection": {"choice": "UPLOADED"},
+    "/api/v1/portal/prescription-uploads/<uuid:upload_id>/challenge": {"phone_last4": "0000"},
+}
+# Bina's own answer to a check on an unknown code is a failed check, not a 404.
+_OWN_STATUS = {"/api/v1/portal/prescription-uploads/<uuid:upload_id>/challenge": 401}
 
 # Token routes have no owner to succeed for once used; Bina's own call is checked for ID routes.
 _TOKEN_RULES = {"/api/v1/portal/invites/<token>", "/api/v1/portal/invites/<token>/accept"}
 
 
-def _call(client: FlaskClient, method: str, url: str) -> TestResponse:
+def _call(
+    client: FlaskClient, method: str, url: str, body: dict[str, str] | None = None
+) -> TestResponse:
     headers = portal_csrf(client) if method != "GET" else {}
-    return client.open(url, method=method, headers=headers)
+    return client.open(url, method=method, headers=headers, json=body)
 
 
 def test_every_portal_route_with_an_id_has_a_cross_account_case(world: World) -> None:
@@ -204,12 +326,14 @@ def test_ac4_nfr_18_another_accounts_resource_is_not_found(world: World, rule: s
     method, url_of, code = PORTAL_ID_CASES[rule]
     url = url_of(scene)
 
-    resp = _call(scene.asha, method, url)
+    body = _BODIES.get(rule)
+    resp = _call(scene.asha, method, url, body)
     assert resp.status_code == 404, resp.get_json()
     assert resp.get_json()["error"]["code"] == code
     if rule not in _TOKEN_RULES:
         # The same URL works for the account it belongs to: the 404 is the scope, not the route.
-        assert _call(scene.bina, method, url).status_code in (200, 204)
+        own = _call(scene.bina, method, url, body).status_code
+        assert own in ((_OWN_STATUS[rule],) if rule in _OWN_STATUS else (200, 204))
 
 
 def test_ac4_ac5_lists_hold_only_the_accounts_own_records(world: World) -> None:

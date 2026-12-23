@@ -15,6 +15,8 @@ export interface NotificationWords {
   readonly bell: (unread: number) => string;
   readonly arrived: (unread: number) => string;
   readonly title: string;
+  /** M7c-P7 (M7): the empty list's title; `empty` says what will appear. */
+  readonly emptyTitle: string;
   readonly empty: string;
   readonly unread: string;
   readonly markAll: string;
@@ -25,6 +27,8 @@ export interface NotificationWords {
     readonly help: string;
     readonly inApp: string;
     readonly email: string;
+    /** M7e-E5: the PUSH channel, to every device the person turned alerts on for. */
+    readonly push: string;
     readonly saved: string;
     readonly kinds: Readonly<Record<PatientNotificationKind, string>>;
   };
@@ -58,16 +62,18 @@ const EN: NotificationWords = {
   bell: (n) => (n === 0 ? "Notifications" : `Notifications, ${n} unread`),
   arrived: (n) => (n === 1 ? "1 unread notification" : `${n} unread notifications`),
   title: "Notifications",
-  empty: "Nothing yet. You are told here when a clinic answers a request, books or moves an appointment, or a prescription is ready.",
+  emptyTitle: "Nothing yet",
+  empty: "You are told here when a clinic answers a request, books or moves an appointment, or a prescription is ready.",
   unread: "Unread: ",
   markAll: "Mark all as read",
   allRead: "All notifications marked as read.",
   settings: "Notification settings",
   switches: {
     title: "Notifications",
-    help: "Choose what you are told about. Email is only for answers to your booking requests.",
+    help: "Choose what you are told about, in the app and as pop-up alerts on your devices. Email is only for answers to your booking requests.",
     inApp: "In the app",
     email: "Email",
+    push: "Pop-up alert",
     saved: "Notification settings saved.",
     kinds: {
       "booking.accepted": "Booking request accepted",
@@ -79,6 +85,8 @@ const EN: NotificationWords = {
       "appointment.cancelled": "Appointment cancelled",
       "prescription.ready": "Prescription ready",
       "medicine.due": "Medicine time",
+      "appointment.reminder": "Reminder before an appointment",
+      "follow_up.due": "Follow-up reminder",
     },
   },
   liveButton: "Live queue",
@@ -89,16 +97,18 @@ const HI: NotificationWords = {
   bell: (n) => (n === 0 ? "सूचनाएँ" : `सूचनाएँ, ${n} बिना पढ़ी`),
   arrived: (n) => (n === 1 ? "1 बिना पढ़ी सूचना" : `${n} बिना पढ़ी सूचनाएँ`),
   title: "सूचनाएँ",
-  empty: "अभी कुछ नहीं। क्लिनिक आपके अनुरोध का जवाब दे, अपॉइंटमेंट बुक करे या बदले, या पर्चा तैयार हो, तो यहाँ बताया जाएगा।",
+  emptyTitle: "अभी कुछ नहीं",
+  empty: "क्लिनिक आपके अनुरोध का जवाब दे, अपॉइंटमेंट बुक करे या बदले, या पर्चा तैयार हो, तो यहाँ बताया जाएगा।",
   unread: "बिना पढ़ी: ",
   markAll: "सब पढ़ी हुई करें",
   allRead: "सभी सूचनाएँ पढ़ी हुई कर दी गईं।",
   settings: "सूचना सेटिंग",
   switches: {
     title: "सूचनाएँ",
-    help: "चुनें कि आपको किस बारे में बताया जाए। ईमेल सिर्फ़ बुकिंग अनुरोधों के जवाब के लिए है।",
+    help: "चुनें कि आपको किस बारे में बताया जाए, ऐप में और आपके डिवाइस पर पॉप-अप अलर्ट से। ईमेल सिर्फ़ बुकिंग अनुरोधों के जवाब के लिए है।",
     inApp: "ऐप में",
     email: "ईमेल",
+    push: "पॉप-अप अलर्ट",
     saved: "सूचना सेटिंग सहेज दी गई।",
     kinds: {
       "booking.accepted": "बुकिंग अनुरोध मंज़ूर",
@@ -110,6 +120,8 @@ const HI: NotificationWords = {
       "appointment.cancelled": "अपॉइंटमेंट रद्द",
       "prescription.ready": "पर्चा तैयार",
       "medicine.due": "दवा का समय",
+      "appointment.reminder": "अपॉइंटमेंट से पहले रिमाइंडर",
+      "follow_up.due": "फ़ॉलो-अप रिमाइंडर",
     },
   },
   liveButton: "लाइव कतार",

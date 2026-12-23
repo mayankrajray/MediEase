@@ -60,8 +60,10 @@ WARNINGS_MAX = 500
 ITEM_NOTES_MAX = 1000
 # The printed layout new issues get (M4-P5). Raise it with a new template in adapters/pdf, keeping
 # the old one, so a prescription issued before a layout change still prints as it was issued.
-# Layout 2 (M6b-P3, prescriptions R25) adds the Medicine schedule section.
-CURRENT_LAYOUT = 2
+# Layout 2 (M6b-P3, prescriptions R25) adds the Medicine schedule section. Layout 3 (M7a-P1,
+# FR-RX-11) adds the MediEase mark and the verification code with its QR (``verification.py``).
+# Layout 4 (issue #90) prints the official MediEase emblem in place of the placeholder mark.
+CURRENT_LAYOUT = 4
 
 
 class PrescriptionStatus(StrEnum):

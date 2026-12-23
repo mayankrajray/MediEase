@@ -36,6 +36,7 @@ from mediease_api.config.logging import configure_logging
 from mediease_api.config.settings import AppEnv, AppSettings
 from mediease_api.domain.clinics.clinic import Clinic
 from mediease_api.domain.clinics.doctor import Doctor
+from mediease_api.domain.clinics.verification import VerificationSource
 from mediease_api.domain.identity.membership import Role
 from mediease_api.domain.identity.user import User
 from mediease_api.ports.readiness import ReadinessError
@@ -87,6 +88,15 @@ _MANAGED_VARS = (
     "SMTP_SECURITY",
     "SMTP_USERNAME",
     "SMTP_PASSWORD",
+    # M7e: the public read limit and the trusted web server's secret (A11).
+    "PUBLIC_READS_PER_MINUTE",
+    "TRUSTED_PROXY_SECRET",
+    # M7e-E2: the VAPID public key (ADR-0025).
+    "VAPID_PUBLIC_KEY",
+    # M7e-E3: the push provider and the VAPID private key and subject.
+    "PUSH_PROVIDER",
+    "VAPID_PRIVATE_KEY",
+    "VAPID_SUBJECT",
 )
 
 # Synthetic, test-only secrets (>= 32 characters each).
@@ -397,8 +407,13 @@ def _seed_tenant(uow: SqlAlchemyUnitOfWork, label: str) -> Tenant:
         uow.users.add(user)
         staff.memberships.add(a_membership(clinic.id, user.id, role))
     doctor = a_doctor(clinic.id, user_id=users[Role.DOCTOR].id, display_name=f"Dr. {label} Sample")
+    # M6c-P5: the world's doctors are verified and shown, so they appear on the public page.
+    doctor.verify(by=users[Role.OWNER].id, source=VerificationSource.OPS_CHECK, now=NOW)
+    doctor.set_visible(True, now=NOW)
     staff.doctors.add(doctor)
     clinic.activate(active_owner_count=1, now=NOW)
+    # M6c-P3: the world's clinics are verified, so their public pages exist (FR-PUB-01).
+    clinic.verify(by=users[Role.OWNER].id, source=VerificationSource.OPS_CHECK, now=NOW)
     uow.clinics.update(clinic)
     return Tenant(
         clinic=clinic,
