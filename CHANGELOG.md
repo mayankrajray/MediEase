@@ -6,6 +6,12 @@ first production release.
 
 ## [Unreleased]
 
+### Security
+- #96: `pip-audit` ignores pillow `CVE-2026-137940` (no fixed release yet; 13.0.0 is the latest),
+  time-boxed in the Makefile and CI with the reason in `docs/SECURITY_AND_COMPLIANCE.md`. Removed
+  when a patched Pillow ships. Patient images reaching Pillow are already size-capped,
+  bomb-guarded and ClamAV-scanned.
+
 ### Changed
 - #94 (M10-P1): landing pricing updated to the pilot prices — Solo ₹2,000, Clinic ₹3,500, Clinic
   Plus ₹5,000 per month (GST included) — with a Monthly/Yearly toggle (yearly is 11 months, one
@@ -13,6 +19,9 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #92: the nightly demo job (RUNBOOK §37b): `scripts/demo-daily.sh` on a 00:05 IST timer keeps the
+  demo clinics listed on the VM current (4-8 visits a day, today's bookings, the week ahead) and
+  creates one more invented clinic after 30 days. It refuses any clinic that is not a bundled demo.
 - #90: printed prescriptions carry the official MediEase emblem in the footer (layout 4), in place
   of the placeholder mark. Prescriptions issued before keep their layout and reprint as issued.
 - #88: `make demo-refresh` (RUNBOOK §37a) brings the demo clinic's days up to date: the demo's
@@ -151,8 +160,6 @@ first production release.
   the web image). Revisit when braces is patched or Next drops `fast-glob`. `make audit` mirrors CI.
 
 ### Added
-- #90: printed prescriptions carry the official MediEase emblem in the footer (layout 4), in place
-  of the placeholder mark. Prescriptions issued before keep their layout and reprint as issued.
 - M6d-P7 (#63): plans, the trial and limits (FR-SUB-01; spec plans-and-trial). Each clinic is on Solo
   (1 doctor, 2 people), Clinic (3, 5) or Clinic Plus (5, no limit on people), chosen by ops (Clinic by
   default; an approved application by its doctors) and enforced on every path that adds or brings

@@ -360,6 +360,7 @@ Small changes the developer approved as their own issue, branch and PR while a m
 | #84 | CI: decode only QR codes in the prescription PDF test (a flaky read of Hindi text as a barcode) | FR-RX-11 | `m9/84-qr-test-flake` | ✅ 27 Nov 2026: merged in PR #85 |
 | #88 | Demo data: `make demo-refresh` adds the demo clinic's past visits since its last one, today's queue and the week ahead, so the video and the mentors see a working day | M9 demo, spec clinic-import | `m9/88-demo-refresh` | ▶ 3 Dec 2026: in progress |
 | #90 | Prescription PDF: the official MediEase emblem instead of the placeholder mark, as layout 4 (M7d B1) | FR-RX-11, spec prescriptions R13-R14 | `m9/90-rx-logo` | ▶ 3 Dec 2026: in progress |
+| #92 | Nightly demo data: `demo-daily` timer for the demo clinics listed on the VM, and one more invented clinic after 30 days | M9 demo, spec clinic-import | `m9/92-demo-daily` | ▶ 3 Dec 2026: in progress |
 
 ---
 
