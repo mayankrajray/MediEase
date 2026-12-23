@@ -47,6 +47,14 @@ Severity levels: **SEV1** patient data at risk or clinics cannot work · **SEV2*
 34. Prescription uploads and ClamAV (M7b)
 35. Checking real configuration (M7c-P6)
 36. Web push keys, delivery and the phone test (M7e-E3, E5)
+37. Import a clinic from CSV files (M9-P1)
+38. Production on Google Cloud (M9-P1)
+39. Backups and the restore drill (M9-P1)
+40. Clinic usage and the usage evidence (M9-P4)
+41. Alerts: the uptime check and the watch (M9-P2)
+42. Log review for personal data (M9-P3)
+43. Patient data requests: export and erasure (M9-P3)
+44. Onboarding rehearsal: a test clinic end to end in under 60 minutes (M9-P5)
 
 ---
 
@@ -250,7 +258,11 @@ curl -s -b jar -X PUT -H "X-CSRF-Token: $CSRF" -H 'Content-Type: application/jso
    pair. Leave and extra sessions are the owner's (`/api/v1/clinic/doctors/{id}/schedule-exceptions`).
 6. Import patients (M2-P4). Ask the clinic to save their list as **CSV UTF-8** with exactly these
    columns (any order): `name, phone, sex, dob_or_age, guardian_name, language`; a template with
-   synthetic rows is `scripts/fixtures/patients-import-sample.csv`. Dry-run first (the default),
+   synthetic rows is `scripts/fixtures/patients-import-sample.csv`. **In the browser (M9-P3):** ops
+   **Clinics → Import patients** on the clinic's row: choose the file, *Check file* (nothing is
+   saved), read the rows with a problem or a shared phone, fix the spreadsheet and check again if
+   needed, then *Import N patients*; the codes are shown. The same with the API, for scripts:
+   dry-run first (the default),
    fix the rows it reports in the spreadsheet (row numbers match it), dry-run again, then commit:
 
 ```bash
@@ -287,9 +299,10 @@ timestamp is the G4 measurement. Each step is also in `audit_events` (§18).
 ### 12. Patient data request (access, correction, erasure)
 The **clinic** is the Data Fiduciary and responds to the patient; MediEase assists.
 1. Receive the request via the clinic owner.
-2. Access → export that patient's record. Correction → clinic staff edit demographics; clinical
-   corrections are addenda. Erasure → run the erasure procedure, which respects clinical record
-   retention obligations (confirm with counsel, L-04).
+2. Access → export that patient's record (`make patient-data ARGS="export …"`, §43). Correction →
+   clinic staff edit demographics; clinical corrections are addenda. Erasure → `make
+   patient-data ARGS="erase …"` (§43), which keeps the clinical record the clinic must retain and
+   removes who the patient is (confirm the retention with counsel, L-04).
 3. Log the request and completion date; the statutory response window applies.
 
 ### 13. Secret exposure
@@ -309,12 +322,28 @@ link answers `LINK_INVALID`, and staff use *Replace link*
 `scripts/inspect_link_token.py <token>` shows which `kid` a token uses, offline.
 
 ### 15. Suspected data breach — SEV1
-1. Contain: revoke access, rotate secrets, block the vector.
-2. Preserve evidence: logs, audit events, snapshots. Do not delete anything.
-3. Inform the founder immediately and each affected clinic without delay, with what is known.
+MediEase is the clinic's **Data Processor**: the clinic (the Data Fiduciary) reports to the Board
+and its patients; MediEase tells the clinic quickly and helps. The clocks below come from the DPDP
+Rules 2025 (Rule 7) and the CERT-In Directions of 28 April 2022; *Counsel* confirms them (L-04).
+
+| Clock (from becoming aware) | Who | What |
+|---|---|---|
+| At once | The developer | Contain and preserve (steps 1–2); tell the founder |
+| Within 6 hours | MediEase, if the incident is reportable to CERT-In | Report to CERT-In (incident@cert-in.org.in) |
+| Within 24 hours | MediEase | Tell each affected clinic in writing: what happened, which data and which patients (by count and IDs), when, what is done, a contact. Our target, so the clinic can meet its own deadlines |
+| Without delay | The clinic, helped by MediEase | Tell each affected patient (nature, extent, time, likely impact, what they can do, a contact) |
+| Within 72 hours | The clinic, helped by MediEase | The detailed report to the Data Protection Board |
+
+1. Contain: revoke access, rotate secrets (§13), block the vector; take the site down
+   (`make down`) if data is still leaving.
+2. Preserve evidence: logs (`docker compose logs > <file>` before they rotate), audit events,
+   a disk snapshot. Do not delete anything.
+3. Inform the founder immediately and each affected clinic within 24 hours (table above), with
+   what is known; update them as more is known.
 4. Support clinics in meeting their notification obligations under the DPDP framework (to the
    Board and affected individuals) — counsel involved from the start.
-5. Post-incident review within 5 working days; journal entry and control improvements.
+5. Keep a written timeline: when we became aware, each action, each message sent.
+6. Post-incident review within 5 working days; journal entry and control improvements.
 
 ### 16. Break-glass production database access
 Only for SEV1/SEV2 when no application path exists. Requires the founder's approval, a named
@@ -921,7 +950,7 @@ make config-check WHATSAPP_TO=9xxxxxxxxx        # sends Meta's hello_world templ
 
 | Service | Real when | `LIVE=1` checks | Needs from the developer |
 |---|---|---|---|
-| WhatsApp Cloud API | `MESSAGING_PROVIDER=whatsapp_cloud` and the five `WHATSAPP_*` values | Reads the number's verified name and quality rating with the token | A system-user token (not the 24-hour test token); approved templates (L-02); the webhook registered at `<public API URL>/webhooks/whatsapp` with `WHATSAPP_VERIFY_TOKEN` and subscribed to `messages` (§9 step 5; locally through a tunnel) |
+| WhatsApp Cloud API | `MESSAGING_PROVIDER=whatsapp_cloud` and the five `WHATSAPP_*` values (`disabled`, M9-P1: nothing is sent and each message shows "not sent"; the checks are skipped) | Reads the number's verified name and quality rating with the token | A system-user token (not the 24-hour test token); approved templates (L-02); the webhook registered at `<public API URL>/webhooks/whatsapp` with `WHATSAPP_VERIFY_TOKEN` and subscribed to `messages` (§9 step 5; locally through a tunnel) |
 | Email (Brevo) | `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp-relay.brevo.com`, port 587, `starttls`, login | Logs in to the relay; sends nothing | `EMAIL_FROM` on the sending domain verified in Brevo (SPF, DKIM, DMARC). A free-mail sender such as an `@gmail.com` address fails Gmail's DMARC when sent through Brevo, so mail can be rejected or land in spam |
 | Google sign-in | `GOOGLE_OIDC_PROVIDER=google` and the client ID and secret | Fetches Google's sign-in discovery document | The redirect URI the command prints, registered in the Google Cloud OAuth client; the client and secret are proved only by a real *Continue with Google* |
 | The assistant's model | `LLM_PROVIDER` other than `console`, and `LLM_API_KEY` | Asks the model for one word | §33; staging and production also need `LLM_PATIENT_DATA_ALLOWED=true` after the privacy review (L-04) |
@@ -997,3 +1026,334 @@ stack changes: the browser calls the same origin, which proxies `/api` to the AP
 
 iPhone and iPad (iOS 16.4+) deliver web push only to the app added to the Home Screen; the
 switch says so in Safari. That check is still to do when an iPhone is available.
+
+### 37. Import a clinic from CSV files (M9-P1, spec clinic-import)
+**When:** loading the demo clinic, or a design partner's people and history, into a database.
+The format of each file is in `docs/specs/clinic-import.md`; the bundled demo
+(`apps/api/src/mediease_api/delivery/cli/demo_clinic/`) is a complete, invented example to copy.
+
+1. Prepare the folder on your own computer (Excel or Google Sheets → *CSV UTF-8*, one file per
+   kind). Use relative dates (`today-3`) so "the last two weeks" stays true on import day.
+2. Check it locally first, against your local stack: `make import-clinic DIR=/path/to/folder
+   DRY_RUN=1`. Fix what it names (file, line, column), until it says *checked*.
+3. On the server, copy the folder to the VM (from the Console's SSH window: *Upload file*, then
+   `mkdir -p ~/import && mv ~/*.csv ~/import/ && chmod -R a+rX ~/import`; the import runs as
+   the container's own user, which must be able to read the files), and run in `/opt/mediease`:
+   ```bash
+   make import-clinic DIR=~/import DRY_RUN=1    # check
+   make import-clinic DIR=~/import              # write; type the slug when asked
+   ```
+   Or the bundled demo: `make import-clinic DEMO=1`.
+4. The logins and their passwords are printed **once**. Put them in your password manager, then
+   clear the terminal (`clear`) and delete the folder: `rm -rf ~/import`.
+
+**Confirm:** sign in as the desk login; *Today*, *Patients*, *Pending follow-ups* and *Bills*
+show the imported clinic. A second run with the same slug is refused and changes nothing (R2).
+To redo an import, use a new slug; deleting an imported clinic is not supported.
+
+### 37a. Refresh the demo clinic's days (issue #88)
+**When:** before a demo, a video or a mentor's walk-through, once the demo clinic has aged (its
+upcoming appointments have passed and *Today* is empty). Best on the morning of the day, before
+19:30, so today's queue lands in a session that has not ended.
+
+On the VM, in `/opt/mediease`:
+```bash
+make demo-refresh DRY_RUN=1    # what it would add; writes nothing
+make demo-refresh              # write; type kesar-bagh-family-clinic when asked
+```
+It adds, to `kesar-bagh-family-clinic` only, the bundled demo's invented data counted from today:
+- the demo's past visits (prescriptions, bills, payments, follow-ups) on the days after the
+  clinic's last completed visit, at most 13 days back;
+- today's queue: P03, P05 and P17 arrived, P02 booked, in each doctor's next session;
+- the demo's 10 upcoming appointments over the next 6 days, except for a patient who already has
+  one from today on.
+
+A second run the same day adds nothing. A patient already booked in that session is left as they
+are (`… already booked` in the output). Nothing about the past or today's queue is messaged; the
+upcoming appointments get their reminders, as on import. The logins and passwords stay as they
+were. Run it when nobody is booking in the demo clinic. Without the demo clinic it stops with
+*import it first* and writes nothing.
+
+**Confirm:** as the desk login, *Today* shows four patients, *Pending follow-ups* and *Bills* show
+this week's visits, and the doctor's *Appointments* show the coming days.
+
+### 37b. The nightly demo job (issue #92)
+**What:** every night at 00:05 IST the `mediease-demo-daily` timer runs `scripts/demo-daily.sh`.
+For each slug in `/opt/mediease/demo-clinics.txt` it adds 4 to 8 of the demo's visits (with
+prescriptions, bills, payments and follow-ups) on each day since the clinic's last visit, books
+today's queue, and keeps the week ahead booked. Thirty days after its first run it creates one
+more invented clinic, *Aravali Family Health Clinic* (`aravali-family-health-clinic`), saves its
+logins to `/opt/mediease/.demo-logins/aravali-family-health-clinic.txt` (owner-only) and adds it
+to the list. It does that once.
+
+**Only demo clinics.** Only the bundled, invented clinics can be refreshed: any other slug is
+refused, and so is a demo clinic with a staff member the demo files do not name. A real clinic
+listed by mistake is skipped, nothing is written to it, and `OPS_ALERT_EMAIL` gets an alert. The
+invented patients' phones start with 5 (no Indian mobile does) and their messaging consent is
+off, so nothing is sent to anyone.
+
+**Install** (in `/opt/mediease`):
+```bash
+nano demo-clinics.txt          # one slug per line, e.g. kesar-bagh-family-clinic
+make demo-daily                # what it would add tonight; writes nothing
+sudo cp infra/gcp/mediease-demo-daily.service infra/gcp/mediease-demo-daily.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now mediease-demo-daily.timer
+systemctl list-timers mediease-demo-daily.timer     # the next run: 00:05
+```
+**Run it now** (the same as tonight's run): `sudo systemctl start mediease-demo-daily.service`.
+**Read it:** `journalctl -u mediease-demo-daily -n 30` ends with `demo-daily: done`; each line
+names the clinic and counts only. **Stop it:** `sudo systemctl disable --now mediease-demo-daily.timer`.
+
+### 38. Production on Google Cloud (M9-P1, ADR-0026)
+**Shape:** one VM (e2-standard-2, Ubuntu 24.04 x86_64, asia-south1, static IP), the repository in
+`/opt/mediease`, the compose stack with `infra/gcp/docker-compose.prod.yml` (Caddy on 80/443,
+nothing else published), the `.env` owner-only. Console set-up (project, budget, service account,
+bucket, IP, VM, firewall, snapshots) is in the M9 design §6 and the M9 issue.
+
+**First deploy** (in the Console's *SSH* window, which connects through IAP):
+1. Docker Engine and the compose plugin from Docker's own repository
+   (docs.docker.com/engine/install/ubuntu), then `sudo usermod -aG docker $USER` and reconnect.
+   `docker compose version` must be 2.24 or later. `sudo apt-get install -y make`.
+2. Swap and security updates: `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile &&
+   sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a
+   /etc/fstab`; `sudo apt-get install -y unattended-upgrades`.
+3. The code: `sudo mkdir -p /opt/mediease && sudo chown $USER /opt/mediease && git clone
+   https://github.com/mayankrajray/MediEase.git /opt/mediease && cd /opt/mediease && git checkout
+   <reviewed commit or main>`.
+4. Settings: `bash infra/gcp/new-env.sh` writes `.env` with new internal secrets and lists the
+   values to fill. Fill them with `nano .env`. For the push pair: `make vapid-keys` (it builds the
+   API image first) and copy both lines in. Never paste `.env` anywhere.
+5. Start: `make up` (builds the images on the VM, runs the migration, starts everything; the
+   first start waits for ClamAV's signatures, a few minutes). `make ps`: every service healthy,
+   `migrate` exited 0. Caddy gets the certificate on its first start (`make logs` shows
+   `certificate obtained successfully`); DuckDNS must already point at the static IP.
+6. Check the real services: `make config-check LIVE=1 EMAIL_TO=<your address>`.
+7. Data: RUNBOOK §37 (`make import-clinic DEMO=1`, or your folder).
+8. From your own computer: `make smoke-live URL=https://mediease.duckdns.org
+   SLUG=kesar-bagh-family-clinic` must end with *Live smoke test passed*.
+9. Backups: §39.
+
+**Update to a new commit:** `cd /opt/mediease && git fetch && git checkout <commit>` (read the
+CHANGELOG and whether a migration is backward compatible), then `make up` (rebuilds, migrates,
+restarts what changed), then `make smoke-live` from your computer. The site is down for about a
+minute while the containers restart.
+
+**Roll back:** `git checkout <previous commit> && make up`. If the release ran a migration that
+is not backward compatible, stop: restore from the backup taken before the update (§39) with the
+developer's approval; data written since is lost.
+
+**Moving to `mediease.care` (December):** point the domain at the static IP (Cloudflare DNS,
+*DNS only*, not proxied, so Caddy can get its certificate), set `PUBLIC_HOST` and
+`PUBLIC_BASE_URL` in `.env`, add the new redirect URI to the Google OAuth client and a sender on
+the domain in Brevo, then `make up`. People turn pop-up alerts on again once (they are tied to the
+address).
+
+**Costs and the trial:** the Free Trial stops the VM when the credit or the 90 days run out
+(12 Feb 2027) and charges nothing; upgrade to a paid account before then to stay live until
+31 Mar 2027. A stopped VM still pays for its disk and IP; to end all charges delete the VM, its
+disk and snapshots, the static IP and the bucket.
+
+### 39. Backups and the restore drill (M9-P1)
+**What:** every night at 03:00 IST `scripts/backup.sh` writes the database (`pg_dump`, custom
+format) and the files volume (`blobs`, a tar.gz) to `gs://$BACKUP_BUCKET/db/` and `/blobs/`, with
+the VM's service account. The bucket deletes objects after 30 days. The VM's disk is also
+snapshotted daily (kept 7 days) by the Console's snapshot schedule.
+
+**Install the timer** (once, in `/opt/mediease`):
+```bash
+sudo cp infra/gcp/mediease-backup.service infra/gcp/mediease-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now mediease-backup.timer
+sudo systemctl start mediease-backup.service     # the first backup now
+journalctl -u mediease-backup.service -n 20      # backup: done (… database, … files)
+systemctl list-timers mediease-backup.timer      # the next run
+```
+
+**Restore drill** (after the first backup, then monthly): `sudo scripts/restore-check.sh`
+restores the newest dump into a scratch database beside the live one, prints live and restored
+row counts and the schema version, and drops the scratch database. The live database is only
+read. Record the date and the time it took in the M9 design.
+
+**Real restore** (data lost or corrupted; declare it first, §5):
+1. `make down`, then keep the broken volume for later study: `docker volume ls` shows
+   `mediease_pgdata`.
+2. Either restore the disk snapshot from the Console (a new disk from the snapshot, swapped into
+   the VM: everything returns to the snapshot's time), or restore a dump:
+   ```bash
+   gcloud storage cp gs://$BACKUP_BUCKET/db/<db-….dump> /tmp/restore.dump
+   docker volume rm mediease_pgdata && docker compose up -d --wait db
+   docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < /tmp/restore.dump
+   rm /tmp/restore.dump && make up
+   ```
+   Files: `gcloud storage cp gs://$BACKUP_BUCKET/blobs/<blobs-….tar.gz> /tmp/b.tgz && docker
+   compose exec -T api tar -xzf - -C /var/lib/mediease/blobs < /tmp/b.tgz` needs a writable
+   volume; the API container mounts it read-write.
+3. `make smoke-live` from your computer; sign in and check the latest visits.
+
+### 40. Clinic usage and the usage evidence (M9-P4, spec ops-clinic-usage)
+
+Sign in as an ops admin (`ops@demo-clinic.example` on the demo; `ops@mediease.example` locally
+after `make seed`) and open **Ops console → Clinic usage** (`/ops/usage`). Each clinic
+shows when it was last active, its people, visits per week, prescriptions and message delivery,
+in counts only. Choose 4, 8 or 12 weeks.
+
+**Evidence for a design partner or the pilot scorecard:** *Download CSV* (top) writes every
+clinic; *Details* on a row, then *Download CSV*, writes one clinic's weeks with an all-time line.
+The file has clinic names and counts, no patient data, and can be shared as it is.
+
+"Not sent" counts messages held back while `MESSAGING_PROVIDER=disabled`; they are not failures.
+Failed messages or dead jobs in the last 7 days show in *Delivery*: see §6 for dead jobs.
+
+### 41. Alerts: the uptime check and the watch (M9-P2)
+
+Two layers, so a problem reaches you before a clinic calls:
+
+| Layer | What it notices | Sends |
+|---|---|---|
+| **Uptime check** (Google Cloud Monitoring, outside the VM) | `https://<PUBLIC_HOST>/ready` failing from Google's regions: the VM, Docker, Caddy, the certificate, the web app, the API or the database down | Google's own email, at any hour; again when it recovers |
+| **Watch** (`scripts/watch.sh`, every 5 minutes on the VM) | The problems below, which the site can have while it still looks up | An email to `OPS_ALERT_EMAIL` through Brevo, only when something changes |
+
+**Set up the watch (once, on the VM, in `/opt/mediease`):**
+1. `nano .env`: set `OPS_ALERT_EMAIL=<your address>` (one plain address). Until it is set the
+   watch still runs and writes what it finds to its journal, but emails nothing.
+2. `make config-check` shows `alerts OPS_ALERT_EMAIL` masked; `make alert-test` sends one test
+   email. Check that it arrived (and is not in spam).
+3. Install and start the timer:
+   ```bash
+   sudo cp infra/gcp/mediease-watch.service infra/gcp/mediease-watch.timer /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now mediease-watch.timer
+   sudo systemctl start mediease-watch.service && journalctl -u mediease-watch.service -n 10
+   ```
+   The journal should end with `watch: all clear`. `make watch` runs the same checks by hand and
+   sends nothing.
+
+**Set up the uptime check (once, in the Console):** Monitoring → *Uptime checks* → *Create
+uptime check*:
+1. Protocol **HTTPS**, resource type **URL**, hostname `mediease.duckdns.org`, path `/ready`,
+   check frequency **5 minutes**.
+2. Regions: keep the default set (Google needs at least three).
+3. Response validation: content **contains** `"database":"ok"`; acceptable codes **2xx**.
+4. Alert and notification: create an alert policy with an **email** notification channel to your
+   address; it fires when the check fails.
+5. Name it `MediEase /ready` and create it. The check's page shows each region's result.
+
+**Test both** (in clinic hours): `docker compose stop api` → within about 10 minutes a
+"[MediEase alert] 1 new" email (`[critical] api is not running`) and Google's incident email;
+`docker compose start api` → "1 resolved" and Google's recovery email.
+
+**What each alert means and the first step:**
+
+| Alert | Sent | First step |
+|---|---|---|
+| `[critical] api / web / db / caddy is not running` or `unhealthy` | any hour | `make ps`, then `docker compose logs --tail 100 <service>`; `make up` restarts what stopped. A failed migration: §4 |
+| `[critical] docker compose does not answer` | any hour | `sudo systemctl status docker`; `sudo systemctl restart docker`, then `make up` |
+| `[warning] worker / upload-worker / clamav is not running` | 08:00–22:00 IST | As above. Reminders and scans wait in the queue; nothing is lost |
+| `[warning] N server errors in the API in the last 5 minutes` | 08:00–22:00 | `docker compose logs --since 15m api \| grep -E 'server_error\|unexpected_error'`; each line has a `request_id` (DEBUGGING.md) |
+| `[warning] N failed sign-ins and M accounts locked in the last 5 minutes` | 08:00–22:00 | Possible password guessing: §17 step 3, then §15 if it continues. The per-address limit (30 a minute) already slows one source |
+| `[warning] N webhook calls with a wrong signature or token` | 08:00–22:00 | Someone is probing `/webhooks/whatsapp`; nothing is accepted without the signature. If it is Meta itself, `WHATSAPP_APP_SECRET` changed: §13 |
+| `[warning] N dead jobs in the last 24 hours` | 08:00–22:00 | §6. Clears 24 hours after the last one died |
+| `[warning] N running jobs stuck` / `the oldest due job has waited M minutes` | 08:00–22:00 | `make ps` (is the worker up?), then §6 |
+| `[warning] the last backup failed` / `no backup has finished in 26 hours` | 08:00–22:00 | `journalctl -u mediease-backup.service -n 30`; run it again: `sudo systemctl start mediease-backup.service` (§39) |
+| `[warning] the disk is N% full` | 08:00–22:00 | `df -h`, `docker system df`; `docker image prune -a` removes old images (never `docker volume prune`) |
+| `[warning] the certificate ends in N days` | 08:00–22:00 | Caddy renews by itself 30 days ahead: `docker compose logs caddy \| grep -i certificate`; port 80 must stay open |
+
+A problem that lasts is repeated once a day ("still failing"). Warnings that start after 22:00
+are held and sent at 08:00 IST. If the email itself fails, the watch tries again on the next run.
+Thresholds can be changed with `WATCH_5XX_THRESHOLD`, `WATCH_SIGNIN_FAILURES`,
+`WATCH_WEBHOOK_FAILURES`, `WATCH_QUEUE_AGE_SECONDS`,
+`WATCH_DISK_PERCENT` and `WATCH_CERT_DAYS` lines in `.env` (the script reads only those).
+Alert emails carry service names, counts and codes only, never patient data (NFR-07).
+
+### 42. Log review for personal data (M9-P3)
+
+**When:** monthly, after a release that adds logging, and during an incident (§15).
+In `/opt/mediease` on the VM: `bash scripts/log-review.sh` (the last 7 days; `SINCE=24h` for a
+day). It looks in every service's log for values shaped like an Indian mobile number, an email
+address or an Aadhaar number, skips masked ones (`+91******3210`, `a***@example.com`), and prints
+only counts and the event names that carried them, never the values, so its output can be pasted
+into a ticket.
+
+- "nothing … in the last 168h": record the date in the M9 design (§12) and stop.
+- A finding in `api`, `worker` or `upload-worker` names the event: find the `logger` call for it,
+  mask the value (`PhoneNumber.masked()`, `EmailAddress.masked()`) or drop it, add a log-capture
+  test, and release. The old lines rotate out within days (5 × 10 MB per service).
+- A finding in `caddy`, `db`, `clamav` or `mailpit` is a third-party image: check what it logs
+  (for example a URL with a query string) before changing anything. `db` was found logging
+  constraint errors with the row's values and now runs with `log_error_verbosity=terse` and
+  `log_min_error_statement=panic` (M9-P3). On a VM deployed before that, the old lines stay until
+  Docker rotates them; to clear them at once: `docker compose up -d --force-recreate db`
+  (a new container starts with an empty log; the data volume is kept).
+
+### 43. Patient data requests: export and erasure (M9-P3, spec patient-data-requests)
+
+**Only on the clinic owner's written request** (an email from the owner's address, naming the
+patient's code). The clinic answers the patient; MediEase does what the clinic asks (§12). Keep
+the request email; note its date and the completion date in the M9 design.
+
+**Export (the patient asks for their data).** On the VM, in `/opt/mediease`:
+```bash
+make patient-data ARGS="export <clinic-slug> <patient-code>"
+```
+It writes `.exports/<slug>-<code>-<date>.zip` (owner-only), an AES-256 zip with `record.json`
+(every row about the patient, by table), the issued prescriptions as printed and the visit
+reports, and prints a password **once**. Copy the file off the VM (the Console's SSH window →
+*Download file*), send it to the owner, and tell them the password **by phone**, never in the
+same email. Then delete it on the VM: `rm .exports/<file>.zip`. It opens with 7-Zip or WinRAR
+(not Windows Explorer). Audited as `patient.data_exported`.
+
+**Erasure (the patient asks to be forgotten).**
+1. If the command says the patient has upcoming appointments or open booking requests, ask the
+   clinic to cancel or answer them first.
+2. `make patient-data ARGS="erase <clinic-slug> <patient-code>"`: it lists what it changes and
+   asks you to type the code again.
+3. What goes: the name (becomes "Erased patient"), phone, exact date of birth (the age at
+   registration stays), guardian, consents (messages stop); their app links, invitations,
+   reminder choices and dose marks; open patient links; scheduled reminders; the phone on
+   messages and on booking requests (with the age, sex and reason given there); the name in staff
+   notifications; the stored prescription and receipt PDFs (drawn again, anonymised, if the clinic
+   downloads them).
+4. What the clinic keeps, under the code, for its legal record-keeping (*Counsel*, L-04): visits
+   and addenda, prescriptions, bills and payments, reports attached to visits, the audit log. A
+   patient app account is the person's own and is not deleted; if they want it gone too, it is a
+   separate request (FR-PRT-10).
+5. Backups keep the old rows for up to 30 days, then they are gone (§39). Audited as
+   `patient.erased`, with counts only. It cannot be undone, and a second run is refused.
+
+### 44. Onboarding rehearsal: a test clinic end to end in under 60 minutes (M9-P5)
+
+**Why:** goal G4 (PRD) and the M9 exit criteria. The clock is the clinic's onboarding checklist,
+which the app writes once per step and never overwrites; `make onboarding-report SLUG=<slug>`
+reads it. Rehearse on the production VM, as a real pilot would run, with **invented** data only.
+
+**Before the clock (not timed, about 10 minutes):**
+- A name and slug that are plainly a test: *Rehearsal Clinic*, `rehearsal-clinic-<yyyymmdd>`.
+- Two invented doctors (`Dr. Test One`, qualification `MBBS`, registration `TEST-0001`, council
+  `Test Medical Council`), invented phones (`+919000000xxx`).
+- Addresses you can read, using Gmail's plus addresses: `you+rh-owner@gmail.com`,
+  `you+rh-doctor@gmail.com`, `you+rh-desk@gmail.com` all arrive in your inbox.
+- Four windows: the ops user (normal), owner, doctor and desk (incognito or separate Chrome
+  profiles). A note open to write down anything that slowed you.
+
+**Timed (the clock starts when the ops wizard opens):**
+1. Ops: **Clinics → Create clinic**: the clinic, both doctors, the owner's invitation. Copy the
+   link (shown once).
+2. Owner: open the link, set a password, sign in.
+3. Owner: **Team** → invite the second doctor and the front desk by email; each accepts from the
+   email in their own window.
+4. Owner: **Settings → Schedule**: each doctor's weekly hours. **Settings → Fees**: the
+   consultation fee.
+5. Patients: ops **Clinics → Import patients** on the clinic's row, with an invented CSV
+   (`scripts/fixtures/patients-import-sample.csv` is one): *Check file*, read the report, then
+   *Import N patients*. Or the desk registers three invented patients by hand.
+6. Desk: book one of them today; **Queue** → *Arrived*.
+7. Doctor: open the patient, write and **issue** a prescription. The clock stops here
+   (`first_prescription_at`).
+
+**After:**
+1. `make onboarding-report SLUG=rehearsal-clinic-<yyyymmdd>`: minutes per step and `total N
+   minutes; target under 60 (G4) MET` or `NOT MET`.
+2. Write the result and every slowdown in the M9 design (§13); turn each real slowdown into an
+   issue.
+3. Take the test clinic out of sight: ops **Clinics → Suspend…** on its row, reason *Other* with
+   the note "onboarding rehearsal". It disappears from search, its page and booking; its rows
+   stay (clinics are not deleted).

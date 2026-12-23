@@ -134,7 +134,7 @@ export function FeeSchedulePage() {
               <h2 className="text-lg font-semibold">Retired services</h2>
               <ul className="space-y-2">
                 {retired.map((s) => (
-                  <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-card border border-slate-200 bg-white p-3">
+                  <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-card border border-slate-200 bg-surface p-3">
                     <span>
                       {s.name} <span className="text-sm text-slate-700">({KIND_LABELS[s.kind]})</span>
                     </span>
@@ -176,7 +176,7 @@ function ServiceCard({
   }
 
   return (
-    <div className="space-y-3 rounded-card border border-slate-200 bg-white p-4">
+    <div className="space-y-3 rounded-card border border-slate-200 bg-surface p-4">
       <form onSubmit={submit} className="space-y-2" noValidate>
         <h3 className="font-semibold">{service.name}</h3>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -299,7 +299,7 @@ function AddServiceForm({
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="space-y-2 rounded-card border border-slate-200 bg-white p-4" noValidate>
+    <form onSubmit={(event) => void submit(event)} className="space-y-2 rounded-card border border-slate-200 bg-surface p-4" noValidate>
       <h2 className="text-lg font-semibold">Add a service</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         <TextField id="new-service-name" label="Name" value={name} onChange={setName} maxLength={80} required error={nameError} />

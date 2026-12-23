@@ -376,7 +376,10 @@ class MessagingPort(Protocol):
 
 - Adapters: `ConsoleMessagingAdapter` (dev/test — one log line with variable *names*, never values;
   the `messages` row is the record; refused by the worker when `APP_ENV=production`),
-  `WhatsAppCloudAdapter` (P3), `SmsAdapter` (P5). Selected by settings, wired in `bootstrap.py`.
+  `WhatsAppCloudAdapter` (P3), `SmsAdapter` (P5), `DisabledMessagingAdapter` (M9-P1,
+  `MESSAGING_PROVIDER=disabled`: sends nothing; each message is closed as `FAILED` with
+  `MSG_CHANNEL_DISABLED`, the job ends normally, no alert and no SMS fallback; allowed in
+  production). Selected by settings, wired in `bootstrap.py`.
 - Sending (M5-P2, `application/messaging/sender.py`): three short transactions, no lock held over
   the call. (1) Find the row by idempotency key; settled ends the job; a row still marked started
   means an earlier attempt died mid-call, so it is `FAILED` with `MSG_OUTCOME_UNKNOWN` and never
@@ -520,6 +523,13 @@ See [DEBUGGING.md](DEBUGGING.md) for how to use it.
   webhook failures, sign-in failures.
 - Alerts (M6): API 5xx rate, `/ready` failing, oldest queued job > 10 minutes, dead jobs > 0,
   WhatsApp failure rate > 5% in 15 minutes, backup job failure.
+- **Built in M9-P2 (RUNBOOK §41):** a Google Cloud Monitoring uptime check on `/ready` from
+  outside the VM, and `scripts/watch.sh` on the VM every 5 minutes (systemd timer) for
+  containers, API 5xx (5 in 5 minutes), dead and stuck jobs, the oldest due job (> 10 minutes),
+  the backup, the disk and the certificate. It emails `OPS_ALERT_EMAIL` through the email adapter
+  (`delivery/cli/ops_alert.py`) only on a change, once a day while a problem lasts; site-down at
+  any hour, the rest 08:00–22:00 IST. Logs stay on the VM (no log shipping, NFR-07). Not yet:
+  the WhatsApp failure rate (WhatsApp is off), sign-in failure spikes, webhook signature failures.
 
 ## 11. Deployment (pilot)
 
@@ -540,6 +550,13 @@ flowchart LR
 - Single India region. Containers built in CI, tagged with the commit SHA, pushed to a registry.
 - Release: `migrate` runs first as a one-off job; then `api`, `worker`, `web` roll.
 - Environments: `local`, `staging` (synthetic data only), `production`.
+
+**As built for the pilot (M9-P1, ADR-0026).** One Compute Engine VM (e2-standard-2, Mumbai) runs
+the compose stack with `infra/gcp/docker-compose.prod.yml` on top: Caddy is the reverse proxy
+(TLS, HSTS, the only published ports 80 and 443), PostgreSQL runs in Docker on the VM's disk,
+files stay on the `blobs` volume, and images are built on the VM. Backups go nightly to a private
+Cloud Storage bucket (`scripts/backup.sh`) and the disk is snapshotted daily; the restore drill is
+`scripts/restore-check.sh`. Managed PostgreSQL and a bucket for files are the next step.
 
 ## 12. Local stack (M0)
 

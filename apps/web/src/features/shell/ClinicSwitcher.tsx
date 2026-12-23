@@ -29,7 +29,7 @@ export function ClinicSwitcher({
         id="clinic-switcher"
         value={activeClinicId}
         onChange={(event) => onSelect(event.target.value)}
-        className="min-h-8 min-w-0 max-w-44 cursor-pointer truncate rounded-lg border border-slate-400 bg-white px-2 py-1 text-sm hover:border-slate-600 sm:max-w-none"
+        className="min-h-8 min-w-0 max-w-44 cursor-pointer truncate rounded-lg border border-slate-400 bg-surface px-2 py-1 text-sm hover:border-slate-600 sm:max-w-none"
       >
         {memberships.map((m) => (
           <option key={m.clinic_id} value={m.clinic_id}>

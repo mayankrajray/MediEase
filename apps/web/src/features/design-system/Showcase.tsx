@@ -41,7 +41,7 @@ import { ApiError } from "@/lib/api/client";
  * e2e/design-system.spec.ts. It reads no API and shows no real person.
  */
 const SWATCHES: readonly { readonly name: string; readonly className: string; readonly value: string }[] = [
-  { name: "Primary", className: "bg-brand-700", value: "#147D72" },
+  { name: "Primary", className: "bg-primary", value: "#147D72" },
   { name: "Primary soft", className: "bg-brand-100", value: "#DDF3EE" },
   { name: "Background", className: "bg-canvas", value: "#F5F9F8" },
   { name: "Surface", className: "bg-surface", value: "#FFFFFF" },

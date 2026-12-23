@@ -38,6 +38,7 @@ from mediease_api.adapters.malware.clamd import ClamdScanner
 from mediease_api.adapters.messaging.catalog import YamlTemplateCatalog
 from mediease_api.adapters.messaging.console import ConsoleMessagingAdapter
 from mediease_api.adapters.messaging.console_sms import ConsoleSmsAdapter
+from mediease_api.adapters.messaging.disabled import DisabledMessagingAdapter
 from mediease_api.adapters.messaging.prices import load_price_table
 from mediease_api.adapters.messaging.whatsapp_cloud import WhatsAppCloudAdapter
 from mediease_api.adapters.messaging.whatsapp_webhook import PROVIDER as WHATSAPP_PROVIDER
@@ -87,6 +88,7 @@ from mediease_api.application.auth.password_reset import (
     ResendVerification,
     VerifyEmail,
 )
+from mediease_api.application.auth.rate_limit import SIGN_IN_PER_MINUTE
 from mediease_api.application.auth.refresh_session import RefreshSession
 from mediease_api.application.auth.sign_in import SignIn
 from mediease_api.application.auth.sign_out import SignOut
@@ -206,7 +208,9 @@ from mediease_api.application.onboarding.review import (
 from mediease_api.application.onboarding.submit import ConfirmApplication, SubmitApplication
 from mediease_api.application.ops.queries import GetClinicOnboarding, ListClinics, MessagingCosts
 from mediease_api.application.ops.suspension import ReactivateClinic, SuspendClinic
+from mediease_api.application.ops.usage import GetClinicUsage
 from mediease_api.application.patients.consent import OptIn, OptOut, RecordConsent
+from mediease_api.application.patients.data_requests import ErasePatient, ExportPatientData
 from mediease_api.application.patients.import_patients import ImportPatients
 from mediease_api.application.patients.my_patients import ListMyPatients
 from mediease_api.application.patients.queries import GetPatient, LookupPatients
@@ -463,6 +467,8 @@ class _UseCases:
     public_base_url: str = ""
     # M7e: the public page, availability and search limit per address (booking-requests R15).
     public_reads_per_minute: int = READS_PER_MINUTE_PER_IP
+    # M9-P3: password sign-ins a minute per address, staff and patients (SIGN_INS_PER_MINUTE).
+    sign_ins_per_minute: int = SIGN_IN_PER_MINUTE
     # M7e-E2 (ADR-0025): push devices' secrets at rest, and the key browsers subscribe with.
     push_cipher: TextCipherPort | None = None
     vapid_public_key: str = ""
@@ -606,6 +612,7 @@ class _UseCases:
             hasher=self.hasher,
             sessions=self.sessions,
             dummy_password_hash=self.dummy_password_hash,
+            sign_ins_per_minute=self.sign_ins_per_minute,
         )
 
     def refresh(self) -> RefreshSession:
@@ -649,6 +656,7 @@ class _UseCases:
             hasher=self.hasher,
             sessions=self.patient_sessions,
             dummy_password_hash=self.dummy_password_hash,
+            sign_ins_per_minute=self.sign_ins_per_minute,
         )
 
     def refresh_patient(self) -> RefreshPatientSession:
@@ -1094,6 +1102,9 @@ class _UseCases:
     def messaging_costs(self) -> MessagingCosts:
         return MessagingCosts(uow=self._uow())
 
+    def clinic_usage(self) -> GetClinicUsage:
+        return GetClinicUsage(uow=self._uow(), clock=self.clock)
+
     # --- M6c-P1: clinic applications ------------------------------------------------------------
     def submit_application(self) -> SubmitApplication:
         return SubmitApplication(
@@ -1373,6 +1384,28 @@ def build_support_uow(settings: AppSettings) -> UnitOfWork:
     return SqlAlchemyUnitOfWork(build_session_factory(build_engine(settings)))
 
 
+@dataclass(frozen=True, slots=True)
+class PatientDataRequests:
+    export: ExportPatientData
+    erase: ErasePatient
+
+
+def build_patient_data_requests(settings: AppSettings) -> PatientDataRequests:
+    """M9-P3 (RUNBOOK §43): the use cases behind ``delivery/cli/patient_data.py``."""
+    configure_logging(settings)
+    factory = build_session_factory(build_engine(settings))
+    storage = build_blob_storage(settings)
+    clock, ids = SystemClock(), Uuid7Generator()
+    return PatientDataRequests(
+        export=ExportPatientData(
+            uow=SqlAlchemyUnitOfWork(factory), storage=storage, clock=clock, ids=ids
+        ),
+        erase=ErasePatient(
+            uow=SqlAlchemyUnitOfWork(factory), storage=storage, clock=clock, ids=ids
+        ),
+    )
+
+
 def _interruptible_sleep(stop: threading.Event) -> Callable[[float], None]:
     """Sleep that ends at once when the worker is told to stop."""
 
@@ -1407,7 +1440,12 @@ def build_llm(settings: AppSettings) -> LlmPort:
 
 
 def build_messaging(settings: AppSettings) -> MessagingPort:
-    """The provider named by ``MESSAGING_PROVIDER`` (M5-P3); console is refused in production."""
+    """The provider named by ``MESSAGING_PROVIDER`` (M5-P3); console is refused in production.
+
+    M9-P1: ``disabled`` sends nothing and says so on each message, so it is allowed there.
+    """
+    if settings.MESSAGING_PROVIDER == "disabled":
+        return DisabledMessagingAdapter()
     if settings.MESSAGING_PROVIDER == "whatsapp_cloud":
         return WhatsAppCloudAdapter(
             phone_number_id=settings.WHATSAPP_PHONE_NUMBER_ID,
@@ -1712,6 +1750,7 @@ def create_app(
         phones=FernetPhoneCipher(settings.messaging_phone_keys()),
         public_base_url=settings.PUBLIC_BASE_URL,
         public_reads_per_minute=settings.PUBLIC_READS_PER_MINUTE,
+        sign_ins_per_minute=settings.SIGN_INS_PER_MINUTE,
         push_cipher=FernetTextCipher(settings.messaging_phone_keys()),
         vapid_public_key=settings.VAPID_PUBLIC_KEY,
         llm=llm or build_llm(settings),

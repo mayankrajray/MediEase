@@ -17,14 +17,48 @@ import { useEffect } from "react";
  */
 export function LandingMotion() {
   // The phone menu (a <details> in the header) closes when one of its links is chosen, so the
-  // page scrolls to that section with the menu out of the way.
+  // page scrolls to that section with the menu out of the way, and on Escape, like other menus.
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest(".me-menu-panel a") : null;
       link?.closest("details")?.removeAttribute("open");
     };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      const menu = document.querySelector<HTMLDetailsElement>(".me-landing-nav details[open]");
+      if (menu === null) return;
+      menu.removeAttribute("open");
+      menu.querySelector("summary")?.focus();
+    };
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  // The bar is anchored (a hairline and a soft shadow, landing-theme.css) once the page has
+  // scrolled; at the very top it sits flat on the hero. Not motion, so it runs with "reduce
+  // motion" too (only the fade is dropped there).
+  useEffect(() => {
+    const nav = document.querySelector<HTMLElement>(".me-landing-nav");
+    if (nav === null) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      nav.setAttribute("data-scrolled", window.scrollY > 4 ? "true" : "false");
+    };
+    const onScroll = () => {
+      if (frame === 0) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      nav.removeAttribute("data-scrolled");
+    };
   }, []);
 
   useEffect(() => {

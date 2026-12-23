@@ -32,7 +32,7 @@ export function ReceiptView({ receipt, pdfHref }: Readonly<{ receipt: Receipt; p
           <dd className="text-right">{balance === 0 ? "Settled" : formatPaise(Math.abs(balance))}</dd>
         </div>
       </dl>
-      <a href={pdfHref} className="inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 font-semibold text-white">
+      <a href={pdfHref} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-white">
         Download the receipt (PDF)
       </a>
     </main>

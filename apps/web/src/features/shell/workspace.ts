@@ -21,6 +21,7 @@ import {
   MessageSquareText,
   ReceiptText,
   Store,
+  SunMoon,
   UserCog,
   Users,
   Wallet,
@@ -105,6 +106,8 @@ export const WORKSPACE_NAV: Readonly<Record<Workspace, readonly NavItem[]>> = {
     // M7a-P5 (spec assistant): the staff assistant, with the member's own permissions.
     { href: "/assistant", label: "Assistant", requires: "APPOINTMENTS_MANAGE", icon: MessageSquareText, group: TOOLS },
     { href: "/settings/notifications", label: "Notifications", icon: Bell, group: TOOLS },
+    // M10-P2a (issue #98): light, dark or the device's setting, every member.
+    { href: "/settings/appearance", label: "Appearance", icon: SunMoon, group: TOOLS },
   ],
   DOCTOR: [
     { href: "/today", label: "Today", icon: LayoutDashboard, group: DAY },
@@ -116,6 +119,8 @@ export const WORKSPACE_NAV: Readonly<Record<Workspace, readonly NavItem[]>> = {
     // M7a-P5 (spec assistant): the staff assistant, with the member's own permissions.
     { href: "/assistant", label: "Assistant", requires: "APPOINTMENTS_MANAGE", icon: MessageSquareText, group: TOOLS },
     { href: "/settings/notifications", label: "Notifications", icon: Bell, group: TOOLS },
+    // M10-P2a (issue #98): light, dark or the device's setting, every member.
+    { href: "/settings/appearance", label: "Appearance", icon: SunMoon, group: TOOLS },
   ],
   FRONT_DESK: [
     { href: "/today", label: "Today", icon: LayoutDashboard, group: DAY },
@@ -129,6 +134,8 @@ export const WORKSPACE_NAV: Readonly<Record<Workspace, readonly NavItem[]>> = {
     // M7a-P5 (spec assistant): the staff assistant, with the member's own permissions.
     { href: "/assistant", label: "Assistant", requires: "APPOINTMENTS_MANAGE", icon: MessageSquareText, group: TOOLS },
     { href: "/settings/notifications", label: "Notifications", icon: Bell, group: TOOLS },
+    // M10-P2a (issue #98): light, dark or the device's setting, every member.
+    { href: "/settings/appearance", label: "Appearance", icon: SunMoon, group: TOOLS },
   ],
 };
 

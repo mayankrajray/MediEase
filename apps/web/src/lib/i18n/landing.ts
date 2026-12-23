@@ -13,9 +13,9 @@ export interface Plan {
 
 /** PRD §12 (hypothesis to test): the developer confirms before the page is deployed. */
 export const PLANS: readonly Plan[] = [
-  { id: "solo", rupeesPerMonth: 499 },
-  { id: "clinic", rupeesPerMonth: 999 },
-  { id: "plus", rupeesPerMonth: 1499 },
+  { id: "solo", rupeesPerMonth: 2000 },
+  { id: "clinic", rupeesPerMonth: 3500 },
+  { id: "plus", rupeesPerMonth: 5000 },
 ];
 
 export interface LandingWords {
@@ -38,6 +38,11 @@ export interface LandingWords {
     readonly title: string;
     readonly note: string;
     readonly perMonth: string;
+    readonly perYear: string;
+    readonly billing: { readonly monthly: string; readonly yearly: string };
+    readonly yearlyNote: string;
+    readonly approxPerMonth: string;
+    readonly gstIncluded: string;
     readonly names: Readonly<Record<Plan["id"], string>>;
     readonly includes: Readonly<Record<Plan["id"], string>>;
     readonly trial: string;
@@ -117,8 +122,13 @@ const EN: LandingWords = {
   },
   pricing: {
     title: "Pricing",
-    note: "Pilot prices. Every plan starts with a 14-day free trial, no card needed.",
+    note: "New clinics start with a 14-day free trial, no card needed.",
     perMonth: "/ month",
+    perYear: "/ year",
+    billing: { monthly: "Monthly", yearly: "Yearly" },
+    yearlyNote: "11 months, one month free",
+    approxPerMonth: "≈ ₹{amount} / month",
+    gstIncluded: "GST included",
     names: { solo: "Solo", clinic: "Clinic", plus: "Clinic Plus" },
     includes: {
       solo: "1 doctor and 1 staff member. Appointments, queue, records, prescriptions and a directory listing.",
@@ -239,8 +249,13 @@ const HI: LandingWords = {
   },
   pricing: {
     title: "कीमत",
-    note: "पायलट कीमतें। हर प्लान 14 दिन के मुफ़्त ट्रायल से शुरू होता है, कार्ड की ज़रूरत नहीं।",
+    note: "नए क्लीनिक 14 दिनों के मुफ़्त ट्रायल के साथ शुरुआत कर सकते हैं। इसके लिए कार्ड की आवश्यकता नहीं है।",
     perMonth: "/ महीना",
+    perYear: "/ वर्ष",
+    billing: { monthly: "मासिक", yearly: "वार्षिक" },
+    yearlyNote: "11 महीने का भुगतान करें, 1 महीना मुफ़्त पाएं",
+    approxPerMonth: "लगभग ₹{amount}/महीना",
+    gstIncluded: "GST शामिल है",
     names: { solo: "सोलो", clinic: "क्लिनिक", plus: "क्लिनिक प्लस" },
     includes: {
       solo: "1 डॉक्टर और 1 स्टाफ़। अपॉइंटमेंट, कतार, रिकॉर्ड, पर्चे और डायरेक्टरी में जगह।",

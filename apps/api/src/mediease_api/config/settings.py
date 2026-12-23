@@ -65,8 +65,9 @@ LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 BlobBackend = Literal["local", "s3"]
 # M7b: which jobs a worker claims (prescription-uploads R4).
 WorkerQueue = Literal["default", "uploads", "all"]
-# M5-P2: the console provider; M5-P3 adds the WhatsApp Cloud API.
-MessagingProvider = Literal["console", "whatsapp_cloud"]
+# M5-P2: the console provider; M5-P3 adds the WhatsApp Cloud API; M9-P1 `disabled` (sends nothing,
+# says so on each message, allowed in production).
+MessagingProvider = Literal["console", "whatsapp_cloud", "disabled"]
 # M5-P5: the SMS fallback's provider; a real one follows L-03.
 SmsProvider = Literal["console"]
 # M6a-P3: Google sign-in, or the local-only fake (ADR-0015 decision 6).
@@ -133,6 +134,9 @@ class AppSettings(BaseSettings):
     # client address. 60 in production; compose raises it for the journeys, whose browsers all
     # share one address.
     PUBLIC_READS_PER_MINUTE: int = Field(default=60, ge=10, le=10_000)
+    # M9-P3: password sign-ins a minute per client address, staff and patients (30 in production,
+    # the default). Locally and in CI every browser shares one address, so .env.example raises it.
+    SIGN_INS_PER_MINUTE: int = Field(default=30, ge=5, le=10_000)
     # M7e, A11 (ARCHITECTURE §9): the secret the web server sends with the browser's address
     # (X-MediEase-Proxy-Secret with X-MediEase-Client-IP). Empty: the API ignores both headers
     # and uses the connection's address, as before A11.
@@ -174,7 +178,8 @@ class AppSettings(BaseSettings):
     CLAMD_PORT: int = Field(default=3310, ge=1, le=65535)
     CLAMD_TIMEOUT_SECONDS: int = Field(default=30, ge=1, le=120)
     # Messaging (M5-P2). `console` writes a log line instead of sending; the worker refuses it in
-    # production (bootstrap.build_worker), the API never sends.
+    # production (bootstrap.build_worker), the API never sends. `disabled` (M9-P1) sends nothing
+    # and closes each message with MSG_CHANNEL_DISABLED; allowed in production.
     MESSAGING_PROVIDER: MessagingProvider = "console"
     # Fernet keys for the phone numbers stored on messages, comma-separated; the first encrypts,
     # all decrypt. Empty in local and test means a fixed development key; required when deployed.
@@ -211,6 +216,9 @@ class AppSettings(BaseSettings):
     SMTP_SECURITY: SmtpSecurity = "starttls"
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: SecretStr = SecretStr("")
+    # M9-P2: where the VM's watch (scripts/watch.sh) and `make alert-test` send operational alerts,
+    # through the email settings above. Empty: alerts are only written to the watch's journal.
+    OPS_ALERT_EMAIL: str = ""
     # The assistant's model (M7a-P2, ADR-0013, spec assistant R1). `console` answers by rules
     # (offline; refused in production); the others share one OpenAI-compatible adapter. Empty
     # LLM_BASE_URL / LLM_MODEL mean the provider's defaults (adapters/llm/openai_compatible.py).
@@ -250,6 +258,14 @@ class AppSettings(BaseSettings):
         value = value.strip()
         if "@" not in value or any(c in value for c in "\r\n"):
             raise ValueError("must be an address like 'MediEase <no-reply@example.com>'")
+        return value
+
+    @field_validator("OPS_ALERT_EMAIL")
+    @classmethod
+    def _ops_alert_email(cls, value: str) -> str:
+        value = value.strip()
+        if value and not re.fullmatch(r"[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+", value):
+            raise ValueError("must be one plain address like you@example.com, or empty")
         return value
 
     @field_validator("SMTP_HOST")

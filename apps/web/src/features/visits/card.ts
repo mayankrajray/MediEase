@@ -2,7 +2,7 @@
  * M7c-P7 (M8): the consultation screen's card frame and heading, shared by the notes, the
  * prescription, the issued card, earlier visits and addenda so they read as one set.
  */
-export const CARD = "space-y-4 rounded-card border border-line bg-white p-4 shadow-card sm:p-5";
+export const CARD = "space-y-4 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5";
 export const CARD_TITLE = "flex items-center gap-2 text-lg font-bold text-slate-900";
 
 /** The autosave line ("Saved", "Saving…") as a quiet pill beside a card's heading. */

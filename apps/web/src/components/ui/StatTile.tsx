@@ -81,7 +81,7 @@ export function StatTile({
     );
 
   const surface = {
-    card: "block h-full rounded-card border border-slate-200 bg-white p-4 shadow-card",
+    card: "block h-full rounded-card border border-slate-200 bg-surface p-4 shadow-card",
     segment: "block h-full bg-surface px-4 py-3.5",
     row: "grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 rounded-lg px-3 py-2.5",
   }[layout];
