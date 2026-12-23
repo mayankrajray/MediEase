@@ -9,7 +9,7 @@ import { json, mockApi } from "@/test/api";
 import { replace, resetNavigation } from "@/test/navigation";
 
 import { ClinicChooser } from "./ClinicChooser";
-import { OpsShell } from "./OpsShell";
+import { OpsShell } from "@/features/ops-console/OpsShell";
 
 vi.mock("next/navigation", async () => (await import("@/test/navigation")).nextNavigationMock);
 

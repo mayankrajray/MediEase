@@ -24,6 +24,8 @@ export interface ShellLink {
   readonly exact?: boolean;
   /** M6b-P5 (R45): a count waiting there, shown beside the label and read as words. */
   readonly badge?: number;
+  /** M10-P2c: what the badge counts, for screen readers ("waiting" when not given). */
+  readonly badgeLabel?: string;
   /** M7c-P7 (M3): a decorative icon before the label. */
   readonly icon?: LucideIcon;
   /** M7c-P7 (M3): consecutive links of one group sit under its heading. */
@@ -46,6 +48,9 @@ export function Shell({
   tools,
   notice,
   footer,
+  actions,
+  frameClass,
+  brand,
   children,
 }: {
   navLabel: string;
@@ -64,6 +69,12 @@ export function Shell({
    * below `lg` the header and the Menu drawer still show them.
    */
   footer?: ReactNode;
+  /** M10-P2c: the header's right end, before the theme switch (the ops console's Create clinic). */
+  actions?: ReactNode;
+  /** M10-P2c: a class on the frame's root, for a surface's own look (the ops console's `ops-frame`). */
+  frameClass?: string;
+  /** M10-P2c: the sidebar's brand (the ops console's emblem tile); the logo when not given. */
+  brand?: ReactNode;
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -74,7 +85,7 @@ export function Shell({
 
   return (
     <MotionProvider>
-      <div className="min-h-screen bg-canvas lg:flex">
+      <div className={cx("min-h-screen bg-canvas lg:flex", frameClass)}>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded focus:bg-surface focus:p-2"
@@ -90,9 +101,7 @@ export function Shell({
         >
           {/* M10-P2b (issue #100): the logo with the hide/show control beside it. */}
           <div className="sidebar-head flex items-center justify-between gap-2 px-5 py-4">
-            <span className="sidebar-brand">
-              <Brand />
-            </span>
+            <span className="sidebar-brand">{brand ?? <Brand />}</span>
             <SidebarToggle />
           </div>
           <NavLinks label={navLabel} links={links} />
@@ -122,6 +131,7 @@ export function Shell({
               </div>
 
               <div className="order-2 flex items-center gap-3 lg:order-3">
+                {actions}
                 {/* M10-P2a (issue #98): the light/dark switch, on phones too. */}
                 <ThemeToggle />
                 <span className={cx("hidden max-w-48 truncate text-sm font-medium text-slate-800 sm:inline", inFooter)}>{shownName}</span>
@@ -236,7 +246,7 @@ function NavLink({ item, pathname, onNavigate }: { item: ShellLink; pathname: st
         <span className="nav-label min-w-0 flex-1 truncate">{item.label}</span>
         {item.badge !== undefined && item.badge > 0 && (
           <>
-            <span className="sr-only">{`, ${item.badge} waiting`}</span>
+            <span className="sr-only">{`, ${item.badge} ${item.badgeLabel ?? "waiting"}`}</span>
             {/* The visible count, after the label in the same line; the words above name it. */}
             <span
               aria-hidden="true"
