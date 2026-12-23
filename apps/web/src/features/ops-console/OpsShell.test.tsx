@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider } from "@/features/auth/SessionProvider";
 import { ops, person } from "@/features/auth/testing";
 import { resetRefreshState } from "@/lib/auth/refresh";
-import { json, mockApi, noContent } from "@/test/api";
-import { navigation, resetNavigation } from "@/test/navigation";
+import { json, mockApi, noContent, type Route } from "@/test/api";
+import { navigation, push, resetNavigation } from "@/test/navigation";
 
+import { updatedLabel, useOpsData } from "./OpsData";
 import { initials, opsRoleLine } from "./OpsProfile";
 import { OpsShell } from "./OpsShell";
 
@@ -23,13 +24,34 @@ afterEach(() => {
   document.cookie = "me_csrf=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
 });
 
+const GENERATED = "2026-12-22T14:32:00Z"; // 20:02 in India
 const reviewer = () => person([], { full_name: "Sample Reviewer", is_platform_ops: true, ops_roles: ["OPS_REVIEWER"] });
+const clinics = (n: number) => ({ items: Array.from({ length: n }, (_, i) => ({ id: `c${i}` })) });
+const usage = { generated_at: GENERATED, weeks: [], summary: { clinics: 0, active_clinics: 0, totals: {} }, clinics: [] };
+const waiting = (n: number) => ({ items: Array.from({ length: n }, (_, i) => ({ id: `a${i}` })) });
+
+function routes(me: unknown, extra: Record<string, Route> = {}) {
+  mockApi({
+    "GET /api/v1/me": () => json(200, me),
+    "GET /api/v1/ops/clinics": () => json(200, clinics(4)),
+    "GET /api/v1/ops/clinic-usage": () => json(200, usage),
+    "GET /api/v1/ops/applications": () => json(200, waiting(2)),
+    ...extra,
+  });
+}
+
+/** Shows what the header search holds, as the Clinics screen will read it. */
+function QueryProbe() {
+  const { query } = useOpsData();
+  return <p data-testid="query">{query}</p>;
+}
 
 async function renderOps() {
   render(
     <SessionProvider>
       <OpsShell>
         <p>console page</p>
+        <QueryProbe />
       </OpsShell>
     </SessionProvider>,
   );
@@ -40,62 +62,85 @@ async function renderOps() {
   return { nav, footer };
 }
 
-const linkNames = (nav: HTMLElement) => within(nav).getAllByRole("link").map((link) => link.textContent);
+const labels = (nav: HTMLElement) => [...nav.querySelectorAll(".nav-label")].map((label) => label.textContent);
 
 describe("ops console frame (M10-P2c, issue #102)", () => {
-  it("groups the links as Clinics, Telemetry and Settings, and the home link says Clinics (D1)", async () => {
-    mockApi({ "GET /api/v1/me": () => json(200, ops()) });
+  it("groups the nav as drawn, with the clinics and waiting counts as badges", async () => {
+    routes(ops());
 
     const { nav } = await renderOps();
 
-    expect(within(nav).getByText("Clinics", { selector: "p" })).toBeInTheDocument();
-    expect(within(nav).getByText("Telemetry", { selector: "p" })).toBeInTheDocument();
-    expect(within(nav).getByText("Settings", { selector: "p" })).toBeInTheDocument();
-    expect(linkNames(nav)).toEqual(["Clinics", "Applications", "Clinic usage", "Messaging costs", "Appearance"]);
+    for (const group of ["Clinics", "Telemetry", "Settings"]) {
+      expect(within(nav).getByText(group, { selector: "p" })).toBeInTheDocument();
+    }
+    expect(labels(nav)).toEqual(["Clinics", "Applications", "Clinic usage", "Messaging costs", "Appearance"]);
     expect(within(nav).getByRole("link", { name: "Clinics" })).toHaveAttribute("aria-current", "page");
+    await waitFor(() => expect(within(nav).getByRole("link", { name: /^Clinics, 4 clinics$/ })).toBeInTheDocument());
+    expect(within(nav).getByRole("link", { name: /^Applications, 2 waiting$/ })).toBeInTheDocument();
   });
 
-  it("a reviewer sees only what the role opens, with no empty group heading", async () => {
-    mockApi({ "GET /api/v1/me": () => json(200, reviewer()) });
+  it("a reviewer sees only what the role opens: no clinic search, no Create clinic, no Telemetry", async () => {
+    const calls: string[] = [];
+    routes(reviewer(), {
+      "GET /api/v1/ops/clinics": (call) => {
+        calls.push(call.path);
+        return json(403, {});
+      },
+    });
 
     const { nav, footer } = await renderOps();
 
-    expect(linkNames(nav)).toEqual(["Clinics", "Applications", "Appearance"]);
+    expect(labels(nav)).toEqual(["Clinics", "Applications", "Appearance"]);
     expect(within(nav).queryByText("Telemetry")).not.toBeInTheDocument();
     expect(within(footer).getByText("Reviewer")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Create clinic" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox", { name: "Jump to clinic" })).not.toBeInTheDocument();
+    expect(calls).toEqual([]); // the frame never asks for what the role cannot read
   });
 
-  it("the sidebar foot says who is signed in, with the ops roles (D2), and signs out", async () => {
+  it("the sidebar foot: initials, name, ops roles (D2), when the figures were made, and Sign out", async () => {
     const signOut = vi.fn(() => noContent());
-    mockApi({ "GET /api/v1/me": () => json(200, ops()), "POST /api/v1/auth/sign-out": signOut });
+    routes(ops(), { "POST /api/v1/auth/sign-out": signOut });
 
     const { footer } = await renderOps();
 
     expect(within(footer).getByText("SO")).toHaveAttribute("aria-hidden", "true");
     expect(within(footer).getByText("Sample Ops")).toBeInTheDocument();
     expect(within(footer).getByText("Ops admin · Reviewer")).toBeInTheDocument();
-    // The full button shows on the open sidebar, the icon on the collapsed rail (sidebar.css).
+    expect(await within(footer).findByText("Updated 22 Dec 2026, 20:02 IST")).toBeInTheDocument();
+    // The full button shows on the open sidebar, the icon on the collapsed rail (ops.css).
     const buttons = within(footer).getAllByRole("button", { name: "Sign out" });
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[0] as HTMLElement);
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
   });
 
-  it("an ops admin has Create clinic in the header (D3), except on that page", async () => {
-    mockApi({ "GET /api/v1/me": () => json(200, ops()) });
+  it("the header: MediEase Platform, the Ops console pill and Create clinic (D3), not on its own page", async () => {
+    routes(ops());
 
     await renderOps();
     const header = screen.getByRole("banner");
+    expect(within(header).getByText("MediEase Platform")).toBeInTheDocument();
+    expect(within(header).getByText("Ops console")).toBeInTheDocument();
     expect(within(header).getByRole("link", { name: "Create clinic" })).toHaveAttribute("href", "/ops/clinics/new");
   });
 
   it("Create clinic is not repeated on the Create clinic page", async () => {
     navigation.pathname = "/ops/clinics/new";
-    mockApi({ "GET /api/v1/me": () => json(200, ops()) });
+    routes(ops());
 
     await renderOps();
     expect(within(screen.getByRole("banner")).queryByRole("link", { name: "Create clinic" })).not.toBeInTheDocument();
+  });
+
+  it("the clinic search filters Clinics, and from another screen opens Clinics", async () => {
+    navigation.pathname = "/ops/usage";
+    routes(ops());
+
+    await renderOps();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Jump to clinic" }), { target: { value: "kesar" } });
+    expect(screen.getByTestId("query")).toHaveTextContent("kesar");
+    expect(push).toHaveBeenCalledWith("/ops");
   });
 });
 
@@ -111,5 +156,9 @@ describe("ops profile helpers (M10-P2c)", () => {
     expect(initials("  Sample  Ops  Person ")).toBe("SO");
     expect(initials("Asha")).toBe("A");
     expect(initials("")).toBe("?");
+  });
+
+  it("writes when the figures were made in India time", () => {
+    expect(updatedLabel(GENERATED)).toBe("22 Dec 2026, 20:02 IST");
   });
 });

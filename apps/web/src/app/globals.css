@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* M10-P2c (issue #102): the ops console's screens are styled from their own sheet
+   (features/ops-console/ops.css, loaded by the (ops) layout only), so their classes stay out of
+   the stylesheet every page loads, the patient portal's 200 KB budget included (NFR-02). */
+@source not "../features/ops-console";
 
 /* M7c-P7 design tokens (DESIGN.md): Modern Healthcare SaaS. These CSS variables are the single
    source of truth for colour, type, radius, elevation and motion.

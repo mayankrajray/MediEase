@@ -49,7 +49,7 @@ test("M10-P2c: the ops frame at 1366 px, open and collapsed, light and dark", as
   await expect(page).toHaveURL(/\/ops$/);
 
   // AC3: who is signed in, at the foot; the header does not repeat it from lg up.
-  await expect(foot.getByText("MediEase Ops", { exact: true })).toBeVisible();
+  await expect(foot.getByText("Sample Ops", { exact: true })).toBeVisible();
   await expect(foot.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expect(page.getByRole("banner").getByRole("button", { name: "Sign out" })).toBeHidden();
 
@@ -72,7 +72,7 @@ test("M10-P2c: the ops frame at 1366 px, open and collapsed, light and dark", as
   await nav.getByRole("link", { name: "Messaging costs" }).hover();
   await expect(page.locator(".rail-tip")).toHaveText("Messaging costs");
   await foot.locator(".ops-profile-who").hover();
-  await expect(page.locator(".rail-tip")).toContainText("MediEase Ops");
+  await expect(page.locator(".rail-tip")).toContainText("Sample Ops");
   await page.mouse.move(900, 400);
   await inBothThemes(page, () => expectAccessible(page));
 
