@@ -12,6 +12,7 @@ import { displayName, Shell, type ShellLink } from "@/features/shell/Shell";
 
 import { OpsDataProvider, updatedLabel, useOpsData } from "./OpsData";
 import { OpsProfile } from "./OpsProfile";
+import { OpsToastProvider } from "./ui";
 
 type OpsRole = "OPS_ADMIN" | "OPS_REVIEWER";
 
@@ -42,7 +43,9 @@ export function OpsShell({ children }: { children: ReactNode }) {
 
   return (
     <OpsDataProvider roles={identity.user.ops_roles}>
-      <OpsFrame>{children}</OpsFrame>
+      <OpsToastProvider>
+        <OpsFrame>{children}</OpsFrame>
+      </OpsToastProvider>
     </OpsDataProvider>
   );
 }
