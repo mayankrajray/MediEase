@@ -11,8 +11,8 @@ Legend: `▶ ACTIVE` · `☐ todo` · `✅ done` · `⏸ blocked` · Requirement
 
 | Field | Value |
 |---|---|
-| Active milestone | **M10 — Frontend polish** (per-surface phases; P1 on issue #94, branch `m10/94-pricing`). M9's code is done and merged; its only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
-| Active phase | **M10-P1 — landing pricing** (started 22 Dec 2026): new prices ₹2,000 / ₹3,500 / ₹5,000, a monthly/yearly toggle, GST-inclusive, EN + HI |
+| Active milestone | **M10 — Frontend polish** (per-surface phases; P1, P2a and P2b merged; P2c on issue #102, branch `m10/102-ops-redesign`). M9's code is done and merged; its only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
+| Active phase | **M10-P2c — ops console frame** (started 24 Dec 2026): grouped ops nav, a sidebar profile footer, Create clinic in the header (issue #102) |
 | Design notes | `docs/milestones/M10-frontend-polish.md` (active); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 designed in `docs/milestones/M8-multi-clinic-whatsapp.md` (skipped for now by the developer) |
 | Approved plan | `NEXT_STEPS_PLAN.md` §0 (M9-P2..P5); M9-P1, M7e, M7d, M7c and M7 below it as history. **The developer's own steps (VM, Console, accounts): `docs/DEVELOPER_ACTIONS.md`** |
 | Workflow | One issue, one branch, one PR per milestone; phases land as logical commits on that branch; PR is a draft until the milestone is done → CODEOWNERS review → maintainer merge (ADR-0010, ADR-0011) |
@@ -339,9 +339,10 @@ gone, a collapsible sidebar, and one unified sign-in entry. **Design:**
 
 | Phase | Scope | Status |
 |---|---|---|
-| M10-P1 | Landing pricing: ₹2,000 / ₹3,500 / ₹5,000, a monthly/yearly toggle (yearly = 11 months), GST-inclusive, EN + HI | ▶ 22 Dec 2026: issue #94, branch `m10/94-pricing` |
-| M10-P2a | Theming foundation: dark tokens, header Sun/Moon toggle, Appearance page, no-flash guard (clinic + ops) | ▶ 23 Dec 2026: issue #98, branch `m10/98-dark-foundation` |
-| M10-P2b | Shared shell: collapsible sidebar; remove "demo" wording (ops shows "MediEase Ops") | ▶ 23 Dec 2026: issue #100, branch `m10/100-ops-shell` (stacked on #98) |
+| M10-P1 | Landing pricing: ₹2,000 / ₹3,500 / ₹5,000, a monthly/yearly toggle (yearly = 11 months), GST-inclusive, EN + HI | ✅ merged (#95) |
+| M10-P2a | Theming foundation: dark tokens, header Sun/Moon toggle, Appearance page, no-flash guard (clinic + ops) | ✅ merged (#99) |
+| M10-P2b | Shared shell: collapsible sidebar; remove "demo" wording (ops shows "MediEase Ops") | ✅ merged (#101) |
+| M10-P2c | Ops console frame: grouped nav, sidebar profile footer, Create clinic in the header | ▶ 24 Dec 2026: issue #102, branch `m10/102-ops-redesign` |
 | M10-P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ◻ todo |
 | M10-P4 | Patient portal (mobile, 200 KB budget) | ◻ todo |
 | M10-P5 | Clinic screens (front desk, doctor, owner) | ◻ todo |
