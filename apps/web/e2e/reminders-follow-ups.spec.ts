@@ -141,6 +141,8 @@ test("R18: ops read this month's messaging costs per clinic", async ({ browser }
   await expect(ops).toHaveURL(/\/ops\/messaging-costs$/);
   await expect(ops.getByRole("heading", { level: 1, name: "Messaging costs" })).toBeVisible();
   await expect(ops.getByLabel("Month")).toHaveValue(inDays(0).slice(0, 7));
-  await expect(ops.getByText(/^Total: ₹|^No messages were sent in this month\.$/)).toBeVisible();
+  // M10-P2c: the billable total is a tile; below it the clinics, or the empty state.
+  await expect(ops.getByText("Billable total (excl. GST)")).toBeVisible();
+  await expect(ops.getByText(/^Each clinic.s messages in |^No messages were sent in this month\.$/)).toBeVisible();
   await expect(ops.getByText(/excluding GST/)).toBeVisible();
 });
