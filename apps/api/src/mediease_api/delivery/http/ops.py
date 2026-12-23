@@ -304,6 +304,7 @@ def usage_body(report: UsageReport) -> dict[str, Any]:
             "clinics": len(report.clinics),
             "active_clinics": report.active_clinics,
             "totals": {metric.value: report.total(metric) for metric in UsageMetric},
+            "not_sent": report.not_sent,
         },
         "clinics": [
             {
@@ -332,6 +333,7 @@ def usage_body(report: UsageReport) -> dict[str, Any]:
                     "failed_messages_7d": c.facts.failed_messages_7d,
                     "not_sent_7d": c.facts.not_sent_7d,
                     "failed_jobs_7d": c.facts.failed_jobs_7d,
+                    "not_sent": c.facts.not_sent_window,
                 },
             }
             for c in report.clinics

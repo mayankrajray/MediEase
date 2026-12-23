@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.54.0
+  version: 0.55.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -13529,9 +13529,13 @@ components:
           description: The Sunday after it
     OpsUsageSummary:
       type: object
-      required: [clinics, active_clinics, totals]
+      required: [clinics, active_clinics, totals, not_sent]
       additionalProperties: false
       properties:
+        not_sent:
+          type: integer
+          minimum: 0
+          description: M10-P2c. Messages not sent because messaging is switched off, in the weeks shown
         clinics:
           type: integer
           minimum: 0
@@ -13628,7 +13632,7 @@ components:
                 $ref: '#/components/schemas/OpsUsageCounts'
         health:
           type: object
-          required: [failed_messages_7d, not_sent_7d, failed_jobs_7d]
+          required: [failed_messages_7d, not_sent_7d, failed_jobs_7d, not_sent]
           additionalProperties: false
           properties:
             failed_messages_7d:
@@ -13641,6 +13645,10 @@ components:
             failed_jobs_7d:
               type: integer
               minimum: 0
+            not_sent:
+              type: integer
+              minimum: 0
+              description: M10-P2c. As not_sent_7d, over the weeks shown
     OpsMessagingCosts:
       type: object
       description: M5-P5 (R18). Money in paise, excluding GST.

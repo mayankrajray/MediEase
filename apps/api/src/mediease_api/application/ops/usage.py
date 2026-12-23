@@ -56,6 +56,11 @@ class UsageReport:
     def active_clinics(self) -> int:
         return sum(1 for c in self.clinics if c.active_this_week)
 
+    @property
+    def not_sent(self) -> int:
+        """M10-P2c: messages not sent because messaging is switched off, in the weeks shown."""
+        return sum(c.facts.not_sent_window for c in self.clinics)
+
     def total(self, metric: UsageMetric) -> int:
         """Across every clinic, in the weeks shown."""
         return sum(w.counts[metric] for c in self.clinics for w in c.weeks)
@@ -78,7 +83,10 @@ class GetClinicUsage:
         now = self._clock.now()
         starts = week_starts(local_date(now, REPORT_TIMEZONE), weeks)
         with self._uow as uow:
-            facts = uow.clinic_usage.facts(since=now - ACTIVE_WINDOW)
+            # M10-P2c: the not-sent count covers the weeks shown, N x 7 days back from now.
+            facts = uow.clinic_usage.facts(
+                since=now - ACTIVE_WINDOW, window_since=now - timedelta(weeks=weeks)
+            )
         return UsageReport(
             generated_at=now,
             week_starts=starts,

@@ -9,9 +9,11 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
+from sqlalchemy import create_engine, text
 
 from mediease_api.application.ops.usage import week_starts
 from mediease_api.delivery.cli import import_clinic
+from mediease_api.domain.messaging.errors import MSG_CHANNEL_DISABLED
 from tests.conftest import TEST_IP_SALT, TEST_SIGNING_KEY, SetEnv, World
 
 USAGE = "/api/v1/ops/clinic-usage"
@@ -62,7 +64,12 @@ def test_fr_ops_03_ops_see_each_clinics_records_by_week_and_in_total(demo: World
         "active_7d": 1,
     }
     assert row["active_this_week"] is True and row["last_active_at"] is not None
-    assert row["health"] == {"failed_messages_7d": 0, "not_sent_7d": 0, "failed_jobs_7d": 0}
+    assert row["health"] == {
+        "failed_messages_7d": 0,
+        "not_sent_7d": 0,
+        "failed_jobs_7d": 0,
+        "not_sent": 0,
+    }
 
     # The summary adds every clinic's weeks; the test world's clinics have no records.
     assert body["summary"]["clinics"] == len(body["clinics"]) >= 4
@@ -95,3 +102,48 @@ def test_week_starts_are_the_last_mondays_oldest_first() -> None:
     assert starts == [date(2026, 10, 19), date(2026, 10, 26), date(2026, 11, 2), date(2026, 11, 9)]
     assert week_starts(date(2026, 11, 9), 1) == [date(2026, 11, 9)]
     assert all(s.weekday() == 0 for s in week_starts(thursday + timedelta(days=3), 6))
+
+
+# M10-P2c (issue #102): the ops console's WhatsApp delivery figure counts messages held back
+# because messaging is switched off over the weeks shown, beside the 7-day count.
+_NOT_SENT = text(
+    """
+    INSERT INTO messages (id, clinic_id, patient_id, source_type, source_id, channel, provider,
+                          template_key, template_version, language, variables,
+                          to_phone_encrypted, idempotency_key, status, error_code, failed_at,
+                          created_at, updated_at)
+    SELECT gen_random_uuid(), p.clinic_id, p.id, 'APPOINTMENT', gen_random_uuid(), 'WHATSAPP',
+           'disabled', 'booking_confirmation', 1, 'en', '{}'::jsonb, 'not-a-phone',
+           'p2c-not-sent-' || :n, 'FAILED', :code, now() - make_interval(days => :days),
+           now(), now()
+    FROM patients p JOIN clinics c ON c.id = p.clinic_id
+    WHERE c.slug = :slug
+    LIMIT 1
+    """
+)
+
+
+def test_m10_p2c_not_sent_counts_the_weeks_shown(demo: World, migrated_database_url: str) -> None:
+    engine = create_engine(migrated_database_url)
+    try:
+        with engine.begin() as conn:
+            # Three in the last week, two more within four weeks, one more within eight.
+            for n, days in enumerate([1, 2, 3, 15, 20, 45]):
+                conn.execute(
+                    _NOT_SENT, {"n": n, "days": days, "slug": DEMO, "code": MSG_CHANNEL_DISABLED}
+                )
+    finally:
+        engine.dispose()
+
+    client = demo.client_for(demo.ops)
+
+    def health(weeks: int) -> tuple[dict[str, int], int]:
+        body = client.get(f"{USAGE}?weeks={weeks}").get_json()
+        row = next(c for c in body["clinics"] if c["slug"] == DEMO)
+        return row["health"], body["summary"]["not_sent"]
+
+    four, four_total = health(4)
+    assert (four["not_sent_7d"], four["not_sent"], four_total) == (3, 5, 5)
+    eight, eight_total = health(8)
+    assert (eight["not_sent_7d"], eight["not_sent"], eight_total) == (3, 6, 6)
+    assert four["failed_messages_7d"] == 0  # switched off is not a failure

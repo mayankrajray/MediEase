@@ -51,9 +51,13 @@ class ClinicUsageFacts:
     failed_messages_7d: int
     not_sent_7d: int
     failed_jobs_7d: int
+    # M10-P2c (issue #102): messages held back because messaging is switched off, since the
+    # report's ``window_since`` (the weeks shown), for the ops console's WhatsApp delivery figure.
+    not_sent_window: int = 0
 
 
 class ClinicUsageReport(Protocol):
-    def facts(self, *, since: datetime) -> Sequence[ClinicUsageFacts]:
-        """Every clinic, newest first; ``since`` bounds the 7-day signals."""
+    def facts(self, *, since: datetime, window_since: datetime) -> Sequence[ClinicUsageFacts]:
+        """Every clinic, newest first; ``since`` bounds the 7-day signals, ``window_since`` the
+        weeks shown (``not_sent_window``)."""
         ...
