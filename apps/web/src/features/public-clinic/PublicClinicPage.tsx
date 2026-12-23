@@ -189,7 +189,7 @@ export function PublicClinicPage({
                   <button
                     type="button"
                     onClick={() => setDate(target)}
-                    className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-white transition-colors hover:bg-primary-hover"
+                    className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 font-semibold text-white transition-colors hover:bg-brand-800"
                   >
                     <CalendarDays aria-hidden="true" className="size-4" />
                     {next === undefined ? all.picker.firstAvailable(portalDay(noon(target), "UTC", s)) : all.picker.nextAvailable(portalDay(noon(target), "UTC", s))}

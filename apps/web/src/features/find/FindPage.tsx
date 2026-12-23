@@ -44,7 +44,7 @@ export function findHref(query: FindQuery, language: PortalLanguage, kind: Searc
 // Server-rendered: the field styles are written here (the client `Field` module's constants are
 // client references in a Server Component). They match `INPUT` and `LABEL` (M7c-P7, M6).
 const CONTROL =
-  "min-h-11 w-full rounded-lg border border-slate-400 bg-surface px-3 text-base text-slate-900 transition-colors hover:border-slate-600 focus-visible:border-brand-700 focus-visible:outline-brand-700";
+  "min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 text-base text-slate-900 transition-colors hover:border-slate-600 focus-visible:border-brand-700 focus-visible:outline-brand-700";
 const FIELD = `mt-1.5 ${CONTROL}`;
 // M7d-P1: the box holds the input alone (the label's gap is the box's margin), so the icon is
 // centred on the input's own height, whatever the label or the font size.
@@ -81,7 +81,7 @@ export function FindPage({
     <Link
       href={findHref(query, language, kind)}
       aria-current={query.kind === kind ? "page" : undefined}
-      className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-md px-4 font-semibold transition-colors sm:flex-none ${query.kind === kind ? "bg-primary text-white" : "text-slate-700 hover:bg-slate-100"}`}
+      className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-md px-4 font-semibold transition-colors sm:flex-none ${query.kind === kind ? "bg-brand-700 text-white" : "text-slate-700 hover:bg-slate-100"}`}
     >
       {label}
     </Link>
@@ -187,7 +187,7 @@ export function FindPage({
           </div>
           <button
             type="submit"
-            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-5 font-semibold text-white transition-colors hover:bg-primary-hover sm:w-auto"
+            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 font-semibold text-white transition-colors hover:bg-brand-800 sm:w-auto"
           >
             <Search aria-hidden="true" className="size-4" />
             {w.search}

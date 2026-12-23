@@ -78,7 +78,7 @@ export function PortalNotifications() {
       {loaded.status === "failed" && <ErrorNotice error={loaded.error} onRetry={loaded.retry} />}
       {loaded.status === "ready" && items.length === 0 && <EmptyState title={words.emptyTitle} icon={<Bell className="size-5" />}>{words.empty}</EmptyState>}
       {items.length > 0 && (
-        <ul aria-label={words.title} className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
+        <ul aria-label={words.title} className="divide-y divide-line overflow-hidden rounded-card border border-line bg-white shadow-card">
           {items.map((n) => {
             const unread = isUnread(n);
             return (
@@ -90,7 +90,7 @@ export function PortalNotifications() {
                 >
                   <span
                     aria-hidden="true"
-                    className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full ${unread ? "bg-primary text-white" : "bg-slate-100 text-slate-600"}`}
+                    className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full ${unread ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-600"}`}
                   >
                     <Bell className="size-4" />
                   </span>

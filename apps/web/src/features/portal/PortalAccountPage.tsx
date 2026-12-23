@@ -183,7 +183,7 @@ export function PortalAccountPage() {
                   type="button"
                   onClick={() => setConfirming(link.id)}
                   aria-label={`${s.account.unlink} ${link.clinic.name}`}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-danger-line bg-surface px-4 font-semibold text-danger transition-colors duration-200 ease-brand hover:bg-danger-soft motion-reduce:transition-none"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-danger-line bg-white px-4 font-semibold text-danger transition-colors duration-200 ease-brand hover:bg-danger-soft motion-reduce:transition-none"
                 >
                   <Unlink aria-hidden="true" className="size-4" />
                   {s.account.unlink}
