@@ -54,7 +54,7 @@ export function PrintablePrescriptions({ patientId }: Readonly<{ patientId: stri
             const when = formatDateTime(rx.issued_at, clinic.timezone);
             const title = `${when} · ${rx.doctor_display_name}${rx.version > 1 ? ` · version ${rx.version}` : ""}`;
             return (
-              <li key={rx.id} className="space-y-3 rounded-card border border-line bg-white p-3">
+              <li key={rx.id} className="space-y-3 rounded-card border border-line bg-surface p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{title}</span>
                   <span className="flex flex-wrap items-start gap-2">

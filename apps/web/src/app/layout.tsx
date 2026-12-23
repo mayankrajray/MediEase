@@ -21,7 +21,8 @@ export const dynamic = "force-dynamic";
 // layouts only (src/lib/pwa/manifest.ts), for the same reason.
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
+    // M10-P2a: ThemeScript adds the `dark` class before React hydrates; React must not undo it.
+    <html lang="en" suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

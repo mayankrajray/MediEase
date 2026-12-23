@@ -40,7 +40,7 @@ export function StatusView({ status }: { status: PlatformStatus }) {
       </p>
 
       {status.state !== "healthy" && (
-        <div className="rounded-card border border-slate-200 bg-white p-4">
+        <div className="rounded-card border border-slate-200 bg-surface p-4">
           <p>{status.message}</p>
           <p className="mt-1 text-sm text-slate-700">
             Code: <code className="font-mono">{status.code}</code>

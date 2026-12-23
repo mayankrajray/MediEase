@@ -70,7 +70,7 @@ export function DirectoryListing() {
       </p>
       {error !== null && <ErrorNotice error={error} />}
 
-      <div className="space-y-3 rounded-card border border-slate-200 bg-white p-4">
+      <div className="space-y-3 rounded-card border border-slate-200 bg-surface p-4">
         <CheckboxField
           id="listing-listed"
           label="Listed in the MediEase directory"
@@ -112,7 +112,7 @@ export function DirectoryListing() {
       <h2 className="text-lg font-semibold">Doctors</h2>
       <ul className="space-y-3">
         {listing.doctors.map((d) => (
-          <li key={d.id} className="space-y-1 rounded-card border border-slate-200 bg-white p-4">
+          <li key={d.id} className="space-y-1 rounded-card border border-slate-200 bg-surface p-4">
             <CheckboxField
               id={`visible-${d.id}`}
               label={`Show ${d.display_name} on the public page and in search`}

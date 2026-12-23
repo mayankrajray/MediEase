@@ -1,0 +1,18 @@
+# The nightly demo job: today's data for the demo clinics in /opt/mediease/demo-clinics.txt
+# (issue #92; RUNBOOK 37b). Install: sudo cp infra/gcp/mediease-demo-daily.* /etc/systemd/system/
+# && sudo systemctl daemon-reload && sudo systemctl enable --now mediease-demo-daily.timer
+[Unit]
+Description=MediEase nightly demo data
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/mediease
+ExecStart=/bin/bash /opt/mediease/scripts/demo-daily.sh
+# Root runs docker; the first-run date lives in /var/lib/mediease-demo-daily (owner-only).
+User=root
+StateDirectory=mediease-demo-daily
+StateDirectoryMode=0700
+TimeoutStartSec=900
+Nice=10

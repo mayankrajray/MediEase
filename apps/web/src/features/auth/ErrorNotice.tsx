@@ -60,7 +60,7 @@ export function ErrorNotice({
           <button
             type="button"
             onClick={onRetry}
-            className="mt-3 inline-flex min-h-8 items-center rounded-lg border border-red-800 bg-white px-3 py-1 text-sm font-semibold text-red-950 transition-colors duration-200 ease-brand hover:bg-red-50 motion-reduce:transition-none"
+            className="mt-3 inline-flex min-h-8 items-center rounded-lg border border-red-800 bg-surface px-3 py-1 text-sm font-semibold text-red-950 transition-colors duration-200 ease-brand hover:bg-red-50 motion-reduce:transition-none"
           >
             Try again
           </button>

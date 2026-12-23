@@ -29,13 +29,13 @@ export function Tabs({
     <RadixTabs.Root defaultValue={defaultValue ?? items[0]?.value}>
       <RadixTabs.List
         aria-label={label}
-        className="mb-4 inline-flex gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-card"
+        className="mb-4 inline-flex gap-1 rounded-lg border border-slate-200 bg-surface p-1 shadow-card"
       >
         {items.map((item) => (
           <RadixTabs.Trigger
             key={item.value}
             value={item.value}
-            className="min-h-9 rounded-md px-3 py-1.5 font-medium text-slate-700 transition-colors hover:bg-slate-100 motion-reduce:transition-none data-[state=active]:bg-brand-700 data-[state=active]:text-white"
+            className="min-h-9 rounded-md px-3 py-1.5 font-medium text-slate-700 transition-colors hover:bg-slate-100 motion-reduce:transition-none data-[state=active]:bg-primary data-[state=active]:text-white"
           >
             {item.label}
           </RadixTabs.Trigger>

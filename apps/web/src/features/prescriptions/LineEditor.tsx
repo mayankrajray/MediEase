@@ -295,7 +295,7 @@ export function LineEditor({
         <button type="button" onClick={onClose} className={buttonClasses("secondary", "md")}>
           Cancel
         </button>
-        <button type="button" onClick={done} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2 font-medium text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none">
+        <button type="button" onClick={done} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none">
           Done
         </button>
       </div>

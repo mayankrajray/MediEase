@@ -245,7 +245,7 @@ export function RxBuilder({
               key={line.key}
               data-line-key={line.key}
               onKeyDown={(event) => onLineKey(event, index, line.key)}
-              className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 bg-white px-3 py-2.5 transition-colors duration-200 ease-brand focus-within:bg-brand-50/50 hover:bg-slate-50 motion-reduce:transition-none"
+              className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 bg-surface px-3 py-2.5 transition-colors duration-200 ease-brand focus-within:bg-brand-50/50 hover:bg-slate-50 motion-reduce:transition-none"
             >
               <span className="flex min-w-0 flex-1 gap-2.5">
                 <span aria-hidden="true" className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-bold text-brand-800">

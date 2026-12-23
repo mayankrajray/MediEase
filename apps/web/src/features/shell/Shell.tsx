@@ -10,7 +10,11 @@ import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
 import { Logo } from "@/components/ui/Logo";
 import { MotionProvider } from "@/components/ui/Motion";
+import { ThemeToggle } from "@/features/theme/ThemeToggle";
 
+import "./sidebar.css";
+import { RailTooltip, useRail } from "./RailTooltip";
+import { SidebarToggle } from "./SidebarToggle";
 import { SignOutButton } from "./SignOutButton";
 
 export interface ShellLink {
@@ -56,23 +60,37 @@ export function Shell({
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // M10-P2b (issue #100): the shipped UI carries no "demo"; the platform-ops account's name
+  // ("MediEase Ops (demo)") shows as "MediEase Ops" without changing the stored record.
+  const shownName = person.replace(/\s*\(demo\)\s*$/i, "");
+  const rail = useRail();
 
   return (
     <MotionProvider>
       <div className="min-h-screen bg-canvas lg:flex">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded focus:bg-white focus:p-2"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded focus:bg-surface focus:p-2"
         >
           Skip to content
         </a>
 
-        <aside className="hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
-          <div className="px-5 py-4">
-            <Brand />
+        {/* M10-P2b: when collapsed, the rail names its links in a bubble and opens on a click in
+            its empty space (RailTooltip.tsx); the emblem button is the keyboard way to open it. */}
+        <aside
+          {...rail.handlers}
+          className="app-sidebar hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto"
+        >
+          {/* M10-P2b (issue #100): the logo with the hide/show control beside it. */}
+          <div className="sidebar-head flex items-center justify-between gap-2 px-5 py-4">
+            <span className="sidebar-brand">
+              <Brand />
+            </span>
+            <SidebarToggle />
           </div>
           <NavLinks label={navLabel} links={links} />
         </aside>
+        <RailTooltip tip={rail.tip} />
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
@@ -95,9 +113,13 @@ export function Shell({
                 {identity}
               </div>
 
-              <div className="order-2 hidden items-center gap-3 sm:flex lg:order-3">
-                <span className="max-w-48 truncate text-sm font-medium text-slate-800">{person}</span>
-                <SignOutButton />
+              <div className="order-2 flex items-center gap-3 lg:order-3">
+                {/* M10-P2a (issue #98): the light/dark switch, on phones too. */}
+                <ThemeToggle />
+                <span className="hidden max-w-48 truncate text-sm font-medium text-slate-800 sm:inline">{shownName}</span>
+                <span className="hidden sm:inline-flex">
+                  <SignOutButton />
+                </span>
               </div>
 
               {tools !== undefined && (
@@ -116,7 +138,7 @@ export function Shell({
 
       {menuOpen && (
         <Drawer title="Menu" side="left" onClose={() => setMenuOpen(false)}>
-          <p className="text-sm text-slate-700">{person}</p>
+          <p className="text-sm text-slate-700">{shownName}</p>
           <NavLinks label={navLabel} links={links} onNavigate={() => setMenuOpen(false)} />
           {/* On a phone the header has no room for it: Sign out lives here too. */}
           <div className="sm:hidden">
@@ -159,7 +181,7 @@ function NavLinks({
         {groups.map((group, g) => (
           <li key={`${group.name ?? ""}-${g}`}>
             {group.name !== undefined && groups.length > 1 && (
-              <p id={`${headingId}-${g}`} className="px-3 pb-1 text-xs font-semibold text-slate-600">
+              <p id={`${headingId}-${g}`} className="nav-group-heading px-3 pb-1 text-xs font-semibold text-slate-600">
                 {group.name}
               </p>
             )}
@@ -184,22 +206,24 @@ function NavLink({ item, pathname, onNavigate }: { item: ShellLink; pathname: st
         href={item.href}
         {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
         aria-current={current ? "page" : undefined}
+        // M10-P2b: the name the collapsed rail's bubble shows (RailTooltip.tsx).
+        data-label={item.label}
         className={cx(
-          "flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 font-medium transition-colors duration-200 ease-brand motion-reduce:transition-none",
+          "nav-link relative flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 font-medium transition-colors duration-200 ease-brand motion-reduce:transition-none",
           current ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-200" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
         )}
       >
         {Icon !== undefined && (
           <Icon aria-hidden="true" className={cx("size-[1.125rem] shrink-0", current ? "text-brand-700" : "text-slate-500")} />
         )}
-        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        <span className="nav-label min-w-0 flex-1 truncate">{item.label}</span>
         {item.badge !== undefined && item.badge > 0 && (
           <>
             <span className="sr-only">{`, ${item.badge} waiting`}</span>
             {/* The visible count, after the label in the same line; the words above name it. */}
             <span
               aria-hidden="true"
-              className="shrink-0 rounded-full bg-amber-100 px-2 text-sm font-semibold tabular-nums text-amber-950 ring-1 ring-inset ring-amber-300"
+              className="nav-badge shrink-0 rounded-full bg-amber-100 px-2 text-sm font-semibold tabular-nums text-amber-950 ring-1 ring-inset ring-amber-300"
             >
               {item.badge > 99 ? "99+" : item.badge}
             </span>
