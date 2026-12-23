@@ -10,11 +10,13 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
 from mediease_api.domain.jobs.job import (
+    APPLICATION_PURGE_KIND,
     MEDICINE_DUE_SWEEP_KIND,
     NO_SHOW_SWEEP_KIND,
     PURGE_KIND,
     RECONCILE_KIND,
     REQUEST_EXPIRY_SWEEP_KIND,
+    UPLOAD_SWEEP_KIND,
 )
 from mediease_api.domain.shared.time import require_utc
 
@@ -39,6 +41,10 @@ RECURRING: tuple[Recurring, ...] = (
     Recurring(REQUEST_EXPIRY_SWEEP_KIND, timedelta(minutes=5)),
     # M6b-P6: medicine-due notices for the reminder choices patients turned on (portal R66).
     Recurring(MEDICINE_DUE_SWEEP_KIND, timedelta(minutes=5)),
+    # M6c-P1: applications never confirmed, 72 hours after submission (clinic-onboarding R14).
+    Recurring(APPLICATION_PURGE_KIND, timedelta(hours=1)),
+    # M7b (prescription-uploads R18): abandoned uploads, expired checks and 30-day-old rows.
+    Recurring(UPLOAD_SWEEP_KIND, timedelta(minutes=10)),
 )
 
 

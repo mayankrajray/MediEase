@@ -1,89 +1,253 @@
-# NEXT_STEPS_PLAN.md — Plan for M6b (patient identity, portal and booking requests)
+# NEXT_STEPS_PLAN.md — Plan for M9-P2..P5 (pilot hardening), with M9-P1, M7e, M7d, M7c and M7 below as history
+
+## 0. Active: M9-P2..P5 — Pilot hardening
 
 | Field | Value |
 |---|---|
-| Status | **M6b opened 24 Oct 2026** after M6a merged (PR #50, #49 closed). Milestone plan and P1 design proposed, awaiting the developer's approval |
-| Scope | Milestone 6b in phase detail; M6c–M6d and M7–M9 as a roadmap. Earlier plans are in git history: M0 (PRs #5–#15), M1 (PR #20), M2 (PR #22), M3 (PR #37), M4 (PR #39), M5 (PR #41), M6a (PR #50, merged 24 Oct 2026) |
+| Status | **Approved by the developer 14 Nov 2026**: P4 first, for the Phase 2 video; then P2, P3, P5. P2's answers 27 Nov 2026 (design §11) |
+| Issue / branch | P4: #77 / `m9/77-pilot-hardening`, merged in PR #78 (27 Nov 2026). P2, P3, P5: #86 / `m9/86-alerting-security`, from `main` after PR #78 (developer, 16 Nov 2026, option A) |
+| Deadline | Phase 2 submission 15 Nov 2026, 23:59 IST (P4); P2, P3, P5 after |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **P4** | Ops clinic usage: `GET /api/v1/ops/clinic-usage` and `/ops/usage`, with CSV evidence (spec `ops-clinic-usage.md`, design §10) | Integration test on the demo import; contract test; web component tests |
+| 2 | **P2** | Uptime and error alerting (backups and the drill landed in P1) | Alert fires on a stopped API |
+| 3 | **P3** | Security checklist, dependency scan, audited export and erase procedures | `make audit`; checklist signed |
+| 4 | **P5** | Onboard a test clinic end to end in under 60 minutes | Timed rehearsal recorded |
+
+**Progress.** 14 Nov 2026: issue #77 and branch opened; P4 built (API, contract 0.54.0, web page,
+docs). 16 Nov 2026: after the Phase 2 deadline the developer chose to merge P4 alone (PR #78) so
+`main` matches the live site; P2 is planned and waits for the developer's answers. 27 Nov 2026:
+PR #78 merged, and `main` made green again (the demo import on a Sunday, PR #78; a flaky QR
+decode, PR #85). Issue #86 and branch opened; P2 built (design §11): the uptime check and the
+watch timer, verified locally. Open for the developer: `OPS_ALERT_EMAIL`, the timer and the
+uptime check on the VM (RUNBOOK §41). 27–28 Nov 2026: P3 built (design §12): the review and
+dependency scan; the developer chose the support command, anonymising erasure and an AES zip, and
+`make patient-data` was built (spec `patient-data-requests.md`). The developer's VM steps for P2
+and P3 are in `docs/DEVELOPER_ACTIONS.md`. 28 Nov 2026: P5 prepared (RUNBOOK §44,
+`make onboarding-report`); the timed run is the developer's. Then the milestone PR #87 is ready
+once the developer's steps are done.
+
+---
+
+## M9-P1 — Go live for the Phase 2 demo on Google Cloud (done, history)
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 13 Nov 2026**: Option A (one Compute Engine VM, e2-standard-2, asia-south1, Docker Compose with PostgreSQL), answers Q1–Q6 (`docs/milestones/M9-deploy-demo.md` §8) |
+| Issue / branch | #75 / `m9/75-deploy-demo`, on `main` after M7e merged (PR #74) |
+| Deadline | Live on 14 Nov 2026; Phase 2 submission 15 Nov 2026, 23:59 IST |
+| Needs from the developer | Console steps (project, budget done; service account, bucket, static IP, VM, firewall, snapshots), DuckDNS, OAuth redirect, Brevo sender, Groq key; the VM `.env`, written by the developer |
+
+| Order | Change | Objective | Verify |
+|---|---|---|---|
+| 1 | **C1** | `MESSAGING_PROVIDER=disabled`, allowed in production | Unit and wiring tests; config-check |
+| 2 | **C2** | `make import-clinic` from CSV files, with the bundled demo clinic | Refusals, located problems, the demo end to end on PostgreSQL |
+| 3 | **C3** | `infra/gcp/` compose override and Caddyfile | `docker compose config`; local run with the override |
+| 4 | **C4** | Backup script, timer, restore steps | Dump and restore into a scratch database |
+| 5 | **C5** | `make smoke-live` | Against the local stack, then the live site |
+| 6 | **C7** | Runbook, ADR, security, architecture, CHANGELOG | Review |
+
+**Progress.** 13 Nov 2026: issue #75 and branch opened; design rewritten for Google Cloud. C1
+(messaging `disabled`), C2 (`make import-clinic` with the bundled demo), C3 (`infra/gcp/`, checked
+locally: Caddy healthy, only 80/443 published, HTTPS, HSTS, redirect), C4 (backup and restore
+drill, checked locally with a stand-in bucket), C5 (`make smoke-live`, passing against the local
+production-shaped stack except the ports the dev stack holds) and C7 (RUNBOOK §37–§39, ADR-0026)
+built. 14 Nov 2026: deployed by the developer on the VM (RUNBOOK §38) at `efe7bbf`, after one
+fix (`PUBLIC_BASE_URL` was not passed to the containers); config-check, the demo import, the
+backup and restore drill, `make smoke-live` and the browser checks passed (design §9). Open: the
+mentor's Google test user and the first scheduled backup. 14 Nov 2026: the security review passed
+(design §9); M9-P1 done, PR #76 ready for review. M9-P2..P5 follow on a new issue and branch.
+
+---
+
+## History: M7e — Installable app (PWA) and web push notifications
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 12 Nov 2026**: phases E1–E5 and the §7 points as recommended (`docs/milestones/M7e-pwa-push.md`) |
+| Issue / branch | #73 / `m7e/73-pwa-push`, on `main` after M7d merged (PR #72, 12 Nov 2026); PR #74 (ADR-0011) |
+| Decisions | Start URL `/`; the service worker registered by a small script loaded after the page; app reminders to the linked account holder who turns push on; journeys with the push manager stubbed, real delivery on the developer's phones through a tunnel |
+| Needs from the developer | E5: an Android phone and an iPhone (iOS 16.4+), a tunnel run on their machine, later a production HTTPS URL |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **E1** | Manifest, icons, service worker, offline page, install and update prompts | Unit (manifest, cache rules); journey (manifest, worker, offline, no API from cache); page weights |
+| 2 | **E2** | Push subscriptions per device (migration `0043`), API, contract, ADR-0025 | Ownership and isolation, CSRF, idempotent re-subscribe, delete |
+| 3 | **E3** | `send_push` jobs, `WebPushPort` (`pywebpush` and console), generic text | No PHI in payloads; several devices; expired endpoints; retries; one push per event |
+| 4 | **E4** | Appointment and follow-up reminders for app users | Time zones, cancel and move, one reminder per kind, WhatsApp unchanged |
+| 5 | **E5** | Settings, docs, full suites, real devices | `make lint typecheck test`, `make smoke`, `make e2e`, Android and iOS checks |
+
+**Progress.** E1, A11 and E2 built and pushed 12 Nov 2026 (CI green). E3 built 12 Nov 2026:
+delivery with quiet hours, spec R30–R38, design §8, pushed (CI green). E4 built 13 Nov 2026:
+reminders for app users, spec R40–R46, migration `0044`, contract 0.53.0, pushed (CI green).
+E5 done 13 Nov 2026: settings, alerts on the screen, `make vapid-keys`; Android checked on two
+phones through a tunnel (two fixes); the iPhone check when one is available. PR #74 to merge.
+
+PR #74 merged 13 Nov 2026. M8 is skipped for now (developer, 11 Nov 2026).
+
+---
+
+# Plan for M7d (discovery and booking), merged 12 Nov 2026 (PR #72)
+
+## M7d — Patient discovery, clinic and doctor profiles, booking redesign
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 11 Nov 2026**: the six phases, the four defaults and the UX rules (`docs/milestones/M7d-discovery-booking.md` §7) |
+| Issue / branch | #71 / `m7d/71-discovery-booking`, on `main` after M7c merged (PR #70, 11 Nov 2026); PR #72 (ADR-0011) |
+| Scope | Front end only: no API, schema or contract change; API gaps go to §6 of the design |
+| Priority | Fast booking with few decisions, clear availability, no surprises |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **P1** | Search icons centred on the inputs; cards with one "Next available: Tue, 12 Nov" line, no schedules | `FindPage` unit tests; web lint, typecheck, tests; CI |
+| 2 | **P2** | `availability.ts` and `AppointmentPicker`: dates, native calendar, morning/afternoon/evening, places left, staleness | Pure-function tests on a fixed clock; component tests for every state |
+| 3 | **P3** | Doctor profile with the picker and the sticky "Request this time" | Component tests; disabled until a valid time |
+| 4 | **P4** | Clinic page: hero, date strip, the doctors free on the date | Component tests; next-available action |
+| 5 | **P5** | Confirmation summary, "Pay at the clinic", request form, "Requested" only after the server answers | Component tests: double submit, taken time, rate limit |
+| 6 | **P6** | Journeys, full `make e2e`, seven widths, page weights, docs | `make lint typecheck test`, `make smoke`, `make e2e`, screenshots |
+
+**Progress.** P1–P4 built and pushed 11 Nov 2026 (CI green). P5 built 12 Nov 2026 (summary,
+"Pay at the clinic", "Requested" only after the server). P6 12 Nov 2026: full suites, journeys,
+screenshots and weights recorded in the design §8; specs updated (`discovery.md` R16–R21,
+`booking-requests.md` R13a).
+
+M7d merged 12 Nov 2026 (PR #72, #71 closed).
+
+---
+
+# Plan for M7c (demo polish), merged 11 Nov 2026 (PR #70)
+
+## M7c — Demo polish, real configuration and Phase 2 deliverables
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 9 Nov 2026**: the plan, the build order and every recommended design decision up to P6. P7 waits for the developer's module list |
+| Issue / branch | #69 / `m7c/69-demo-polish` from `main` at `c2b0274`; one PR (ADR-0011) |
+| Design | `docs/milestones/M7c-demo-polish.md` (decisions D1–D16); spec `docs/specs/assistant.md` R15–R21 |
+| Progress | `docs/milestones/M7c-progress-report.md` (what is done, what the developer must provide) |
+| Deadline | Phase 2 deliverables due 15 Nov 2026, 11:59 PM IST |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **P3** | Staff assistant books only what can still be booked; asks which doctor; knows tomorrow | Unit tests on a fixed clock; assistant HTTP suite |
+| 2 | **P1** | The doctor's advice is read from the record, never refused | The developer's own question as a test; guard-rail suite |
+| 3 | **P2** | Hinglish understood; romanised Hindi in the guard rails | Hinglish advice and restating cases |
+| 4 | **P5** | Mistral and NVIDIA beside Groq, by settings only | Fake-server adapter tests; `build_llm` cases |
+| 5 | **P6** | Real configuration, tested live with the developer | WhatsApp, Google sign-in and email checks with the developer |
+| 6 | **P4** | Safe Markdown in the chat | Web unit tests; XSS cases |
+| 7 | **P7** | Landing page and frontend redesign | `make e2e`, accessibility checks, the 200 KB patient-page budget |
+| 8 | **P8** | Rehearsal, full suites, deliverable documents | `make lint typecheck test`, `make e2e`, the "Try this" script run end to end |
+
+Rules agreed with the developer: real values go only into `.env`, which the agent never reads;
+every dummy value and localhost URL in a deliverable is listed in `deliverables/PLACEHOLDERS.md`
+(kept out of git); partner evidence, quotes and pricing results are never written by the agent.
+
+---
+
+# Plan for M7 (AI assistant and verified prescription uploads), merged 27 Oct 2026 (PR #66)
+
+| Field | Value |
+|---|---|
+| Status | **M7 built on its branch 27 Oct 2026** (M7a and M7b; push and PR wait for the developer). Opened after M6d merged (PR #64, #63 closed). Architecture review approved with decisions D1–D7; the developer approved every phase design in advance and asked for the whole milestone to be built without stopping between M7a and M7b |
+| Scope | Milestone 7 (M7a P1–P5, M7b P6–P10) in phase detail; M8–M9 as a roadmap. Earlier plans are in git history: M0 (PRs #5–#15), M1 (PR #20), M2 (PR #22), M3 (PR #37), M4 (PR #39), M5 (PR #41), M6a (PR #50), M6b (PR #52), M6c (PR #54), M6d (PR #64, merged 26 Oct 2026) |
 | Live status | `TASKS.md` is authoritative for what is active. This plan is updated in the same PR as any change to scope, order or approach |
-| Design notes | `docs/milestones/M6b-patient-portal-booking.md`; M6a: `docs/milestones/M6-mvp-demo.md`; M8: `docs/milestones/M8-multi-clinic-whatsapp.md` |
+| Design notes | `docs/milestones/M7-assistant-and-verified-uploads.md` and the review `docs/milestones/M7-architecture-review.md`; M8: `docs/milestones/M8-multi-clinic-whatsapp.md` |
 | Workflow rules | `CLAUDE.md` → "Git Workflow"; `CONTRIBUTING.md`; ADR-0010, ADR-0011 |
 
 ---
 
 ## 1. Problem statement
 
-M6a gave patients an account of their own, but it holds nothing: no clinic, no appointment, no
-prescription. M6b connects a patient account to the records clinics already keep, only on proof
-the clinic gave the patient, and lets a patient ask a clinic for an appointment from its own page
-while the front desk stays in control (PRD v1.2 C7, C9).
+Patients re-read their prescription but still phone the clinic to ask when to take a medicine or
+to book; staff switch screens to find a patient or a free slot. M7 adds an assistant that answers
+through the existing use cases with the caller's own permissions and never gives medical advice
+(M7a). Family members and carers often hold a patient's paper prescription but have no portal
+access to it; M7b lets them (and anyone) upload a MediEase prescription, which is scanned, reduced
+to its printed identifier, verified against the database and the uploader's access, and explained
+only from the database record.
 
 ## 2. Requirements
 
-- PRD v1.2 §8.9, §8.13, §8.14: FR-PRT-02..07, FR-BKG-01..08, FR-PUB-01..04, FR-REM-03, FR-QUE-06;
-  NFR-02, NFR-10, NFR-11, NFR-18, NFR-19.
-- A link is made only from clinic-given proof: a clinic invite, a prescription link's last-4
-  check, or a request the clinic accepts and matches; never by phone number alone (FR-PRT-06).
-- The patient sees only what the clinic gave them, never notes or a diagnosis (FR-PRT-03).
-- Every new table and route is covered by a tenancy test; portal routes get their own
-  cross-account suite (NFR-18).
-- Patient pages keep their budgets (NFR-02) and are in English and Hindi (NFR-11).
-- Each phase gets its design and spec rules approved before code. Coverage gates stay
-  (≥ 90% package, ≥ 80% `domain/` + `application/`).
-- **Until M6c** there is no clinic verification: `/c/{slug}` and booking requests will be
-  limited to `ACTIVE` clinics that switched their public page on (decided at P4).
+- PRD v1.3 §0.0 C15, C16; §8.13 FR-AI-01..03; §8.15 FR-AI-04, FR-RX-11, FR-UPL-01..05; §9 NFR-20.
+- ADR-0013 (gateway), ADR-0023 (verification code and uploads), ADR-0024 (assistant turns).
+- Specs `docs/specs/assistant.md` (M7a) and `docs/specs/prescription-uploads.md` (M7b).
+- The developer's decisions (27 Oct 2026): **D1** split M7 into M7a and M7b on one issue, branch
+  and PR; **D2** QR payload `MEDIEASE-RX:1:<uuid>`, no signature; **D3** a superseded upload is
+  shown as historical and the user chooses; **D4** no OCR in the first release; **D5** clinic logos
+  deferred; **D6** uploads never shown to staff and deleted after the outcome; **D7** linked
+  patients use the prescription picker, uploads are for representatives and new users.
+- The animated landing-page polish leaves M7 (not in the approved structure): backlog.
+- Coverage gates stay (≥ 90% package, ≥ 80% `domain/` + `application/`).
 
 ## 3. Delivery workflow (ADR-0011)
 
 ```
-Milestone issue #51 → branch m6b/51-patient-portal-booking (from origin/main at 4aac81f)
-  → per phase: design → approval → logical commits → make lint typecheck test
-    → developer confirms → push (with permission) to the same branch
-  → one PR for the milestone: draft after P1, ready when P6 is done and the exit criteria hold
-  → CI green → review → maintainer merges
+Milestone issue #65 → branch m7/65-assistant-and-verified-uploads (from origin/main at d53f53d)
+  → per phase: logical commits with tests → make lint typecheck test
+  → push (only with the developer's permission) → one PR for the milestone → CI → review → merge
 ```
-
-- Every commit has a Conventional Commits subject, a body (what + why) and `Refs #51`; the last
-  commit of M6b carries `Closes #51`.
-- Agents never push to `main`, push to the milestone branch only with permission, and never merge.
 
 ### 3.1 Open prerequisites
 
 | # | Needed | State |
 |---|---|---|
-| L-09 | A Google Cloud OAuth client for Google sign-in | Open; the fake provider covers local use |
-| L-11 | A free-tier transactional email account | Open; Mailpit covers local use |
-| L-01, L-02 | Meta account and approved templates (now incl. appointment reminder and cancellation; P6 adds patient messages) | Pending |
-| L-03 | SMS provider and DLT registration | Pending |
-| L-04 | Counsel: MediEase as data fiduciary for patient accounts (PRD §10 v1.2) | Open; before any public launch |
-| W-5 | Branch protection on `main` | Open (GitHub Free) |
-| — | #30: an import over 2 MB through the web origin can answer 500 instead of 413 | Open; outside the milestones |
+| L-10 | A Groq API key for the real provider | Done (9 Nov 2026; set in the developer's `.env` and tested) |
+| L-04 | Counsel and the privacy review before real patient data reaches a model (`LLM_PATIENT_DATA_ALLOWED`); upload retention | Open; before any production use |
+| — | The official MediEase logo (the PDF mark is a placeholder) | Done 3 Dec 2026: the emblem from `apps/web/public/brand/`, layout 4 (#90) |
+| #30 | Uploads over 2 MB through the web origin | Fixed in M7b-P6 |
 
 ## 4. Phase breakdown
 
-Details, file lists and test plans per phase are in the design notes; each phase is designed at
-its start. P1 and P2 are done (draft PR #52); P3 and P3b are designed and await approval.
-
 | Phase | Objective | Requirements | Verify |
 |---|---|---|---|
-| P1 | Linking by clinic invite and prescription link; the read-only patient API; portal tenancy suite | FR-PRT-02, 03, 06 (b, c), NFR-18 | An invite links once; an account never reads an unlinked clinic or another record |
-| P2 | Portal web: fresh dashboard, My Appointments by clinic, prescriptions, reminders; English and Hindi | FR-PRT-03, 04, 05, 07, NFR-02, 10, 11 | 360 px journey; budget; Hindi |
-| P3 | Prescription structure, the medicine-plan engine, *Medicines* tab, reminder preferences | FR-REM-03, FR-RX amended | Every 3/4-digit 0/1 pattern maps by the central slot sets; no screen interprets a frequency |
-| P3b | Dose tracking and its data lifecycle | FR-REM-03 | Private to the patient; Not recorded derived; 48-hour window; retention job |
-| P4 | `/c/{slug}` and booking requests with a soft hold | FR-PUB-01..04, FR-BKG-01..03, 07, NFR-19 | Two patients cannot hold one slot; unverified account refused |
-| P5 | Front-desk inbox: accept (link), decline, propose, expire | FR-BKG-04..06, 08, FR-PRT-06 (a) | Accepted request appears under the right clinic |
-| P6 | Patient notifications and the live token link | FR-NTF-04, 05, FR-QUE-06 | Each event once, with read state; token link shows place, nothing personal |
+| **M7a-P1** | Layout 3: MediEase mark, verification code and QR | FR-RX-11 | QR decodes to the ID on every page, A5/A4, en/hi; layouts 1–2 frozen |
+| **M7a-P2** | LLM gateway: port, OpenAI-compatible adapter (Groq first), console adapter, settings | FR-AI-03 | Fake-server adapter tests; production refusals |
+| **M7a-P3** | Assistant core: turns, tools as the caller, signed proposals, guard rails, explanation from the record | FR-AI-01, 02, 04 | Guard-rail suite; proposals bound and single use; grounding check |
+| **M7a-P4** | Patient assistant API and portal page with the prescription picker | FR-AI-01, 04 | Booking request by chat with confirm; Playwright journey 1 |
+| **M7a-P5** | Staff assistant API and clinic page | FR-AI-01 | Book, cancel, reschedule with confirm; tools filtered by permission |
+| **M7b-P6** | Uploads table, upload and typed-code endpoints, quarantine; #30 | FR-UPL-01, NFR-20 | Type, size, rate limits; 413 through the web origin |
+| **M7b-P7** | ClamAV service, scanner port and adapter, the upload worker queue | FR-UPL-02, NFR-20 | EICAR rejected by real clamd; reminders unaffected |
+| **M7b-P8** | Identifier extraction: QR, PDF text layer, limits | FR-UPL-03 | Round trips; ambiguous and unreadable files |
+| **M7b-P9** | Verification: own, representative (last-4), superseded choice | FR-UPL-04 | No existence oracle; grant opens one chain only |
+| **M7b-P10** | Handoff to the assistant, deletion and sweep, portal UI, journeys 2–5 | FR-UPL-05, FR-AI-04 | The edited-upload security test; full suites and `make e2e` |
 
-## 5. Roadmap after M6b
+## 5. Roadmap after M7
 
-- **M6c SaaS clinic onboarding, verification and discovery** — application, reviewer workflow,
-  approved onboarding, verification and listing kept separate, profiles, clinic and doctor search,
-  discovery-to-booking into the M6b request flow, landing page v1.
-- **M6d Billing and documents** — fees, bills, receipts, dues, daily collection, attachments,
-  plan limits.
-- **M7 AI assistant and pitch** — LLM gateway (Groq first, ADR-0013), tools with the user's own
-  permissions, guard rails, assistant, animated landing page.
-- **M8 Multi-clinic WhatsApp and consolidated billing** — designed (ADR-0014).
-- **M9 Pilot hardening** — deployment, backups, alerts, security review.
+**Next plan (proposed 27 Oct 2026, for the developer's approval after the M7 merge).**
+
+1. **M8 — Multi-clinic WhatsApp and consolidated billing** (designed: `docs/milestones/M8-multi-clinic-whatsapp.md`,
+   ADR-0014 Proposed). New issue and branch `m8/<issue>-multi-clinic-whatsapp` from `main` after
+   PR #66 merges. Build the phases that need no provider first, so L-08 does not block the start:
+   - **P1** connections table, encrypted credentials, per-clinic sender lookup with the fallback;
+   - **P5** usage ledger, billing periods, invoices, reconciliation;
+   - **P6** owner billing page, ops billing console, invoice PDF;
+   - then **P2–P4** (onboarding, template provisioning, webhook routing and per-clinic STOP) in
+     Meta's development mode, and live once L-08 (the BSP partner account) is in place.
+   - ADR-0014 moves to Accepted at M8-P1's design.
+   - Exit criterion: two clinics, each on its own number, send and receive independently, and
+     each month's usage appears on that clinic's invoice only.
+2. **M9 — Pilot hardening and deployment** (TASKS M9-P1..P5). Production infra in `infra/`,
+   TLS, secrets, backups and a restore drill, alerts, the security review, and onboarding of the
+   two pilot clinics. M7 adds these to M9's scope:
+   - the ClamAV and upload-worker sizing (about 1.5 GB) and egress limits;
+   - S3 lifecycle rules for `uploads/`;
+   - the trusted proxy forwarding client addresses (A11): built in M7e on 12 Nov 2026 (ARCHITECTURE §9);
+    M9 sets `TRUSTED_PROXY_SECRET` and `CLIENT_IP_HEADER` for the hosting edge;
+   - moving the remaining upload paths onto `proxyWithLimit`;
+   - e2e journeys that do not depend on the time of day (their own doctor or a high-capacity
+     seeded session).
+3. **Outside engineering, in parallel:** L-01–L-03 (WhatsApp number, templates, SMS/DLT), L-04
+   (counsel, including upload retention and the model privacy review), L-05 (India-region
+   hosting), L-06 (pilot conversations), L-08 (BSP partner), L-10 (Groq key), and the official
+   MediEase logo for layout 3.
+4. **Decision for the developer:** M8 before M9 follows the PRD order. If the pilot date matters
+   more than per-clinic numbers, run M9 first: the pilot can start on MediEase's shared number,
+   which M5 already supports.
+5. **M10+:** inventory, the subscription lifecycle and data export (FR-SUB-02, 03), medical
+   stores, the animated landing page, OCR only if the pilot's "no identifier" rate needs it.
+
 ## 6. Progress log
 
 | Date | Task | Issue / PR | State |
@@ -192,3 +356,26 @@ its start. P1 and P2 are done (draft PR #52); P3 and P3b are designed and await 
 | 26 Oct 2026 | M6b-P5 approved with two clarifications (exactly one answer wins, enforced in the service under the request's row lock, with a proposal's status and hold moved in one transaction and endpoints rejecting expired requests themselves; *No thanks* is PROPOSED -> DECLINED with the hold ended at once). Built: migration `0030`, accept / decline / propose / candidates and the patient's proposal answers, the 5-minute expiry sweep, inbox Open / Answered with counts, the nav count and Today tiles, the owner's response rate, the per-record no-show count; contract 0.34.0. Tests for the changed code: API integration 14, contract, tenancy, migrations; web suite 629; Playwright booking-answers (front desk -> patient), booking-requests and workspaces. |
 | 26 Oct 2026 | M6b-P5 pushed (PR #52, `c460b23`). M6b-P6 designed (10 decisions, 3 open questions): account-scoped patient notifications rendered at read in the account's language, recipients by request or active link only, the patient event catalogue (booking outcomes, appointment confirmed/moved/cancelled, prescription ready, medicine due), in-app for every kind plus email for booking outcomes (recommended), medicine-due notices from the stored reminder choices by a 5-minute sweep, the portal bell and list, and a signed live token link `/q/{token}` without a challenge (ADR-0019, Proposed); migration `0031`, contract 0.35.0; portal spec section 13 R55-R74, AC23-AC28 (Draft). Awaiting approval. |
 | 26 Oct 2026 | M6b-P6 approved with five clarifications (one row per notification; `(account_id, event_key)` a database unique constraint with on-conflict-do-nothing; the decline reason in the app, never in the email; medicine-due notices from the P3 engine; the live link public with every R71 protection and an ownership check on issue) and the three answers (booking emails now; no last-4 check, ADR-0019 Accepted; reminder notices in M7). Built: migration `0031` (`patient_notifications`, `patient_notification_preferences`, the medicine sweep), the notification service's patient recipients, booking emails, the 5-minute medicine-due sweep, the live token as `Kind.QUEUE` (stateless; not a `patient_links` purpose), the portal bell, *Notifications*, the switches, *Live queue*, the public `/q/{token}` page and the staff *Copy live link*; contract 0.35.0. **Full suites closing M6b:** API 2049 passed (96.85%; domain and application 96%), web 644, lint, typecheck and contract check green, smoke passed; Playwright 40 of 42 locally, the two failures being `lonelySession` finding no free hour among 62 leftover e2e sessions in the local database (both specs passed on their own earlier; CI starts fresh). |
+| 26 Oct 2026 | M6b-P6 pushed (PR #52, `cc70edc`); PR #52 described through P6 and marked ready; CI green on every job. The developer merged PR #52 (#51 closed). | #51 / PR #52 | M6b merged |
+| 26 Oct 2026 | M6c designed and **approved**: 8 phases (application; reviewer workflow; approval into the pre-filled wizard with verification; suspension and listing; profiles; search; discovery to booking; landing page), milestone decisions M1–M6 (applications as platform data with no applicant account, ADR-0020 Accepted; ops roles `OPS_ADMIN` and `OPS_REVIEWER`; verification per clinic and doctor; activation unchanged; PostgreSQL search with a directory read model) and the P1 design (10 decisions; spec `clinic-onboarding.md` R1–R23, AC1–AC9, Approved). Decisions locked: D1 active when the owner accepts the invitation; D2 `/apply` English-only; D3 reply within 2 working days; D4 issue #53 and branch `m6c/53-onboarding-discovery` from `main` at `9df830b`. | #53 | Approved; P1 next |
+| 26 Oct 2026 | M6c design pushed (`m6c/53-onboarding-discovery`, `ff5c038`). M6c-P1 built: migration `0032` (two platform tables, the reference sequence, actor `APPLICANT`, two system job kinds), the multipart submission with first-bytes certificate checks and private blobs (storage gains `delete`), the confirmation link minted at send time (48 hours, a button press), limits per address, phone and email, duplicates flagged (applications by council and number, existing doctors by number), the hourly purge, the ops summary list; `/apply` (five steps, 158 KB at 360 px, English only, the reply promise, D2, D3), the confirm page and *N applications waiting* on `/ops`; contract 0.36.0. Tests for the changed code: domain 34, integration 15, contract, migrations, route policies, storage; affected API suites 1,532 passed; web 655; Playwright `clinic-application` plus `workspaces`, `portal-accounts`, `password-reset`. One code added (`ONB_UPLOAD_FAILED`). | #53 | P1 built; awaiting confirmation |
+| 26 Oct 2026 | P1 pushed and draft PR #54 opened. The developer approved every design decision for P2-P8 in advance, asked for the phases to be built and pushed with the docs kept current, the full end-to-end run once at the end, and the merge to wait for their approval | #53 | P2-P8 approved |
+| 26 Oct 2026 | M6c-P2 and P3 built: ops roles (`0033`), the reviewer queue and detail with audited certificate viewing, take, per-doctor checks, rejection with an emailed reason, the 180-day purge; approval through `in_transaction` versions of the creation use cases in one transaction, clinic and doctor verification (`0034`), `has_public_page` = `ACTIVE` and verified, ops verification of ops-created clinics; `/ops/applications` screens and role-aware ops navigation; contract 0.37.0, 0.38.0. Changed-code tests: 1,454 API (unit, contract, tenancy, migrations, review, approval, booking, portal, seed), web ops and shell suites | #53 | P2, P3 built and pushed |
+| 26 Oct 2026 | M6c-P4 built: the listing rule (`listing_problems`, `is_discoverable`), the owner's *Directory* page with the listing and doctor-visibility switches, ops suspension (open requests declined with `CLINIC_UNAVAILABLE` and patients told in the portal in the same transaction) and reactivation; contract 0.39.0. Changed-code tests green (domain, HTTP, policies, tenancy, notifications; web listing, ops, shell, appointments) | #53 | P4 built and pushed |
+| 26 Oct 2026 | M6c-P5 built: only active, verified and shown doctors are public; specialties, languages and fees published; doctor profiles at `/c/{slug}/doctors/{id}`; `indexable` (discoverable and not opted out) drives the page's robots; the sitemap API with `sitemap.xml` and `robots.txt`; the owner's languages, fee and search-engine switches; contract 0.40.0. Changed-code tests green | #53 | P5 built and pushed |
+| 26 Oct 2026 | M6c-P6 built: `pg_trgm` (`0035`), the reviewed `DirectoryReader` over the live tables with every candidate re-checked by the discoverability rule (ADR-0021: no read model yet), clinic and doctor search with place, specialty, language and 7-day availability, `/find` (server-rendered GET form, English and Hindi); spec `docs/specs/discovery.md`; contract 0.41.0. Changed-code tests green | #53 | P6 built and pushed |
+| 26 Oct 2026 | M6c-P7 built: `via=directory` on the public page and availability (a clinic that left the directory answers like an unknown one; its own link keeps working), carried through the profile, the chosen time and the request form; the portal's *Find a doctor* opens `/find`; contract 0.42.0. Changed-code tests green; the search-to-request journey joins the Playwright suite at the end | #53 | P7 built and pushed |
+| 26 Oct 2026 | M6c-P8 built: the landing page at `/` (clinic and patient paths, pilot pricing from PRD §12 to be confirmed before deployment, privacy and FAQ, English and Hindi, PII-free events queued in the page), `/` public in the proxy, signed-in visitors sent on by the page. Changed-code tests green. Next: the full suites and Playwright once | #53 | P8 built and pushed |
+| 26 Oct 2026 | M6c final verification: `make lint typecheck contract-check test` green (API with its coverage gates; web 668 tests); images rebuilt, migrations to `0035`, `make seed`, `make smoke` green; Playwright, 45 tests including the new `discovery` journeys and the reviewer's approval in `clinic-application`: 44 pass, the exception being `patient-notifications` AC23, whose `lonelySession` helper finds no free hour in the local database after many runs today (70 leftover e2e extras; CI starts empty). Two fixes from the run: the language-switch labels now start with their visible text (axe), and the owner's expected menu includes *Directory*. The developer's merge review confirmed the PRD §12 prices, search over the live tables with ADR-0021 superseding milestone decision M6's read model for M6c (thresholds: about 2,000 clinics or p95 over 300 ms), the emailed owner invitation (no link shown to the reviewer) and activation on acceptance | #53 | Ready for the developer's merge approval |
+| 26 Oct 2026 | M6c merged by the developer (PR #54, `ec721e6`; #53 closed). M6d designed and **approved** on every recommendation: 7 phases (fee schedule; bills and credit notes; payments and dues; receipts; daily collection; report attachments; plans, trial and limits), milestone decisions B1–B9, D1–D9 and the P1 design. Issue #63 and branch `m6d/63-billing-and-documents` opened from `main` | #63 | P1 being built |
+| 26 Oct 2026 | M6d-P1 built: `clinic_services` and `doctor_service_prices` (`0036`) with the starting *Consultation* and *Follow-up* at clinic creation, in the seed and for existing clinics; prices in paise up to ₹1,00,000, names unique among active services (409 `BIL_SERVICE_NAME_TAKEN`), retire and restore, never delete; `BILLING_MANAGE` reads and `FEES_MANAGE` changes, all audited (category *Billing*); the owner's *Fees* page; the public fee is the consultation price behind *Show the consultation fee publicly* (D8), with each M6c fee carried over and `doctors.fee_paise` deprecated; contract 0.43.0. Changed-code tests (API 1452, web 73 in the touched areas), lint, typecheck, import contracts, `make contract-check`, `make up` to `0036`, `make smoke` and the workspaces and discovery journeys green | #63 | P1 done; P2 next |
+| 26 Oct 2026 | M6d-P1 pushed (`m6d/63-billing-and-documents`) and draft PR #64 opened. The developer approved every P2–P7 design in advance and asked for the phases to be built, committed and documented, waiting only for the final merge approval once CI is green. M6d-P2 built: `bills` and `bill_lines` (`0037`, ADR-0022), drafts from a completed visit or for a patient, the bill discount shared exactly by largest remainder, issue numbered per financial year under the clinic lock, credit notes reversing lines once and cancelling a fully credited bill, doctors limited to their own bills, the bills list, bill page, patient bills and *Bill this visit*; contract 0.44.0 with a billing contract test. Changed-code tests, lint, typecheck and import contracts green | #63 / PR #64 | P2 done; P3 next |
+| 26 Oct 2026 | M6d-P2 pushed (PR #64). M6d-P3 built: `payments` (`0038`) with payments up to the balance and refunds only when overpaid under the bill row lock, voids the same clinic-local day with a reason (never under a standing refund), `COLLECTION_VIEW` for owners and the front desk, *Dues* and the amount owed on queue rows and the patient profile; contract 0.45.0. Changed-code tests, lint, typecheck and import contracts green | #63 / PR #64 | P3 done; P4 next |
+| 26 Oct 2026 | M6d-P3 pushed; CI's API job had failed on P2 because the test builders' counter (range(10, 10_000)) ran out over the whole suite, fixed by widening it (`e61117e`). M6d-P4 built: the printed bill on the letterhead, rendered once per state by the prescription renderer, staff downloads audited; receipt links (`0039`: purpose `RECEIPT`, `bill_id`) with the last-4 check, lockout and reset, the `/r/<token>` page with its own cookie and PDF route; the portal's *Bills*; contract 0.46.0. WhatsApp receipts wait for a template (D6). Changed-code tests (including the prescription link, PDF and portal suites), lint, typecheck and import contracts green | #63 / PR #64 | P4 done; P5 next |
+| 26 Oct 2026 | M6d-P4 pushed. M6d-P5 built: the daily collection for one clinic-local day (totals, by mode, by the bill's doctor, voids apart) with a formula-safe, audited CSV, and the reconciliation test that is the milestone's exit criterion (the day's net equals the recorded payments and the bills' own paid less refunded); *Collection* page; contract 0.47.0. Changed-code tests, lint, typecheck and import contracts green | #63 / PR #64 | P5 done; P6 next |
+| 26 Oct 2026 | M6d-P5 pushed; CI green on P3 and running on P4/P5. M6d-P6 built: `visit_attachments` (`0040`) for PDF, JPEG or PNG reports of at most 10 MB recognised by their first bytes (the sniffer moved to `domain/shared/files.py`), 20 per visit under the visit row lock, written to blob storage before the row and removed if the row fails; `ATTACHMENTS_ADD` for every role (the desk attaches from the queue row, D7) while listing and opening need `CLINICAL_VIEW`, each open audited and served inline with `nosniff` and a sandbox CSP; deletes by the uploader within 24 hours (row kept); sharing by the visit's doctor to the portal's *Reports from your doctor*; NFR-08 and portal-scope cases; contract 0.48.0. Changed-code tests (unit, attachments HTTP, tenancy, migrations, contract, onboarding), lint, typecheck, import contracts and the web checks green | #63 / PR #64 | P6 done; P7 next |
+| 26 Oct 2026 | M6d-P6 pushed. M6d-P7 built: `clinic_subscriptions` (`0041`, every existing clinic on Plus with no trial) with Solo, Clinic and Clinic Plus limits on active doctors and invited or active members, enforced in one locked check on every path that adds or brings back a doctor or a member (ops, owner, approval, invitation acceptance; doctors can now be reactivated); the 14-day trial from the owner's acceptance, its end shown to owners and ops only; *Settings → Plan*, the ops *Plan* column and `PUT /ops/clinics/{id}/plan` (never below the use); contract 0.49.0. The whole API suite, the web unit suite, lint, typecheck and import contracts green | #63 / PR #64 | P7 done; milestone verification next |
+| 26 Oct 2026 | M6d milestone verification. `make lint typecheck contract-check` passed. `make test` passed: API 2314 tests at 96.79% coverage, with `domain/` + `application/` at 96%, and web 707. `make up` (to 0041) and `make smoke` passed. Locally, 41 of 45 Playwright journeys passed. The other 4 booking-request journeys found no free test session, because earlier runs had used them all in the long-lived local database. CI passes every journey on a fresh stack. CI was green on `f44c481` (7/7 jobs). PR #64 is updated and marked ready for review | #63 / PR #64 | Waiting for the developer's review and merge |
+| 27 Oct 2026 | M7 opened after M6d merged (PR #64, `d53f53d`): the architecture review approved with D1–D7 and every phase design approved in advance; issue #65, branch `m7/65-assistant-and-verified-uploads`. PRD v1.3, ADR-0023, ADR-0024 and the two specs committed. Baseline on `main`: API 2313 passed (95.17%), web 711 | #65 | M7 active |
+| 27 Oct 2026 | M7a built: layout 3 (P1), the LLM gateway (P2), the assistant core, patient and staff assistants with their pages (P3–P5). API lint, import contracts and mypy clean; assistant suites green (unit, 26 HTTP, contract); web 711 + 4 passed; Playwright journey 1 and the staff journey green on the rebuilt stack | #65 | M7a done; M7b next |
+| 27 Oct 2026 | M7b built: uploads in quarantine (migration `0042`, platform data owned by the account), ClamAV on a separate `upload-worker` (`WORKER_QUEUE`), the MediEase ID read from the QR or the PDF text layer with no OCR, verification inside `PortalScope` or by the last-4 check (one answer whether the prescription exists or not, 24-hour grant, no link), explicit choice for older versions, deletion on every outcome and the 10-minute sweep, the upload card on `/portal/assistant`, contract 0.51.0; issue #30 fixed with size-checked route handlers. Tests: the edited-document boundary test, the live EICAR test, Playwright journeys 2-5 on the real stack, `make smoke` green | #65 | Built; push and PR await permission |

@@ -1,28 +1,279 @@
 @import "tailwindcss";
 
-/* M6-P1 design tokens (decision 1A): minimal and calm. One brand colour (teal) over neutral
-   slate, one accent per status (always shown with words as well), an 8 px rhythm (Tailwind's
-   spacing scale), rounded cards with a soft shadow, and the system font stack: nothing is
-   downloaded, and Devanagari renders in the phone's own font. Each brand shade used for text or
-   a filled button meets WCAG 2.1 AA on white (teal-700 is 5.5:1). */
+/* M7c-P7 design tokens (DESIGN.md): Modern Healthcare SaaS. These CSS variables are the single
+   source of truth for colour, type, radius, elevation and motion.
+
+   - The brand scale is built on the logo's teal #147D72 (primary-700, 5.0:1 on white) and its
+     mint #DDF3EE (primary-100). `brand-*` stays the class name, so every screen moved at once.
+   - The neutral palette (`slate-*`) is retuned to the brand's blue-green greys: text #172B35,
+     borders #E8EEF1, page #F5F9F8. Each shade used for text keeps WCAG 2.1 AA on white and on
+     slate-100 (slate-500 4.6:1 there), and slate-400, the input border, keeps 3:1 (WCAG 1.4.11).
+   - Semantic names (`surface`, `line`, `ink`, `success`, …) are for new and redesigned code.
+   - Manrope is self-hosted (src/app/fonts, OFL), 25 KB, Latin only, as `font-brand` on the clinic,
+     ops, sign-in, apply and landing surfaces (src/app/fonts.ts). Patient pages keep the system
+     stack (`font-sans`) to stay inside their 200 KB budget. Devanagari falls back to Noto Sans
+     Devanagari or the phone's own font. */
 @theme {
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari",
     "Helvetica Neue", Arial, sans-serif;
 
-  --color-brand-50: var(--color-teal-50);
-  --color-brand-100: var(--color-teal-100);
-  --color-brand-200: var(--color-teal-200);
-  --color-brand-600: var(--color-teal-600);
-  --color-brand-700: var(--color-teal-700);
-  --color-brand-800: var(--color-teal-800);
-  --color-brand-900: var(--color-teal-900);
+  --color-brand-50: #f0f9f7;
+  --color-brand-100: #ddf3ee;
+  --color-brand-200: #b8e5dc;
+  --color-brand-300: #86d0c2;
+  --color-brand-400: #4fb3a3;
+  --color-brand-500: #279585;
+  --color-brand-600: #178174;
+  /* Filled buttons and links: #0f766e, a shade under the logo's #147d72, so white text on it is
+     5.5:1 (WCAG AA) everywhere it is used. */
+  --color-brand-700: #0f766e;
+  --color-brand-800: #10645c;
+  --color-brand-900: #0e504a;
+  --color-brand-950: #082f2c;
 
-  /* The page behind cards in the clinic and ops screens. */
-  --color-canvas: var(--color-slate-50);
+  --color-slate-50: #f5f9f8;
+  --color-slate-100: #eef3f5;
+  --color-slate-200: #e8eef1;
+  --color-slate-300: #c9d4da;
+  --color-slate-400: #7d8e97;
+  --color-slate-500: #5f7079;
+  --color-slate-600: #55666f;
+  --color-slate-700: #4a5f6a;
+  --color-slate-800: #20363f;
+  --color-slate-900: #172b35;
+  --color-slate-950: #0f1f27;
+
+  /* Semantic names (DESIGN.md §1). */
+  /* A warm off-white page behind white cards. */
+  --color-canvas: #fafaf7;
+  --color-surface: #ffffff;
+  /* A very light teal for alternate landing sections. */
+  --color-tint: #f0fdfa;
+  --color-surface-muted: #f1f5f6;
+  --color-line: #e8eef1;
+  --color-line-strong: #7d8e97;
+  --color-ink: #172b35;
+  --color-ink-secondary: #4a5f6a;
+  --color-ink-muted: #5f7079;
+  --color-attention: #e8a23a;
+  --color-success: #166534;
+  --color-success-soft: #e8f6ee;
+  --color-success-line: #a7ddbe;
+  --color-warning: #7a4e09;
+  --color-warning-soft: #fdf3e1;
+  --color-warning-line: #e8a23a;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-danger-line: #f2b8b2;
+  --color-info: #1f5fad;
+  --color-info-soft: #eaf2fc;
+  --color-info-line: #b5cff0;
+
+  /* M10-P2a (issue #98): fills that keep white text at AA in both themes. In light they equal
+     brand-700/800, danger and success; in dark the brand scale turns light (for links, rings and
+     soft fills) and these stay the filled colours. */
+  --color-primary: #0f766e;
+  --color-primary-hover: #10645c;
+  --color-danger-fill: #b42318;
+  --color-success-fill: #166534;
+
+  /* The queue's status dots (StatusBadge). Fills beside words only, never text colour: on white
+     they are 2.1:1 (waiting), 2.8:1 (with doctor) and 2.5:1 (done). The badge itself stays a soft
+     fill with dark text. */
+  --color-status-waiting: #f59e0b;
+  --color-status-active: #0ea5e9;
+  --color-status-done: #10b981;
 
   --radius-card: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.08);
+  --shadow-card: 0 1px 2px rgb(23 43 53 / 0.05), 0 1px 3px rgb(23 43 53 / 0.06);
+  --shadow-pop: 0 8px 24px rgb(23 43 53 / 0.12);
+  --shadow-modal: 0 16px 48px rgb(23 43 53 / 0.18);
+
+  /* DESIGN.md §4: weighted, decelerating motion. */
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* M10-P2a (issue #98): `dark:` utilities follow the `dark` class on <html> (lib/theme/theme.ts),
+   not the device setting directly, so the Appearance choice wins. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* M10-P2a (issue #98; DESIGN.md §1a; mediease_dark_mode_design.md §1): the dark theme. Every
+   colour class reads these variables, so redefining them under `html.dark` turns each screen dark
+   without changing its markup. The neutral and brand scales are mirrored (text shades become
+   light, background shades dark); fills with white text use `primary`, `danger-fill` and
+   `success-fill`, which keep AA. Screen only: printing stays light. Only the clinic and ops
+   screens set the class (ThemeScript, ThemeSync). Contrast on surface #121e24: ink 14:1,
+   ink-secondary 7.6:1, ink-muted 4.8:1, brand-700 (links) 11:1, slate-400 (input border) 3.6:1;
+   white on primary 5.5:1, on primary-hover 4.8:1. */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+
+    --color-brand-50: #0f2427;
+    --color-brand-100: #12302f;
+    --color-brand-200: #1c4744;
+    --color-brand-300: #2a6b65;
+    --color-brand-400: #3e9b90;
+    --color-brand-500: #4fc2b3;
+    --color-brand-600: #5ed6c6;
+    --color-brand-700: #5eead4;
+    --color-brand-800: #7ff0dd;
+    --color-brand-900: #a7f5e8;
+    --color-brand-950: #d5fbf4;
+
+    --color-slate-50: #0f1a1f;
+    --color-slate-100: #18272f;
+    --color-slate-200: #22343d;
+    --color-slate-300: #324a56;
+    --color-slate-400: #5e7682;
+    --color-slate-500: #748c97;
+    --color-slate-600: #8aa0aa;
+    --color-slate-700: #9cb0b9;
+    --color-slate-800: #cfdde3;
+    --color-slate-900: #e7f0f3;
+    --color-slate-950: #f3f8fa;
+
+    --color-canvas: #0b1317;
+    --color-surface: #121e24;
+    --color-tint: #0f2427;
+    --color-surface-muted: #18272f;
+    --color-line: #22343d;
+    --color-line-strong: #5e7682;
+    --color-ink: #e7f0f3;
+    --color-ink-secondary: #9cb0b9;
+    --color-ink-muted: #748c97;
+    --color-success: #7bd9a0;
+    --color-success-soft: #13301f;
+    --color-success-line: #2b5e40;
+    --color-warning: #f2c46b;
+    --color-warning-soft: #33280f;
+    --color-warning-line: #8a6418;
+    --color-danger: #f59a90;
+    --color-danger-soft: #3a1c1a;
+    --color-danger-line: #7a2e27;
+    --color-info: #8db8f0;
+    --color-info-soft: #142638;
+    --color-info-line: #2e4d73;
+
+    --color-primary: #0f766e;
+    --color-primary-hover: #0d8077;
+
+    /* Tailwind's own palette where screens use it (soft notices, a few badges): tints become
+       dark, their text light. The 600-700 fills behind white text stay as they are. */
+    --color-amber-50: #2a210d;
+    --color-amber-100: #33280f;
+    --color-amber-300: #8a6418;
+    --color-amber-400: #a77a1f;
+    --color-amber-700: #e0a63f;
+    --color-amber-900: #f2c46b;
+    --color-amber-950: #f7d999;
+    --color-red-50: #2e1715;
+    --color-red-100: #3a1c1a;
+    --color-red-800: #f08a7f;
+    --color-red-900: #f59a90;
+    --color-red-950: #f9bdb6;
+    --color-rose-50: #2e1519;
+    --color-rose-900: #f4a3b2;
+    --color-green-50: #11281b;
+    --color-green-100: #13301f;
+    --color-green-700: #4fbf7d;
+    --color-green-950: #a8e6c0;
+    --color-emerald-50: #0f2a20;
+    --color-emerald-300: #2b6b52;
+    --color-emerald-900: #8ee0bb;
+    --color-sky-50: #10222f;
+    --color-sky-200: #1f4560;
+    --color-sky-300: #2c5d80;
+    --color-sky-900: #9fd0f2;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.3);
+    --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.45);
+    --shadow-modal: 0 16px 48px rgb(0 0 0 / 0.55);
+  }
+}
+
+/* M7c-P7: the brand font on a surface (src/app/fonts.ts sets --font-manrope on the same element,
+   so the variable resolves there). */
+@utility font-brand {
+  font-family:
+    var(--font-manrope), "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* DESIGN.md §2: named text styles, each from one step of Tailwind's scale. */
+@utility heading-1 {
+  font-size: var(--text-5xl);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  @media (width >= 40rem) {
+    font-size: var(--text-6xl);
+  }
+}
+@utility heading-2 {
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  @media (width >= 40rem) {
+    font-size: var(--text-5xl);
+    line-height: 1;
+  }
+}
+@utility heading-3 {
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+@utility heading-4 {
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@utility heading-5 {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@utility heading-6 {
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility title-3 {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 500;
+}
+@utility body-3 {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+@utility body-6 {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 400;
+}
+@utility caption-2 {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 400;
+}
+@utility caption-5 {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 400;
 }
 
 /* Base text and focus styles for every surface. Focus stays visible for
@@ -33,11 +284,50 @@
   }
 
   body {
-    @apply bg-white text-slate-900 antialiased;
+    @apply bg-canvas text-slate-900 antialiased;
+  }
+
+  /* Numbers line up in tables, tokens and amounts. */
+  table,
+  time,
+  [data-numeric] {
+    font-variant-numeric: tabular-nums;
   }
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-700;
+  }
+
+  /* M7c-P7: everything clickable says so with the pointer (Tailwind 4 leaves buttons on the
+     default arrow), and a disabled control says it cannot be used. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="menuitem"],
+  select:not(:disabled),
+  summary,
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* M7c-P7: a toast rises into place (Toast.tsx); with reduced motion it simply appears. */
+@keyframes me-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -49,16 +339,16 @@
 @layer components {
   .me-overlay {
     transition:
-      opacity 180ms ease-out,
-      transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      overlay 220ms allow-discrete,
-      display 220ms allow-discrete;
+      opacity 200ms var(--ease-brand),
+      transform 300ms var(--ease-brand),
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
   }
   .me-overlay::backdrop {
     transition:
-      background-color 220ms ease-out,
-      overlay 220ms allow-discrete,
-      display 220ms allow-discrete;
+      background-color 300ms var(--ease-brand),
+      overlay 300ms allow-discrete,
+      display 300ms allow-discrete;
   }
   @starting-style {
     .me-overlay[open] {
@@ -106,30 +396,129 @@
     }
     .me-table > tbody > tr {
       margin-bottom: 0.75rem;
-      border: 1px solid var(--color-slate-200);
+      border: 1px solid var(--color-line);
       border-radius: var(--radius-card);
       background: white;
       padding: 0.5rem 0.75rem;
       box-shadow: var(--shadow-card);
+      /* M7c-P7 (M4 phone fix): a card never grows wider than the screen; long names, codes
+         and phone numbers wrap inside it instead of pushing it sideways. */
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
     .me-table > tbody > tr > td,
     .me-table > tbody > tr > th {
       padding: 0.25rem 0;
       border: 0;
+      min-width: 0;
     }
-    /* A named cell is one line: its column's name, then the value. */
+    /* A named cell: its column's name in a narrow first column, and everything the cell holds
+       stacked in the second (M7c-P7: a grid, so a cell's several lines stay together and wrap,
+       where the earlier flex row put them side by side and off the card). */
     .me-table > tbody > tr > td[data-label]:not([data-label=""]) {
-      display: flex;
-      gap: 0.75rem;
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      column-gap: 0.75rem;
+      align-items: start;
     }
     .me-table > tbody > tr > td[data-label]:not([data-label=""])::before {
       content: attr(data-label);
-      flex: 0 0 6.5rem;
+      grid-column: 1;
+      grid-row: 1 / span 12;
       font-size: 0.875rem;
+      line-height: 1.5rem;
       color: var(--color-slate-600);
+    }
+    .me-table > tbody > tr > td[data-label]:not([data-label=""]) > * {
+      grid-column: 2;
+      min-width: 0;
+      /* A badge or button keeps its own width instead of stretching across the card. */
+      justify-self: start;
+      max-width: 100%;
     }
     .me-table > tbody > tr > td[data-label=""]:empty {
       display: none;
     }
+  }
+}
+
+/* M7c-P7, M1 landing (features/landing/LandingMotion.tsx): sections still below the fold rise
+   and fade in once; the tagline's words turn to full colour in reading order. Without
+   JavaScript, or with reduced motion, nothing is ever hidden or muted. */
+@layer components {
+  [data-reveal="pending"] {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  [data-reveal="shown"] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 700ms var(--ease-brand),
+      transform 700ms var(--ease-brand);
+  }
+  [data-word="muted"] {
+    color: var(--color-slate-400);
+  }
+  [data-word] {
+    transition: color 500ms var(--ease-brand);
+  }
+
+  /* The phone menu (a <details>): its icon's lines turn into a cross, and its links arrive one
+     after another, 60 ms apart (B7). The open-menu rules for the bar are below, outside the
+     layers, so they beat the bar's blur utility. */
+  .me-menu-icon span {
+    transition: transform 300ms var(--ease-brand), opacity 200ms var(--ease-brand);
+  }
+  details[open] .me-menu-icon span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+  }
+  details[open] .me-menu-icon span:nth-child(2) {
+    opacity: 0;
+  }
+  details[open] .me-menu-icon span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+  details[open] .me-menu-panel li {
+    animation: me-menu-in 400ms var(--ease-brand) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-word],
+    .me-menu-icon span {
+      transition: none;
+    }
+    details[open] .me-menu-panel li {
+      animation: none;
+    }
+  }
+}
+
+@keyframes me-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* M7c-P7 (M1, the developer's review): while the landing page's phone menu is open, the bar has no
+   backdrop blur (a backdrop-filter makes the bar the containing block of the menu's fixed panel,
+   which then shrank to the bar's height) and the page behind stops scrolling, so the menu covers
+   the screen in front of the hero. Unlayered, so it beats the bar's utilities. The scroll lock
+   applies only below `lg`, where the menu is shown: widening the window with the menu open hides
+   the menu, and the page must still scroll. */
+.me-landing-nav:has(details[open]) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: var(--color-surface);
+}
+@media (max-width: 63.98rem) {
+  html:has(.me-landing-nav details[open]) {
+    overflow: hidden;
   }
 }

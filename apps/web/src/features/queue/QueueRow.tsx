@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useClinic } from "@/features/shell/ClinicGate";
 import { Menu, type MenuItem } from "@/components/Menu";
-import { buttonClasses } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { LIST_ITEM } from "@/components/ui/LayoutMotion";
 import { m } from "@/components/ui/Motion";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -12,6 +12,7 @@ import { TD, TR } from "@/components/ui/table";
 import { useNow } from "@/components/useNow";
 import { STATUS_LABELS, STATUS_TONES, placeText, type AppointmentStatus } from "@/features/appointments/api";
 import { patientPath } from "@/features/patients/RegisterPatientDrawer";
+import { formatPaise } from "@/lib/format/money";
 import { formatClock, formatDuration } from "@/lib/format/time";
 
 import type { Queue } from "./useQueue";
@@ -20,14 +21,13 @@ export type QueueSession = Queue["sessions"][number];
 export type QueueEntry = QueueSession["appointments"][number];
 
 /** The one next step for each status (spec §6), with the accessible name naming the patient. */
-export const NEXT_STEP: Partial<
-  Record<AppointmentStatus, { readonly to: AppointmentStatus; readonly text: string; readonly name: (who: string) => string }>
-> = {
-  BOOKED: { to: "ARRIVED", text: "Arrived", name: (who) => `Mark ${who} arrived` },
-  NO_SHOW: { to: "ARRIVED", text: "Arrived", name: (who) => `Mark ${who} arrived (late)` },
-  ARRIVED: { to: "IN_CONSULTATION", text: "Start", name: (who) => `Start ${who}'s consultation` },
-  IN_CONSULTATION: { to: "COMPLETED", text: "Complete", name: (who) => `Complete ${who}'s consultation` },
-};
+export const NEXT_STEP: Partial<Record<AppointmentStatus, { readonly to: AppointmentStatus; readonly text: string; readonly name: (who: string) => string }>> =
+  {
+    BOOKED: { to: "ARRIVED", text: "Arrived", name: (who) => `Mark ${who} arrived` },
+    NO_SHOW: { to: "ARRIVED", text: "Arrived", name: (who) => `Mark ${who} arrived (late)` },
+    ARRIVED: { to: "IN_CONSULTATION", text: "Start", name: (who) => `Start ${who}'s consultation` },
+    IN_CONSULTATION: { to: "COMPLETED", text: "Complete", name: (who) => `Complete ${who}'s consultation` },
+  };
 
 export interface RowActions {
   /** Moves the queue (QUEUE_MOVE, the session's day only). */
@@ -47,6 +47,10 @@ export interface RowActions {
   readonly onPrint?: (rxId: string) => void;
   /** M6b-P6 (R69): copy the live token link for the patient (APPOINTMENTS_MANAGE, the session's day). */
   readonly onCopyLiveLink?: (entry: QueueEntry) => void;
+  /** M6d-P2 (billing R13): bill a completed visit (BILLING_MANAGE). */
+  readonly onBill?: (entry: QueueEntry) => void;
+  /** M6d-P6 (D7): attach a scanned report to the row's visit (ATTACHMENTS_ADD). */
+  readonly onAttach?: (entry: QueueEntry) => void;
 }
 
 /**
@@ -75,6 +79,12 @@ export function QueueRow({ entry, session, actions }: { entry: QueueEntry; sessi
     const rxId = entry.prescription.id;
     menu.push({ label: "Print prescription", onSelect: () => actions.onPrint?.(rxId) });
   }
+  if (actions.onBill !== undefined && status === "COMPLETED" && entry.visit_id !== null) {
+    menu.push({ label: "Bill this visit", onSelect: () => actions.onBill?.(entry) });
+  }
+  if (actions.onAttach !== undefined && entry.visit_id !== null) {
+    menu.push({ label: "Attach report…", onSelect: () => actions.onAttach?.(entry) });
+  }
   if (actions.onCopyLiveLink !== undefined && (status === "BOOKED" || status === "ARRIVED" || status === "IN_CONSULTATION")) {
     menu.push({ label: "Copy live link", onSelect: () => actions.onCopyLiveLink?.(entry) });
   }
@@ -100,18 +110,19 @@ export function QueueRow({ entry, session, actions }: { entry: QueueEntry; sessi
       </td>
       <td role="cell" data-label="Patient" className={TD}>
         <div>
-        <Link href={patientPath(entry.patient.id)} className="font-semibold text-brand-800 underline-offset-2 hover:underline">
-          {who}
-        </Link>
-        <span className="block text-sm text-slate-700">
-          {entry.patient.code} · {entry.patient.age_years} y{entry.source === "WALK_IN" ? " · walk-in" : ""}
-        </span>
+          <Link href={patientPath(entry.patient.id)} className="font-semibold text-brand-800 underline-offset-2 hover:underline">
+            {who}
+          </Link>
+          <span className="block text-sm tabular-nums text-slate-700">
+            {entry.patient.code} · {entry.patient.age_years} y{entry.source === "WALK_IN" ? " · walk-in" : ""}
+          </span>
         </div>
       </td>
       <td role="cell" data-label="Status" className={TD}>
         <div>
-        <StatusBadge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</StatusBadge>
-        {entry.prescription !== null && <span className="mt-1 block text-sm font-medium text-slate-800">Prescription issued</span>}
+          <StatusBadge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</StatusBadge>
+          {entry.prescription !== null && <span className="mt-1 block text-sm font-medium text-slate-800">Prescription issued</span>}
+          {entry.dues_paise > 0 && <span className="mt-1 block text-sm font-medium tabular-nums text-warning">Dues {formatPaise(entry.dues_paise)}</span>}
         </div>
       </td>
       <td role="cell" data-label={waited === null ? "" : "Waiting"} className={`${TD} text-slate-800`}>
@@ -120,26 +131,14 @@ export function QueueRow({ entry, session, actions }: { entry: QueueEntry; sessi
       <td role="cell" data-label="" className={TD}>
         <div className="flex flex-wrap items-center gap-2 pt-1 md:justify-end md:pt-0">
           {mine && status === "IN_CONSULTATION" && (
-            <button
-              type="button"
-              aria-label={`Open ${who}'s consultation`}
-              disabled={actions.busy}
-              onClick={() => actions.onOpen?.(entry)}
-              className={`${buttonClasses("primary")} min-w-24`}
-            >
+            <Button variant="primary" aria-label={`Open ${who}'s consultation`} disabled={actions.busy} onClick={() => actions.onOpen?.(entry)} className="min-w-24">
               Open
-            </button>
+            </Button>
           )}
           {step !== undefined && actions.canMove && (status !== "NO_SHOW" || started) && (
-            <button
-              type="button"
-              aria-label={step.name(who)}
-              disabled={actions.busy}
-              onClick={() => actions.onStep(entry, step.to)}
-              className={`${buttonClasses("primary")} min-w-24`}
-            >
+            <Button variant="primary" aria-label={step.name(who)} disabled={actions.busy} onClick={() => actions.onStep(entry, step.to)} className="min-w-24">
               {step.text}
-            </button>
+            </Button>
           )}
           {menu.length > 0 && <Menu label={`More actions for ${who}`} items={menu} />}
         </div>

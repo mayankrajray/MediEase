@@ -19,6 +19,8 @@ Status: codes marked *(planned)* are designed but not yet implemented; the miles
 | `PAT_` | Patients | | `MSG_` / `WH_` / `JOB_` | Messaging, webhooks, jobs |
 | `PRT_` | Patient portal accounts (M6a-P3) | | `AUD_` | Audit log (M6a-P8) |
 | `SYS_` | Unexpected server errors | | `WEB_` | Web app → API (raised in the browser/web server, never by the API) |
+| `SUB_` | Plans and limits (M6d-P7) | | `AI_` | The assistant (M7a) |
+| `UPL_` | Prescription uploads (M7b) | | `PSH_` | Web push (M7e) |
 
 ## Platform
 
@@ -182,6 +184,11 @@ only in the log (`auth.password_reset_requested` `sent=true|false`).
 | `VIS_NOT_YOURS` | 403 | Only the visit's doctor can change it | A doctor (or owner-doctor) writing another doctor's visit, or a caller with no active doctor profile (spec §2, 3A) | `doctors.user_id`; the visit's `doctor_id` |
 | `VIS_STALE` | 409 | This visit was changed elsewhere; reload it and try again | The `PATCH` sent an older `revision`: another tab saved first (4A); `details.revision` is the current one | Reload the visit |
 | `VIS_NOT_COMPLETED` | 409 | Edit the visit directly until it is completed | An addendum on an open visit (R3) | `visits.status` |
+| `VIS_FILE_REJECTED` | 422 | The report is missing, over 10 MB, or not a PDF, JPEG or PNG; `details.reason` is `type`, `size` or `missing` (M6d-P6) | A Word file or HEIC photo, a renamed file (the type is read from the bytes), a large scan | The file the person chose; nothing is stored |
+| `VIS_ATTACHMENT_LIMIT` | 409 | A visit holds at most 20 reports (M6d-P6, R3) | Many pages scanned one by one | Combine pages into one PDF, or delete wrong ones |
+| `VIS_ATTACHMENT_NOT_YOURS` | 403 | Only the person who attached a report may delete it (R8) | Someone else tried *Delete* | `visit_attachments.uploaded_by` |
+| `VIS_ATTACHMENT_LOCKED` | 409 | More than 24 hours after upload a report cannot be deleted; `details.locked_at` (R8) | A late correction | Attach the right report beside it |
+| `VIS_UPLOAD_FAILED` | 503 | Blob storage refused the file; nothing was kept (R4) | Storage down or full | API log `visit.attachment_upload_failed`; RUNBOOK §31 |
 | `VIS_ADDENDUM_APPEND_ONLY` | — (database) | — | An `UPDATE`, `DELETE` or `TRUNCATE` of `visit_addenda` (migration 0009); never from the app | The statement's author; RUNBOOK for deliberate corrections |
 | `RX_NOT_DRAFT` | 409 | This prescription is already issued; revise it instead | A save, issue or discard of an issued or superseded version (FR-RX-09, AC1); `details.status`. Also raised by the database triggers (migration 0010) for any direct change | `prescriptions.status`; revise from the latest version |
 | `RX_EMPTY` | 422 | Add at least one medicine or advice | Issuing a draft with no items and no advice (R4) | The draft's `items`, `advice` |
@@ -195,6 +202,89 @@ only in the log (`auth.password_reset_requested` `sent=true|false`).
 | `RX_PDF_FAILED` | 500 | The prescription could not be prepared. Try again | Rendering or storing failed (`details.stage`: `render` \| `store`); nothing was stored, so the next download tries again | `rx.pdf_failed` log (IDs and stage only): fonts or Pango in the image, the blob volume's space and permissions, S3 credentials |
 | `RX_NAME_TAKEN` | 409 | You already have one with that name | A favourite or template name the doctor already uses, ignoring case and spaces (M4-P3) | `GET /rx-favourites`, `/rx-templates` |
 | `RX_LIBRARY_FULL` | 409 | You have reached the limit; delete one first | 200 favourites or 50 templates per doctor; `details.limit` | The doctor's list |
+
+## Clinic applications (M6c-P1)
+
+Spec clinic-onboarding R6-R16. Logged as `application.*` with the application ID, reference and
+counts only (never a name, phone, email, registration number or file name).
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `ONB_FILE_REJECTED` | 422 | The certificate of doctor N must be a PDF, JPEG or PNG file / at most 5 MB / is required | `details.position` (from 1) and `details.reason` (`type`, `size`, `missing`): the first bytes are not a PDF, JPEG or PNG signature, the file is over 5 MB, or no file for that doctor | The applicant's file; nothing is stored |
+| `ONB_CONFIRM_INVALID` | 404 | This link is not valid any more | One answer for an unknown token, a link already used, a link replaced by a newer submission, or 48 hours after the application | `application.confirm_invalid` (`reason` unknown or expired); the applicant applies again |
+| `ONB_RATE_LIMITED` | 429 | Too many applications. Please try again later | 5 submissions a day from one address, or 3 a day for one owner phone or email (counted from `clinic_applications`); 20 confirmations a minute from one address; `Retry-After` | `application.rate_limited` with the bucket kind only; RUNBOOK "Clinic applications" |
+| `ONB_UPLOAD_FAILED` | 503 | Your files could not be saved | Blob storage refused a write; files already written were deleted and no row was kept | `application.upload_failed`; the storage backend (ADR-0012) |
+
+A form field is `REQ_VALIDATION_FAILED` (422) with `details.fields[].field` naming it, doctors
+counted from 1 (`doctors.2.council`); a request that is not `multipart/form-data` is
+`REQ_UNSUPPORTED_MEDIA_TYPE` (415) and one over 30 MB `REQ_REQUEST_ENTITY_TOO_LARGE` (413).
+
+The review (M6c-P2, P3; spec R27-R45):
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `ONB_ALREADY_TAKEN` | 409 | Another reviewer has already taken this application | Two reviewers pressed *Take* on the same application; the first won | Open it: any reviewer may continue an application under review |
+| `ONB_NOT_UNDER_REVIEW` | 409 | This application is not under review | A check, rejection or approval on an application still waiting or already decided | Its status on `/ops/applications/{id}` |
+
+Approving with a doctor not `VERIFIED`, a verification with an answer "no", or verifying a clinic
+with no verified active doctor is `REQ_VALIDATION_FAILED` (422) naming the field; a slug in use is
+the existing `CLN_SLUG_TAKEN` (409), and nothing is created. An ops user without the route's role
+gets `PERM_DENIED` (403).
+
+The listing (M6c-P4; spec R52, R53):
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `CLN_LISTING_BLOCKED` | 409 | The clinic cannot be listed yet | `details.problems` (comma-separated): `NOT_ACTIVE`, `NOT_VERIFIED`, `ADDRESS_MISSING`, `NO_BOOKABLE_DOCTOR` | The owner's *Directory* page lists each in words |
+| `CLN_DOCTOR_NOT_VERIFIED` | 409 | Only an active doctor verified by MediEase can be shown | The doctor is inactive or not verified (or their registration changed, R46) | A reviewer verifies the doctor (RUNBOOK 25) |
+
+A booking request withdrawn by a suspension is `DECLINED` with `decline_reason`
+`CLINIC_UNAVAILABLE` and `decided_by` `SYSTEM`.
+
+## Billing (M6d)
+
+The fee schedule (M6d-P1; spec billing R1, R3). A price outside 0 to 10 000 000 paise is
+`REQ_VALIDATION_FAILED` (422) naming the field.
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `BIL_SERVICE_NAME_TAKEN` | 409 | Another active service already has this name (ignoring case); `field` is `name` | A duplicate, or restoring a retired service whose name was reused | The owner's *Fees* page lists the active names |
+| `BIL_TOO_MANY_SERVICES` | 409 | A clinic has 100 services at most, retired ones included | A clinic adding a service per patient or per test | Retire and reuse services; RUNBOOK 26 |
+
+Bills and credit notes (M6d-P2; spec billing R13-R30; ADR-0022):
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `BIL_NOT_DRAFT` | 409 | Only a draft can be changed, discarded or issued | The bill was issued (perhaps in another tab) | Correct it with a credit note; RUNBOOK 27 |
+| `BIL_NOT_ISSUED` | 409 | Only an issued bill can be credited (or paid, P3) | A draft, a cancelled bill, or a credit note | The bill's state on its page |
+| `BIL_EMPTY` | 409 | A bill needs a line before it is issued | An empty draft | Add a line |
+| `BIL_LINE_ALREADY_CREDITED` | 409 | A chosen line is already credited or not on the bill | Two people correcting at once | The bill's credit notes |
+| `BIL_VISIT_BILLED` | 409 | The visit already has an open bill; `details.bill_id` names it | *Bill this visit* pressed twice | The queue opens that bill |
+| `BIL_VISIT_NOT_COMPLETED` | 409 | A visit is billed once the consultation is completed | The doctor has not completed it | Bill without the visit, or wait |
+| `BIL_NOT_YOURS` | 403 | A doctor bills and lists only their own consultations | Drafting for, or filtering by, another doctor | The front desk or the owner bills it |
+
+Payments (M6d-P3; spec billing R31-R36):
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `BIL_PAYMENT_TOO_LARGE` | 409 | More than the balance (or, for a refund, than is owed back); `details.most_paise` | A second payment in another tab, or a refund without a credit note | The bill's balance |
+| `BIL_VOID_TOO_LATE` | 409 | Only a payment of today can be voided | Correcting yesterday's collection | A credit note and a refund; RUNBOOK 28 |
+| `BIL_ALREADY_VOIDED` | 409 | The payment is already voided | Two people correcting at once | The bill's payments |
+| `BIL_VOID_REFUNDED` | 409 | A refund came out of this payment | Voiding the payment before the refund | Void the refund first |
+| `BIL_RECEIPT_NOT_READY` | 409 | A draft has no receipt or receipt link (M6d-P4) | Printing before *Issue bill* | Issue the bill first |
+
+Receipt links use the patient-link codes (`LINK_INVALID`, `LINK_CHALLENGE_*`, `LINK_LOCKED`,
+`LINK_RATE_LIMITED`, `LINK_NOT_LOCKED`): a receipt token on a prescription route, or the other way
+round, is `LINK_INVALID`.
+
+## Plans and limits (M6d-P7)
+
+Spec `docs/specs/plans-and-trial.md` R4, R8.
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `SUB_LIMIT_REACHED` | 409 | The plan has no room for another doctor or person; `details.plan`, `limit` (`doctors` or `users`), `allowed` | Adding a doctor, inviting or bringing back a member, or accepting an invitation on a full plan | `clinic_subscriptions.plan`; ops change the plan (RUNBOOK §32) |
+| `SUB_PLAN_TOO_SMALL` | 409 | Ops chose a plan smaller than what the clinic uses; `details.limit`, `allowed`, `used` | Downgrading a clinic with more doctors or people than the plan allows | Deactivate doctors or members first, or keep the plan |
 
 ## Patient links (M4)
 
@@ -213,9 +303,9 @@ only in the log (`auth.password_reset_requested` `sent=true|false`).
 `LINK_INVALID` (404: not our signature, not a queue token, or the appointment is gone),
 `LINK_EXPIRED` (410: before the session's day or more than 2 hours after it ends) and
 `LINK_RATE_LIMITED` (429: over 120 reads a minute from one caller or 30 for one link; logged as
-`live_queue.rate_limited`). Issuing one for a cancelled or ended appointment is `REQ_VALIDATION`
+`live_queue.rate_limited`). Issuing one for a cancelled or ended appointment is `REQ_VALIDATION_FAILED`
 (422); the portal's route answers another account's appointment with `REQ_NOT_FOUND`.
-Patient notifications reuse `REQ_NOT_FOUND` (another account's notice) and `REQ_VALIDATION`
+Patient notifications reuse `REQ_NOT_FOUND` (another account's notice) and `REQ_VALIDATION_FAILED`
 (email switched on for a kind that has no email). A failed booking email is a job failure
 (`EMAIL_*`, retried as for other emails), never an error to the patient.
 
@@ -223,7 +313,7 @@ Patient notifications reuse `REQ_NOT_FOUND` (another account's notice) and `REQ_
 
 | Code | HTTP | Meaning | Likely cause | Where to look |
 |---|---|---|---|---|
-| `REM_NO_CONSENT` | 409 | Patient hasn't agreed to messages | Consent false or opted out | Patient consent |
+| `REM_NO_CONSENT` | 409 | Patient hasn't agreed to messages | Consent false or opted out, and (M7e-E4) no app account linked to the record | Patient consent; the profile's patient app section |
 | `REM_IN_PAST` | 422 | The follow-up date is not after today | Client/timezone | Clock, clinic timezone |
 | `REM_CLINIC_PHONE_MISSING` | 409 (or on a reminder) | The clinic has no phone number, which `follow_up_due` needs (M5-P4 decision 6A): manual reminders are refused; an automatic one becomes `FAILED` with this code at send time | Phone not entered at onboarding | Clinic settings |
 | `REM_NOT_SCHEDULED` | 409 | The reminder was sent, cancelled or skipped and can no longer be changed (M5-P4) | A stale screen | The reminder's status |
@@ -238,6 +328,7 @@ Patient notifications reuse `REQ_NOT_FOUND` (another account's notice) and `REQ_
 | `MSG_OUTCOME_UNKNOWN` | — (job, message) | We cannot tell whether the provider accepted the message: a timeout, a lost connection, or a worker that died during the call or before recording it. Never sent again (M5-P2 decision 4A, at most once); the job is `dead` | Provider latency, a crash, a database error after the call | `messages.error_code`, `v_message_health.outcome_unknown`; call the patient if it matters |
 | `MSG_NO_CONSENT` | — (message) | A message refused earlier was not retried: the patient no longer allows WhatsApp (or, for the SMS fallback, SMS) | Opt-out or consent withdrawn between attempts | Patient consent |
 | `MSG_NOT_APPLICABLE` | — (message) | A message refused earlier was not retried: what it was about no longer applies (appointment cancelled or over, prescription superseded or its link expired) | Normal | The appointment or prescription |
+| `MSG_CHANNEL_DISABLED` | — (message, info) | Not sent: messaging is switched off for this deployment (M9-P1). The message is closed as `FAILED`, the job ends normally (no retry, no dead job), and there is no "message failed" alert and no SMS fallback | `MESSAGING_PROVIDER=disabled`, set while Meta blocks sending | `make config-check`; set `whatsapp_cloud` once WhatsApp may send |
 | `MSG_QUIET_HOURS_DEFERRED` | — (info) | Deferred to 08:00 | FR-REM-04 — expected | Job `run_at` |
 | `WH_SIGNATURE_INVALID` | 401 | Webhook rejected | Wrong secret or body re-serialised; or `WHATSAPP_APP_SECRET` is empty (the webhook then refuses everything) | DEBUGGING §5.8 |
 | `WH_VERIFY_FAILED` | 403 | Meta's subscription challenge refused (M5-P3) | `WHATSAPP_VERIFY_TOKEN` differs from the token entered in Meta's webhook settings, or is empty | RUNBOOK §9 |
@@ -258,3 +349,65 @@ Patient notifications reuse `REQ_NOT_FOUND` (another account's notice) and `REQ_
 | Code | HTTP | Meaning | Likely cause | Where to look |
 |---|---|---|---|---|
 | `AUD_RANGE_TOO_LONG` | 422 | Choose a shorter range | `GET /audit-events` or its export over more than 92 days, or an export of more than 20,000 rows (FR-AUD-03) | The request's `from` and `to` (clinic calendar days, both included); export a shorter range |
+
+## The assistant (M7a)
+
+Spec `assistant.md` R2, R8, R11. A context that is not the caller's (another account's
+prescription or upload) is the generic `REQ_NOT_FOUND` (404); a malformed conversation is
+`REQ_VALIDATION_FAILED` (422). On confirm, the action's own codes come back as from its endpoint
+(for example `APT_SLOT_TAKEN`, `PRT_UNVERIFIED_ACCOUNT`).
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `AI_UNAVAILABLE` | 503 | The assistant is not available right now | The model timed out (`LLM_TIMEOUT_SECONDS`), the provider failed or answered something unreadable, or the key is wrong (401 from the provider) | `assistant.llm_failed` with `status`, `kind` and the provider's `code` (M7c-P7: `tool_use_failed` is retried once, `assistant.llm_retried`); the provider's status page; `LLM_*` settings. Patients see a plain explanation and their message back in the box, without the reference (assistant R26) |
+| `AI_PROVIDER_BUSY` | 503 (Retry-After) | The assistant is busy; try in a minute | The provider's own rate limit (Groq's free tier allows about 30 requests a minute) | `assistant.llm_failed status=429`; the provider plan |
+| `AI_RATE_LIMITED` | 429 (Retry-After) | Too many messages | More than 12 turns a minute from one account or staff user | `public_rate_limits` bucket `assistant:<caller>:<id>` |
+| `AI_PROPOSAL_INVALID` | 404 | This confirmation is no longer valid | The token expired (10 minutes), was altered, belongs to another account, user or clinic, or names an action the caller no longer has | `assistant.proposal_refused` with `reason` |
+| `AI_PROPOSAL_USED` | 409 | This was already confirmed | The same proposal confirmed twice (a double click, a replay) | `public_rate_limits` bucket `assistant-proposal:<jti>` |
+
+## Prescription uploads (M7b)
+
+Spec `prescription-uploads.md` §10. Another account's upload is the generic `REQ_NOT_FOUND`
+(404). An oversized request is `REQ_REQUEST_ENTITY_TOO_LARGE` (413) on both origins (issue #30);
+a request that is not multipart is `REQ_UNSUPPORTED_MEDIA_TYPE` (415); answering the last-4 check
+needs a verified email (`PRT_UNVERIFIED_ACCOUNT`, 403). Logs carry the upload ID, states, codes
+and counts, never the file name, the code read or anything else from the file.
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `UPL_FILE_REJECTED` | 422 | Upload a PDF, JPEG or PNG of at most 10 MB | `details.reason` `type`, `size` or `missing`: the bytes are not one of the three types | `domain/shared/files.py` |
+| `UPL_RATE_LIMITED` | 429 (Retry-After) | Too many uploads | More than 10 uploads or codes an hour from the account, or 30 from one caller (`challenge`: 20 an hour) | `public_rate_limits` buckets `upl-upload:`, `upl-challenge:`, `upl-ip:` |
+| `UPL_TOO_MANY` | 409 | Wait for your other uploads | Three of the account's uploads are still being checked | `upload.received`; the upload worker's health |
+| `UPL_UPLOAD_FAILED` | 503 | The upload could not be saved | The blob store refused the write; nothing was kept | `upload.store_failed`; storage settings |
+| `UPL_CHALLENGE_FAILED` | 401 | Those digits do not match | Wrong digits, or no link or prescription to check against: the same answer for both (`details.attempts_left`) | `upload.challenge_failed`; the chain's `patient_links` row |
+| `UPL_NOT_AWAITING` | 409 | Not waiting for the digits | The upload is verified, rejected or still being checked | the upload's state |
+| `UPL_NOT_VERIFIED` | 409 | Not verified | The assistant was given an upload that is not verified, was withdrawn or is past its 24 hours | `prescription_uploads.state`, `expires_at` |
+| `UPL_SELECTION_REQUIRED` | 409 | Choose a version first | A superseded upload with no version chosen | `prescription_uploads.selected_id` |
+
+Rejection codes (an upload's `rejection_code`, not HTTP errors): `UPL_INFECTED` (ClamAV found
+malware), `UPL_SCAN_UNAVAILABLE` (clamd unreachable on the last of 4 attempts), `UPL_NO_IDENTIFIER`
+(no MediEase QR or printed code), `UPL_AMBIGUOUS` (two different IDs), `UPL_UNREADABLE` (damaged,
+password-protected, over 50 pages or 40 megapixels), `UPL_LOCKED` (5 wrong digits),
+`UPL_ABANDONED`, `UPL_EXPIRED` (the sweep), `UPL_WITHDRAWN` (the user), `UPL_FILE_MISSING` (the
+quarantined file was gone when the job ran).
+
+## Web push (M7e)
+
+Spec `web-push.md` R10-R21 and (delivery, M7e-E3) R30-R38, ADR-0025. A bad endpoint or key is
+the generic `REQ_VALIDATION_FAILED` (422) naming `endpoint`, `keys.p256dh` or `keys.auth`;
+another person's device is `REQ_NOT_FOUND` (404). Logs carry the owner kind and the device ID,
+never the endpoint, the keys, the words of a push or the user agent.
+
+| Code | HTTP | Meaning | Likely cause | Where to look |
+|---|---|---|---|---|
+| `PSH_TOO_MANY_DEVICES` | 409 | Notifications are on for 10 devices; turn one off first | The person has 10 active devices | `push_subscriptions` by `account_id` or `user_id` |
+| `PSH_RATE_LIMITED` | 429 (Retry-After) | Too many attempts | More than 30 subscribe calls an hour from one person (a client loop) | `push.rate_limited`; `public_rate_limits` bucket `push-sub:` |
+| `PSH_SERVICE_RATE_LIMITED` | job (retried) | The browser's push service asked us to slow down | 429 from FCM, Mozilla or Apple: a burst of notices; retried on the job's backoff (M7e-E3, R36) | `push.failed` with `code`, `status`, `device_id`; `jobs.last_error_code` for kind `send_push` |
+| `PSH_SERVICE_UNAVAILABLE` | job (retried) | The push service did not answer | 5xx, a 10-second timeout or no connection (the worker's network, or the service down); retried, then dead | `push.failed`; the worker's outbound network; the push service's status page |
+| `PSH_REFUSED` | job (dead) | The push service refused the message | 400/403/413, a redirect, or (from E5) browser keys that cannot be encrypted for: most often `VAPID_PRIVATE_KEY` not the pair the browser subscribed with (403), or the device was subscribed under an old `VAPID_PUBLIC_KEY`; not retried | `push.failed` `status`; `make config-check`; a changed key pair means every device must turn push on again (RUNBOOK §36) |
+
+A 404 or 410 from the push service is not an error: the browser unsubscribed, so the device is
+disabled with reason `EXPIRED` (`push.device_expired`) and the job succeeds (R34). A device the
+worker cannot decrypt (its `MESSAGING_PHONE_KEYS` key was removed) is skipped, `push.skipped`
+`reason=unreadable`.
+

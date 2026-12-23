@@ -29,6 +29,131 @@ Rules:
 
 ---
 
+### 2026-11-13 — The first production start stops at migrate: PUBLIC_BASE_URL never reached the containers (`CFG_INVALID`)
+
+- **Milestone / area:** M9-P1 / deployment (`docker-compose.yml`, `x-api-environment`)
+- **Symptom:** `make up` on the new Compute Engine VM: `migrate` exited 1, nothing else started.
+  Its log: `CFG_INVALID … PUBLIC_BASE_URL: must use https when APP_ENV=production`, although the
+  VM's `.env` set `PUBLIC_BASE_URL=https://mediease.duckdns.org`.
+- **Impact:** Production first deploy only; nothing had started, no data.
+- **Reproduction:** `tests/unit/config/test_compose_environment.py` fails on the old compose file.
+- **Investigation:** Compared `AppSettings.model_fields` with the keys of `x-api-environment`:
+  `PUBLIC_BASE_URL` was the only setting missing. The containers therefore always used the
+  default `http://localhost:3000`, which is valid locally and in CI, so it never showed.
+- **Root cause:** compose passes the API's settings explicitly; one was never added to the list.
+- **Fix:** `PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}` in `x-api-environment`.
+  Commit: see PR #76.
+- **Guard:** `tests/unit/config/test_compose_environment.py::test_m9_p1_compose_passes_every_api_setting_and_nothing_else`
+  (every setting is passed, and nothing that is not a setting).
+- **Prevention / follow-up:** a new setting now fails that test until it is in compose.
+- **Search keywords:** PUBLIC_BASE_URL, CFG_INVALID, compose environment, migrate exit 1, production
+
+### 2026-11-11 — CI's API job cannot install the PDF libraries: no Ubuntu mirror answers
+
+- **Milestone / area:** M7c / CI (`.github/workflows/ci.yml`, API job)
+- **Symptom:** The "PDF renderer libraries" step (`apt-get install libpango…`) hung, then timed
+  out: `Temporary failure resolving 'security.ubuntu.com'` (run 43034567133), a retry loop that
+  reached the 20-minute job limit (43038308929), then `Ign:` for every Ubuntu mirror until the
+  8-minute step limit (43041992239, and 43044019170 on `ubuntu-24.04`).
+- **Impact:** CI only. PR #70 red; no code affected.
+- **Reproduction:** Any API job on a GitHub-hosted Ubuntu runner that day; noble and resolute
+  alike.
+- **Investigation:** The runner image moved `ubuntu-latest` to Ubuntu 26, so the pin to 24.04 was
+  tried first: same result. Only `packages.microsoft.com` answered from the host. The image builds
+  in the same runs reached `deb.debian.org` without trouble. Longer timeouts or the runner's
+  untouched mirror list (the first failure used it) would only wait longer.
+- **Root cause:** The runner host could not reach any Ubuntu archive (external). The job depended
+  on the host's package manager for libraries the API image already gets from Debian.
+- **Fix:** The API job runs in `python:3.12.15-slim-trixie` (the Dockerfile's base, same digest),
+  installs Pango, HarfBuzz, fontconfig and tzdata from Debian and caches the `.deb` files. Two
+  follow-ons: container steps default to `sh` (set `shell: bash`), and the base image's pip 25.0.1
+  fails pip-audit (upgraded in the venv, as `make install-api` does).
+- **Guard:** The API job itself; the system package step fails if `dpkg -s` misses a package.
+- **Prevention / follow-up:** None while Debian's mirrors serve the job.
+- **Search keywords:** apt, Ign, Temporary failure resolving, security.ubuntu.com, azure mirror,
+  ubuntu-latest, Ubuntu 26, resolute, PDF libraries, Pango, container job, sh, Syntax error "("
+
+### 2026-11-11 — the patient assistant answers the same question two ways, and fails on some turns (`AI_UNAVAILABLE`)
+
+- **Milestone / area:** M7c-P7 / patient assistant (`application/assistant`, `adapters/llm`)
+- **Symptom:** the developer's conversations: "how many clinics are registered" got "I found no
+  clinic for that" on 10 Nov and "I don't have access to that" on 11 Nov; "find a clinic with free
+  time for tomorrow morning" found nothing; "1", "yes", "phla wala", "yahi kardo" re-listed the
+  clinics or got no answer; some turns showed "The assistant is not available right now" with a
+  Ref (e.g. `0dbcbccc-…`).
+- **Impact:** local and the demo; every patient on the real model.
+- **Reproduction:** `.exports`-style replay of the conversations against Groq
+  (`openai/gpt-oss-120b`); `tests/integration/test_assistant_http.py::test_r22_*`, `test_r23_*`.
+- **Investigation:** the API log showed `assistant.llm_failed status=400` (not logged before:
+  the provider's code) and `status=429`. Replaying the request showed Groq's body
+  `tool_use_failed` with the model's call `{"name": "search_clinics", "arguments": {"city":
+  null, "query": ""}}`. The 10 Nov answers were the console rules model: the stack had been left
+  on `LLM_PROVIDER=console` by the journey runs, while 11 Nov ran Groq from `.env`.
+- **Root cause:** (1) optional tool arguments were typed `string`, so Groq rejected `null`;
+  (2) the browser sends only the visible text, but `list_slots` and `request_booking` needed IDs
+  and ISO times from an earlier tool result the model no longer had, so a choice like "1" sent it
+  back to `search_clinics`, where "Sample Clinic" fuzzily matched three clinics; (3) the whole
+  sentence (with dates) went into the clinic search; (4) two different models answered on
+  different days.
+- **Fix:** nullable optional arguments; one retry of `tool_use_failed`; the tool's own summary when
+  the provider fails after a tool ran; tools that take clinic and doctor names, a date, a part of
+  the day and a time (resolved on the server against what is free now); an empty search lists and
+  counts clinics; `my_profile`; a prompt with tomorrow's date and the rule for "1"/"yes"; the
+  console model in Hindi and with list choices; patient errors in plain words without the Ref,
+  the message back in the box (assistant R22–R26).
+- **Guard:** `test_llm_adapters.py::test_r22_*`, `test_r25_*`; `test_assistant_tools.py::test_r22_*`;
+  `test_assistant_finder.py`; `test_assistant_http.py::test_r22_*`, `test_r23_*`;
+  `assistant.test.tsx` (the failure wording, no Ref, the message back).
+- **Prevention / follow-up:** after journeys on the CI settings, restart `api worker` on `.env`
+  (the scratch `stack-ci.sh` overrides only for that run). Groq's free tier still limits tokens a
+  minute: heavy use shows `AI_PROVIDER_BUSY` ("wait about a minute").
+- **Search keywords:** assistant, groq, tool_use_failed, null, numbered choice, console, ambiguity
+
+---
+### 2026-10-27 — journeys fail at set-up during clinic hours once the seeded session is full (`SCH_OVERLAP`)
+
+- **Milestone / area:** M7 final verification / Playwright helper `sessionRunningNow` (`apps/web/e2e/queue-support.ts`)
+- **Symptom:** a full `make e2e` at 11:30 IST failed 24 of 51 journeys at set-up with
+  `SCH_OVERLAP` from `POST /clinic/doctors/{id}/schedule-exceptions`, including the M7 journeys
+  that had passed on their own an hour earlier.
+- **Impact:** local only; no product code involved (every failure is the same set-up call).
+- **Reproduction:** run the journeys between 10:00 and 13:00 IST after earlier runs that day have
+  booked the seeded 10:00-13:00 session to its capacity of 12.
+- **Investigation:** the sessions table showed the seeded session running and 12 of 12 booked, so
+  `running()` found no session with room, and the helper's extra session overlapped the weekly
+  block. The helper's promise to "pass at any time of day" holds only while that block has room.
+- **Root cause:** the helper adds an extra session for "now", which cannot overlap a full
+  regular session.
+- **Fix:** the helper now stops with a plain message (run after the session ends, or reset the
+  local database, RUNBOOK §1) instead of a bare 409. The run was repeated after 13:00 IST: 47 of
+  51, the others being two stale menu expectations (fixed) and the M6b `lonelySession` helper
+  finding no free hour among 65 leftover one-place sessions. On a fresh throwaway stack, as CI
+  starts, all 51 passed.
+- **Guard:** the full `make e2e` on a fresh stack (51/51).
+- **Prevention / follow-up:** backlog: give the e2e doctor a seeded session with a large capacity,
+  or have the journeys use their own doctor, so the time of day never matters.
+- **Search keywords:** e2e, SCH_OVERLAP, sessionRunningNow, full session, clinic hours, capacity
+
+---
+
+### 2026-10-27 — an oversized upload through the web origin answered 500 (issue #30)
+
+- **Milestone / area:** M7b-P6 / the Next.js `/api` rewrite in front of the API's upload limits
+- **Symptom:** a body over the API's limit sent to `:3000` sometimes answered 500 instead of 413
+  (first seen with the 2 MB patient import in M2-P4; the new 10 MB prescription upload goes the
+  same way). The web log showed `Failed to proxy … Error: write EPIPE`.
+- **Root cause:** Werkzeug refuses an over-long `Content-Length` at once and the connection
+  closes while the rewrite proxy is still streaming the body; the proxy turns its own write error
+  into a 500. Through `:8000` the 413 always arrives.
+- **Fix:** route handlers for the upload and the import paths (`apps/web/src/lib/api/limited-proxy.ts`)
+  check the size first: a declared `Content-Length` over the limit, or a streamed body passing
+  it, gets the API's 413 envelope from the web server; a body within it is sent on whole.
+  Reproduced and checked on the stack: 15 of 15 11 MB uploads through `:3000` answered 413.
+- **Prevention:** regression tests in `limited-proxy.test.ts`; `make smoke` posts 11 MB through
+  the web origin and expects 413. Any new upload route goes through `proxyWithLimit`.
+
+---
+
 ### 2026-10-24 — a journey's new extra session "is not listed" after waiting (no error code)
 
 - **Milestone / area:** M6a-P8 / Playwright helper `sessionRunningNow` (`apps/web/e2e/queue-support.ts`)

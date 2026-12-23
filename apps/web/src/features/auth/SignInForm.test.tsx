@@ -35,7 +35,7 @@ afterEach(() => {
 describe("SignInForm", () => {
   it("FR-AUTH-07: offers Google, passing the typed email as a login hint and where to go next", () => {
     render(<SignInForm next="/queue" />);
-    const google = screen.getByRole("link", { name: /Continue with Google/ });
+    const google = screen.getByRole("link", { name: /Sign in with Google/ });
     expect(google).toHaveAttribute("href", "/api/v1/auth/google/start?intent=staff&next=%2Fqueue");
 
     fireEvent.change(screen.getByLabelText("Email or phone number"), {

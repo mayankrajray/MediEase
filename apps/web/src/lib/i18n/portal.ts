@@ -35,6 +35,15 @@ export function appointmentWord(status: string): AppointmentWord {
   }
 }
 
+/** M7c-P7: the assistant's failure messages, by the API's code. */
+export interface ChatFailures {
+  readonly AI_UNAVAILABLE: string;
+  readonly AI_PROVIDER_BUSY: string;
+  readonly AI_RATE_LIMITED: string;
+  /** The browser could not reach the API at all. */
+  readonly offline: string;
+}
+
 export interface PortalStrings {
   readonly lang: PortalLanguage;
   readonly locale: string;
@@ -58,6 +67,8 @@ export interface PortalStrings {
     readonly noAppointments: string;
     readonly freshHelp: string;
     readonly findDoctor: string;
+    /** M7c-P7 (M7): the line under *Find a doctor* on a linked account's Home. */
+    readonly findHelp: string;
     readonly haveInvitation: string;
     readonly howToLink: string;
     readonly nextAppointment: string;
@@ -66,7 +77,15 @@ export interface PortalStrings {
     readonly upcomingReminders: string;
     readonly seeAll: string;
   };
-  readonly find: { readonly title: string; readonly soon: string; readonly meanwhile: string; readonly clinicPage: string; readonly invitation: string; readonly prescription: string };
+  readonly find: {
+    readonly title: string;
+    readonly soon: string;
+    readonly search: string;
+    readonly meanwhile: string;
+    readonly clinicPage: string;
+    readonly invitation: string;
+    readonly prescription: string;
+  };
   readonly appointments: {
     readonly title: string;
     readonly empty: string;
@@ -94,6 +113,78 @@ export interface PortalStrings {
     readonly download: string;
     readonly downloading: string;
     readonly back: string;
+  };
+  /** M6d-P4 (billing R52): the linked records' bills and their receipts. */
+  readonly bills: {
+    readonly title: string;
+    readonly due: (amount: string) => string;
+    readonly settled: string;
+    readonly cancelled: string;
+    readonly download: string;
+  };
+  /** M6d-P6 (visit-attachments R11, R12): reports the doctor shared. */
+  readonly reports: {
+    readonly title: string;
+    readonly visitOn: (date: string) => string;
+    readonly open: string;
+  };
+  /** M7a (spec assistant §6): the assistant page. */
+  readonly assistant: {
+    readonly title: string;
+    readonly intro: string;
+    readonly open: string;
+    readonly openHelp: string;
+    readonly choose: string;
+    readonly noChoice: string;
+    readonly noPrescriptions: string;
+    readonly option: (doctor: string, clinic: string, day: string) => string;
+    readonly message: string;
+    readonly placeholder: string;
+    readonly send: string;
+    readonly sending: string;
+    readonly you: string;
+    readonly bot: string;
+    readonly confirm: string;
+    readonly confirming: string;
+    readonly cancel: string;
+    readonly cancelled: string;
+    readonly conversation: string;
+    readonly empty: string;
+    /** M7c-P7: why a turn failed and what to do, by the API's code (no reference shown). */
+    readonly failed: ChatFailures;
+    /** M7b (spec prescription-uploads §8): a prescription not in the account, by file or code. */
+    readonly upload: {
+      readonly title: string;
+      readonly intro: string;
+      readonly privacy: string;
+      readonly file: string;
+      readonly fileHelp: string;
+      readonly send: string;
+      readonly sending: string;
+      readonly or: string;
+      readonly code: string;
+      readonly codeHelp: string;
+      readonly verify: string;
+      readonly checking: string;
+      readonly slow: string;
+      readonly challengeTitle: string;
+      readonly challengeHelp: string;
+      readonly last4: string;
+      readonly check: string;
+      readonly attemptsLeft: (n: number) => string;
+      readonly verified: (doctor: string, clinic: string, day: string, version: number) => string;
+      readonly representative: (until: string) => string;
+      readonly historical: (version: number, latest: number, latestDay: string) => string;
+      readonly chooseVersion: string;
+      readonly useUploaded: (version: number) => string;
+      readonly useLatest: (version: number) => string;
+      readonly using: (version: number) => string;
+      readonly asking: string;
+      readonly remove: string;
+      readonly tryAgain: string;
+      readonly rejected: Readonly<Record<string, string>>;
+      readonly rejectedOther: string;
+    };
   };
   /** M6b-P3 (spec R36-R44): the planner's own words; the medicine's come from the API. */
   readonly medicines: {
@@ -235,6 +326,7 @@ const EN: PortalStrings = {
     noAppointments: "No appointments yet",
     freshHelp: "Find a doctor to book a visit, or link the records your clinic already keeps for you.",
     findDoctor: "Find a doctor",
+    findHelp: "Search by doctor, clinic or specialty.",
     haveInvitation: "Have an invitation from your clinic?",
     howToLink:
       "Open the invitation link or scan the code your clinic gave you, or choose “Save to my MediEase” on a prescription link from your clinic. Your appointments and prescriptions from that clinic then appear here.",
@@ -246,8 +338,9 @@ const EN: PortalStrings = {
   },
   find: {
     title: "Find a doctor",
-    soon: "Searching for doctors and clinics on MediEase is coming soon.",
-    meanwhile: "Until then you can:",
+    soon: "Search the doctors and clinics on MediEase. MediEase has checked every doctor's registration.",
+    search: "Search doctors and clinics",
+    meanwhile: "You can also:",
     clinicPage: "open your clinic's own MediEase page, if it gave you one;",
     invitation: "ask your clinic for an invitation to the patient app;",
     prescription: "choose “Save to my MediEase” on a prescription link from your clinic.",
@@ -277,6 +370,7 @@ const EN: PortalStrings = {
         FAILED: "Not delivered",
         CANCELLED: "Cancelled",
         SKIPPED_NO_CONSENT: "Not sent (no consent)",
+        SENT_IN_APP: "Sent in the app",
       })[status] ?? status,
   },
   prescriptions: {
@@ -288,6 +382,99 @@ const EN: PortalStrings = {
     download: "Download PDF",
     downloading: "Downloading…",
     back: "All prescriptions",
+  },
+  bills: {
+    title: "Bills",
+    due: (amount) => `${amount} due`,
+    settled: "Paid",
+    cancelled: "Cancelled",
+    download: "Receipt (PDF)",
+  },
+  reports: {
+    title: "Reports from your doctor",
+    visitOn: (date) => `Visit on ${date}`,
+    open: "Open",
+  },
+  assistant: {
+    title: "Assistant",
+    intro:
+      "Ask about your appointments, booking a visit, or a prescription. The assistant repeats what your doctor wrote; it cannot give medical advice.",
+    open: "Ask the assistant",
+    openHelp: "Questions about a prescription, your appointments or booking.",
+    choose: "Prescription to ask about",
+    noChoice: "None",
+    noPrescriptions: "No prescriptions in your account yet.",
+    option: (doctor, clinic, day) => `${doctor}, ${clinic} (${day})`,
+    message: "Your message",
+    placeholder: "For example: when do I take my medicine?",
+    send: "Send",
+    sending: "Sending…",
+    you: "You",
+    bot: "Assistant",
+    confirm: "Confirm",
+    confirming: "Confirming…",
+    cancel: "Cancel",
+    cancelled: "Nothing was changed.",
+    conversation: "Conversation",
+    empty: "Ask a question to start.",
+    failed: {
+      AI_UNAVAILABLE:
+        "The assistant could not answer this time, because the AI service it uses did not reply properly. Your message is back in the box: press Send to try again. If it keeps happening, use My appointments or call your clinic.",
+      AI_PROVIDER_BUSY:
+        "Many people are using the assistant right now. Wait about a minute, then press Send again. Your message is back in the box.",
+      AI_RATE_LIMITED:
+        "You sent several messages very quickly. Wait about a minute, then press Send again. Your message is back in the box.",
+      offline:
+        "Your phone or computer could not reach MediEase. Check your internet connection, then press Send again. Your message is back in the box.",
+    },
+    upload: {
+      title: "A prescription not in your account",
+      intro:
+        "For a family member's prescription, or one you were given on paper: upload a photo or the PDF, or type the verification code printed at the bottom.",
+      privacy:
+        "Only the MediEase code on it is read. The file is deleted once it is checked, and clinic staff never see it. The assistant explains the clinic's own record, not the file.",
+      file: "Photo or PDF of the prescription",
+      fileHelp: "PDF, JPEG or PNG, up to 10 MB. Make sure the square code at the bottom is in the picture.",
+      send: "Upload",
+      sending: "Uploading…",
+      or: "Or",
+      code: "Verification code",
+      codeHelp: "The code printed under “Verification code”, for example 0192f3a4-7c1e-7b2a-9d40-5e6f7a8b9c0d.",
+      verify: "Check code",
+      checking: "Checking your file…",
+      slow: "This is taking longer than usual. You can wait, or type the code instead.",
+      challengeTitle: "Confirm the patient",
+      challengeHelp:
+        "This prescription is not in your account. Enter the last 4 digits of the patient's phone number, as the clinic has it.",
+      last4: "Last 4 digits of the patient's phone",
+      check: "Confirm",
+      attemptsLeft: (n) => (n === 1 ? "That did not match. 1 attempt left." : `That did not match. ${n} attempts left.`),
+      verified: (doctor, clinic, day, version) => `Verified: ${doctor}, ${clinic}, ${day} (version ${version}).`,
+      representative: (until) =>
+        `You can ask about this prescription until ${until}. It has not been added to your account.`,
+      historical: (version, latest, latestDay) =>
+        `This is an older version (version ${version}). The doctor issued version ${latest} on ${latestDay}. Which one should the assistant explain?`,
+      chooseVersion: "Version to explain",
+      useUploaded: (version) => `The one I uploaded (version ${version}, older)`,
+      useLatest: (version) => `The latest (version ${version})`,
+      using: (version) => `The assistant will explain version ${version}.`,
+      asking: "Asking about the verified prescription.",
+      remove: "Remove",
+      tryAgain: "Try another photo or type the code.",
+      rejected: {
+        UPL_INFECTED: "The file was refused by the safety check and deleted.",
+        UPL_SCAN_UNAVAILABLE: "The file could not be checked right now and was deleted. Please try again later.",
+        UPL_NO_IDENTIFIER: "No MediEase code was found on it. Take a clearer photo of the square code, or type the code.",
+        UPL_AMBIGUOUS: "It shows more than one prescription. Upload one prescription at a time.",
+        UPL_UNREADABLE: "The file could not be read.",
+        UPL_LOCKED: "Too many wrong attempts. This upload has been stopped.",
+        UPL_ABANDONED: "The check did not finish and the file was deleted.",
+        UPL_EXPIRED: "This check has expired.",
+        UPL_WITHDRAWN: "Removed.",
+        UPL_FILE_MISSING: "The file could not be found. Please upload it again.",
+      },
+      rejectedOther: "This prescription could not be verified.",
+    },
   },
   medicines: {
     title: "My medicines",
@@ -369,8 +556,7 @@ const EN: PortalStrings = {
   },
   link: {
     heading: (clinic) => `Link your records at ${clinic}`,
-    help: (clinic) =>
-      `Your appointments, prescriptions and reminders from ${clinic} will appear in this account. Only link records that are yours.`,
+    help: (clinic) => `Your appointments, prescriptions and reminders from ${clinic} will appear in this account. Only link records that are yours.`,
     link: "Link",
     linking: "Linking…",
     notMe: "Not me",
@@ -443,6 +629,7 @@ const HI: PortalStrings = {
     noAppointments: "अभी कोई अपॉइंटमेंट नहीं",
     freshHelp: "डॉक्टर ढूँढकर अपॉइंटमेंट लें, या आपके क्लिनिक के पास जो रिकॉर्ड हैं उन्हें जोड़ें।",
     findDoctor: "डॉक्टर ढूँढें",
+    findHelp: "डॉक्टर, क्लिनिक या विशेषज्ञता से खोजें।",
     haveInvitation: "क्या आपके क्लिनिक ने आमंत्रण दिया है?",
     howToLink:
       "क्लिनिक का दिया आमंत्रण लिंक खोलें या कोड स्कैन करें, या क्लिनिक के पर्चे के लिंक पर “मेरे MediEase में सहेजें” चुनें। फिर उस क्लिनिक के अपॉइंटमेंट और पर्चे यहाँ दिखेंगे।",
@@ -454,8 +641,9 @@ const HI: PortalStrings = {
   },
   find: {
     title: "डॉक्टर ढूँढें",
-    soon: "MediEase पर डॉक्टर और क्लिनिक खोजने की सुविधा जल्द आ रही है।",
-    meanwhile: "तब तक आप:",
+    soon: "MediEase पर डॉक्टर और क्लिनिक खोजें। MediEase ने हर डॉक्टर का पंजीकरण जाँचा है।",
+    search: "डॉक्टर और क्लिनिक खोजें",
+    meanwhile: "आप यह भी कर सकते हैं:",
     clinicPage: "अपने क्लिनिक का MediEase पेज खोल सकते हैं, अगर उन्होंने दिया हो;",
     invitation: "अपने क्लिनिक से मरीज़ ऐप का आमंत्रण माँग सकते हैं;",
     prescription: "क्लिनिक के पर्चे के लिंक पर “मेरे MediEase में सहेजें” चुन सकते हैं।",
@@ -485,6 +673,7 @@ const HI: PortalStrings = {
         FAILED: "नहीं पहुँचा",
         CANCELLED: "रद्द",
         SKIPPED_NO_CONSENT: "नहीं भेजा (अनुमति नहीं)",
+        SENT_IN_APP: "ऐप में भेजा",
       })[status] ?? status,
   },
   prescriptions: {
@@ -496,6 +685,98 @@ const HI: PortalStrings = {
     download: "PDF डाउनलोड करें",
     downloading: "डाउनलोड हो रहा है…",
     back: "सभी पर्चे",
+  },
+  bills: {
+    title: "बिल",
+    due: (amount) => `${amount} बाकी`,
+    settled: "भुगतान हो गया",
+    cancelled: "रद्द",
+    download: "रसीद (PDF)",
+  },
+  reports: {
+    title: "डॉक्टर की भेजी रिपोर्ट",
+    visitOn: (date) => `मुलाक़ात: ${date}`,
+    open: "खोलें",
+  },
+  assistant: {
+    title: "सहायक",
+    intro:
+      "अपनी अपॉइंटमेंट, बुकिंग या किसी पर्चे के बारे में पूछें। सहायक वही दोहराता है जो आपके डॉक्टर ने लिखा है; यह चिकित्सा सलाह नहीं दे सकता।",
+    open: "सहायक से पूछें",
+    openHelp: "पर्चे, अपॉइंटमेंट या बुकिंग के बारे में सवाल।",
+    choose: "किस पर्चे के बारे में पूछना है",
+    noChoice: "कोई नहीं",
+    noPrescriptions: "आपके खाते में अभी कोई पर्चा नहीं है।",
+    option: (doctor, clinic, day) => `${doctor}, ${clinic} (${day})`,
+    message: "आपका संदेश",
+    placeholder: "उदाहरण: मुझे दवा कब लेनी है?",
+    send: "भेजें",
+    sending: "भेजा जा रहा है…",
+    you: "आप",
+    bot: "सहायक",
+    confirm: "पुष्टि करें",
+    confirming: "पुष्टि हो रही है…",
+    cancel: "रद्द करें",
+    cancelled: "कुछ नहीं बदला गया।",
+    conversation: "बातचीत",
+    empty: "शुरू करने के लिए कोई सवाल पूछें।",
+    failed: {
+      AI_UNAVAILABLE:
+        "सहायक इस बार जवाब नहीं दे सका, क्योंकि जिस AI सेवा का यह इस्तेमाल करता है उसने ठीक से जवाब नहीं दिया। आपका संदेश बॉक्स में वापस है: फिर से कोशिश करने के लिए भेजें दबाएँ। ऐसा बार-बार हो तो 'मेरी अपॉइंटमेंट' देखें या अपने क्लिनिक को फ़ोन करें।",
+      AI_PROVIDER_BUSY:
+        "अभी बहुत लोग सहायक का इस्तेमाल कर रहे हैं। लगभग एक मिनट रुकें, फिर भेजें दबाएँ। आपका संदेश बॉक्स में वापस है।",
+      AI_RATE_LIMITED:
+        "आपने बहुत जल्दी-जल्दी कई संदेश भेजे। लगभग एक मिनट रुकें, फिर भेजें दबाएँ। आपका संदेश बॉक्स में वापस है।",
+      offline:
+        "आपका फ़ोन या कंप्यूटर MediEase तक नहीं पहुँच सका। इंटरनेट कनेक्शन जाँचें, फिर भेजें दबाएँ। आपका संदेश बॉक्स में वापस है।",
+    },
+    upload: {
+      title: "ऐसा पर्चा जो आपके खाते में नहीं है",
+      intro:
+        "परिवार के किसी सदस्य का पर्चा, या काग़ज़ पर मिला पर्चा: उसकी फ़ोटो या PDF अपलोड करें, या नीचे छपा सत्यापन कोड लिखें।",
+      privacy:
+        "इसमें से सिर्फ़ MediEase कोड पढ़ा जाता है। जाँच के बाद फ़ाइल मिटा दी जाती है, और क्लिनिक का स्टाफ़ इसे कभी नहीं देखता। सहायक फ़ाइल नहीं, क्लिनिक का अपना रिकॉर्ड समझाता है।",
+      file: "पर्चे की फ़ोटो या PDF",
+      fileHelp: "PDF, JPEG या PNG, 10 MB तक। ध्यान रखें कि नीचे वाला चौकोर कोड फ़ोटो में आए।",
+      send: "अपलोड करें",
+      sending: "अपलोड हो रहा है…",
+      or: "या",
+      code: "सत्यापन कोड",
+      codeHelp: "“सत्यापन कोड” के नीचे छपा कोड, जैसे 0192f3a4-7c1e-7b2a-9d40-5e6f7a8b9c0d।",
+      verify: "कोड जाँचें",
+      checking: "आपकी फ़ाइल जाँची जा रही है…",
+      slow: "इसमें सामान्य से ज़्यादा समय लग रहा है। आप रुक सकते हैं, या कोड लिख सकते हैं।",
+      challengeTitle: "मरीज़ की पुष्टि करें",
+      challengeHelp:
+        "यह पर्चा आपके खाते में नहीं है। मरीज़ के फ़ोन नंबर के आख़िरी 4 अंक लिखें, जैसे क्लिनिक के पास दर्ज हैं।",
+      last4: "मरीज़ के फ़ोन के आख़िरी 4 अंक",
+      check: "पुष्टि करें",
+      attemptsLeft: (n) => `यह मेल नहीं खाया। ${n} कोशिश बाकी।`,
+      verified: (doctor, clinic, day, version) => `सत्यापित: ${doctor}, ${clinic}, ${day} (संस्करण ${version})।`,
+      representative: (until) => `आप ${until} तक इस पर्चे के बारे में पूछ सकते हैं। इसे आपके खाते में नहीं जोड़ा गया है।`,
+      historical: (version, latest, latestDay) =>
+        `यह पुराना संस्करण (संस्करण ${version}) है। डॉक्टर ने ${latestDay} को संस्करण ${latest} जारी किया। सहायक कौन-सा समझाए?`,
+      chooseVersion: "कौन-सा संस्करण समझाना है",
+      useUploaded: (version) => `जो मैंने अपलोड किया (संस्करण ${version}, पुराना)`,
+      useLatest: (version) => `सबसे नया (संस्करण ${version})`,
+      using: (version) => `सहायक संस्करण ${version} समझाएगा।`,
+      asking: "सत्यापित पर्चे के बारे में पूछ रहे हैं।",
+      remove: "हटाएँ",
+      tryAgain: "दूसरी फ़ोटो लें या कोड लिखें।",
+      rejected: {
+        UPL_INFECTED: "सुरक्षा जाँच ने फ़ाइल को अस्वीकार किया और उसे मिटा दिया गया।",
+        UPL_SCAN_UNAVAILABLE: "फ़ाइल अभी जाँची नहीं जा सकी और मिटा दी गई। कृपया बाद में फिर कोशिश करें।",
+        UPL_NO_IDENTIFIER: "इसमें कोई MediEase कोड नहीं मिला। चौकोर कोड की साफ़ फ़ोटो लें, या कोड लिखें।",
+        UPL_AMBIGUOUS: "इसमें एक से ज़्यादा पर्चे हैं। एक बार में एक पर्चा अपलोड करें।",
+        UPL_UNREADABLE: "फ़ाइल पढ़ी नहीं जा सकी।",
+        UPL_LOCKED: "बहुत सारी ग़लत कोशिशें। यह अपलोड रोक दिया गया है।",
+        UPL_ABANDONED: "जाँच पूरी नहीं हुई और फ़ाइल मिटा दी गई।",
+        UPL_EXPIRED: "इस जाँच का समय ख़त्म हो गया।",
+        UPL_WITHDRAWN: "हटा दिया गया।",
+        UPL_FILE_MISSING: "फ़ाइल नहीं मिली। कृपया फिर से अपलोड करें।",
+      },
+      rejectedOther: "यह पर्चा सत्यापित नहीं हो सका।",
+    },
   },
   medicines: {
     title: "मेरी दवाइयाँ",
@@ -567,8 +848,7 @@ const HI: PortalStrings = {
     byInvite: "आमंत्रण से",
     byPrescription: "पर्चे के लिंक से",
     unlink: "हटाएँ",
-    unlinkConfirm: (clinic) =>
-      `${clinic} को हटाएँ? इसके अपॉइंटमेंट, पर्चे और रिमाइंडर आपके खाते से हट जाएँगे। क्लिनिक के अपने रिकॉर्ड बने रहेंगे।`,
+    unlinkConfirm: (clinic) => `${clinic} को हटाएँ? इसके अपॉइंटमेंट, पर्चे और रिमाइंडर आपके खाते से हट जाएँगे। क्लिनिक के अपने रिकॉर्ड बने रहेंगे।`,
     unlinkYes: "हाँ, हटाएँ",
     cancel: "रहने दें",
     unlinked: (clinic) => `${clinic} अब जुड़ा नहीं है।`,
@@ -577,8 +857,7 @@ const HI: PortalStrings = {
   },
   link: {
     heading: (clinic) => `${clinic} के अपने रिकॉर्ड जोड़ें`,
-    help: (clinic) =>
-      `${clinic} के आपके अपॉइंटमेंट, पर्चे और रिमाइंडर इस खाते में दिखेंगे। सिर्फ़ अपने रिकॉर्ड जोड़ें।`,
+    help: (clinic) => `${clinic} के आपके अपॉइंटमेंट, पर्चे और रिमाइंडर इस खाते में दिखेंगे। सिर्फ़ अपने रिकॉर्ड जोड़ें।`,
     link: "जोड़ें",
     linking: "जोड़ रहे हैं…",
     notMe: "यह मैं नहीं हूँ",
@@ -589,8 +868,7 @@ const HI: PortalStrings = {
     doneHelp: (clinic, who) => `${clinic} के आपके रिकॉर्ड (${who}) अब आपके MediEase खाते में हैं।`,
     goAccount: "होम पर जाएँ",
     rxHeading: "अपने रिकॉर्ड MediEase में सहेजें",
-    rxHelp:
-      "क्लिनिक के पास जो फ़ोन नंबर है, उसके आख़िरी 4 अंक लिखें। फिर उस क्लिनिक के आपके अपॉइंटमेंट, पर्चे और रिमाइंडर इस खाते में दिखेंगे।",
+    rxHelp: "क्लिनिक के पास जो फ़ोन नंबर है, उसके आख़िरी 4 अंक लिखें। फिर उस क्लिनिक के आपके अपॉइंटमेंट, पर्चे और रिमाइंडर इस खाते में दिखेंगे।",
     last4: "आपके फ़ोन नंबर के आख़िरी 4 अंक",
     save: "मेरे MediEase में सहेजें",
     saving: "सहेज रहे हैं…",
@@ -662,6 +940,15 @@ export function portalTime(iso: string, timeZone: string, s: PortalStrings): str
 /** "19 Oct 2026" for an instant, on the clinic's calendar. */
 export function portalDate(iso: string, timeZone: string, s: PortalStrings): string {
   return zoned(iso, timeZone, s.locale, { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** M7c-P7 (M7): the parts of a day for a date tile ("Tue", "10", "Nov"), on the clinic's calendar. */
+export function portalDayParts(iso: string, timeZone: string, s: PortalStrings): { weekday: string; day: string; month: string } {
+  return {
+    weekday: zoned(iso, timeZone, s.locale, { weekday: "short" }),
+    day: zoned(iso, timeZone, s.locale, { day: "numeric" }),
+    month: zoned(iso, timeZone, s.locale, { month: "short" }),
+  };
 }
 
 /** "19 Oct 2026" for a calendar date (`YYYY-MM-DD`, no zone). */
@@ -773,4 +1060,55 @@ export function resetWords(language: PortalLanguage): ResetWords {
 
 export function verifyWords(language: PortalLanguage): VerifyWords {
   return language === "hi" ? VERIFY_HI : VERIFY_EN;
+}
+
+/**
+ * M7c-P7 (M2): the words the sign-in, sign-up and password forms share for checking fields as the
+ * person leaves them, the password rules that tick off as they are met, and the show and hide
+ * button (DESIGN.md §8a). Staff screens use the English.
+ */
+export interface FormWords {
+  readonly emailMissing: string;
+  readonly emailInvalid: string;
+  readonly identifierMissing: string;
+  readonly nameMissing: string;
+  readonly passwordMissing: string;
+  readonly ruleLength: string;
+  readonly ruleMatch: string;
+  readonly met: string;
+  readonly unmet: string;
+  readonly show: string;
+  readonly hide: string;
+}
+
+export const FORM_EN: FormWords = {
+  emailMissing: "Enter your email address.",
+  emailInvalid: "Enter an email address like name@example.com.",
+  identifierMissing: "Enter your email or phone number.",
+  nameMissing: "Enter your name.",
+  passwordMissing: "Enter your password.",
+  ruleLength: "12 or more characters",
+  ruleMatch: "Both entries match",
+  met: "done",
+  unmet: "not yet",
+  show: "Show password",
+  hide: "Hide password",
+};
+
+const FORM_HI: FormWords = {
+  emailMissing: "अपना ईमेल पता लिखें।",
+  emailInvalid: "ईमेल पता name@example.com जैसा लिखें।",
+  identifierMissing: "अपना ईमेल या फ़ोन नंबर लिखें।",
+  nameMissing: "अपना नाम लिखें।",
+  passwordMissing: "अपना पासवर्ड लिखें।",
+  ruleLength: "12 या ज़्यादा अक्षर",
+  ruleMatch: "दोनों एक जैसे हैं",
+  met: "हो गया",
+  unmet: "अभी नहीं",
+  show: "पासवर्ड दिखाएँ",
+  hide: "पासवर्ड छिपाएँ",
+};
+
+export function formWords(language: PortalLanguage): FormWords {
+  return language === "hi" ? FORM_HI : FORM_EN;
 }

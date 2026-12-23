@@ -53,10 +53,11 @@ from mediease_api.domain.appointments.status import (
 from mediease_api.domain.clinics.clinic import Clinic, ClinicStatus, PaperSize
 from mediease_api.domain.clinics.doctor import Doctor
 from mediease_api.domain.clinics.onboarding import OnboardingChecklist, OnboardingStep
+from mediease_api.domain.clinics.verification import VerificationSource
 from mediease_api.domain.identity.access import ClinicAccess, StaffMember
 from mediease_api.domain.identity.membership import ClinicMembership, MembershipStatus, Role
 from mediease_api.domain.identity.session import RefreshToken
-from mediease_api.domain.identity.user import User, UserStatus
+from mediease_api.domain.identity.user import OpsRole, User, UserStatus
 from mediease_api.domain.links.link import LinkPurpose, PatientLink
 from mediease_api.domain.patients.patient import Language, Patient, Sex
 from mediease_api.domain.prescriptions.errors import PdfBusy
@@ -130,6 +131,15 @@ def _clinic_from_row(row: ClinicRow) -> Clinic:
         reminder_hours_before=row.reminder_hours_before,
         request_hold_minutes=row.request_hold_minutes,
         request_requires_age_sex=row.request_requires_age_sex,
+        verified_at=_utc_or_none(row.verified_at),
+        verified_by=row.verified_by,
+        verification_source=(
+            VerificationSource(row.verification_source) if row.verification_source else None
+        ),
+        application_id=row.application_id,
+        listed=row.listed,
+        listed_at=_utc_or_none(row.listed_at),
+        search_indexing=row.search_indexing,
     )
 
 
@@ -152,6 +162,15 @@ def _write_clinic(row: ClinicRow, clinic: Clinic) -> None:
     row.reminder_hours_before = clinic.reminder_hours_before
     row.request_hold_minutes = clinic.request_hold_minutes
     row.request_requires_age_sex = clinic.request_requires_age_sex
+    row.verified_at = clinic.verified_at
+    row.verified_by = clinic.verified_by
+    row.verification_source = (
+        clinic.verification_source.value if clinic.verification_source else None
+    )
+    row.application_id = clinic.application_id
+    row.listed = clinic.listed
+    row.listed_at = clinic.listed_at
+    row.search_indexing = clinic.search_indexing
     row.updated_at = clinic.updated_at
 
 
@@ -180,6 +199,20 @@ class SqlAlchemyClinicRepository:
     def get_by_slug(self, slug: str) -> Clinic | None:
         row = self._session.scalars(select(ClinicRow).where(ClinicRow.slug == slug)).one_or_none()
         return _clinic_from_row(row) if row else None
+
+    def list_listed(self, *, limit: int) -> Sequence[Clinic]:
+        # M6c-P5: the candidates for the sitemap (the listing rule is applied by the caller).
+        query = (
+            select(ClinicRow)
+            .where(
+                ClinicRow.listed,
+                ClinicRow.status == ClinicStatus.ACTIVE.value,
+                ClinicRow.verified_at.is_not(None),
+            )
+            .order_by(ClinicRow.slug)
+            .limit(limit)
+        )
+        return [_clinic_from_row(row) for row in self._session.scalars(query)]
 
     def update(self, clinic: Clinic) -> None:
         row = self._session.get(ClinicRow, clinic.id)
@@ -217,6 +250,7 @@ def _user_from_row(row: UserRow) -> User:
         failed_sign_in_count=row.failed_login_count,
         locked_until=_utc_or_none(row.locked_until),
         last_signed_in_at=_utc_or_none(row.last_login_at),
+        ops_roles=frozenset(OpsRole(r) for r in (row.ops_roles or ())),
     )
 
 
@@ -225,6 +259,7 @@ def _write_user(row: UserRow, user: User) -> None:
     row.email = user.email.value if user.email else None
     row.phone_e164 = user.phone.e164 if user.phone else None
     row.is_platform_ops = user.is_platform_ops
+    row.ops_roles = sorted(r.value for r in user.ops_roles)
     row.status = user.status.value
     row.password_hash = user.password_hash
     row.failed_login_count = user.failed_sign_in_count
@@ -413,6 +448,15 @@ def _doctor_from_row(row: DoctorRow) -> Doctor:
         is_active=row.is_active,
         created_at=_utc(row.created_at),
         updated_at=_utc(row.updated_at),
+        verified_at=_utc_or_none(row.verified_at),
+        verified_by=row.verified_by,
+        verification_source=(
+            VerificationSource(row.verification_source) if row.verification_source else None
+        ),
+        visible=row.visible,
+        languages=tuple(row.languages or ()),
+        fee_paise=row.fee_paise,
+        show_fee=row.show_fee,
     )
 
 
@@ -424,6 +468,15 @@ def _write_doctor(row: DoctorRow, doctor: Doctor) -> None:
     row.registration_council = doctor.registration_council
     row.specialty = doctor.specialty
     row.is_active = doctor.is_active
+    row.verified_at = doctor.verified_at
+    row.verified_by = doctor.verified_by
+    row.verification_source = (
+        doctor.verification_source.value if doctor.verification_source else None
+    )
+    row.visible = doctor.visible
+    row.languages = list(doctor.languages)
+    # M6d-P1 (D8): fee_paise is no longer written; the fee schedule holds the price.
+    row.show_fee = doctor.show_fee
     row.updated_at = doctor.updated_at
 
 
@@ -1937,6 +1990,7 @@ def _link_from_row(row: PatientLinkRow) -> PatientLink:
         created_by=row.created_by,
         created_at=_utc(row.created_at),
         updated_at=_utc(row.updated_at),
+        bill_id=row.bill_id,
     )
 
 
@@ -1960,6 +2014,7 @@ class SqlAlchemyPatientLinkRepository(TenantScopedRepository[PatientLinkRow]):
             clinic_id=self.clinic_id,
             patient_id=link.patient_id,
             prescription_id=link.prescription_id,
+            bill_id=link.bill_id,
             purpose=link.purpose.value,
             key_id=link.key_id,
             expires_at=link.expires_at,
@@ -1990,6 +2045,13 @@ class SqlAlchemyPatientLinkRepository(TenantScopedRepository[PatientLinkRow]):
         query = self._scoped_select().where(
             PatientLinkRow.prescription_id == prescription_id,
             PatientLinkRow.revoked_at.is_(None),
+        )
+        return self._one(query, for_update)
+
+    def active_for_bill(self, bill_id: UUID, *, for_update: bool = False) -> PatientLink | None:
+        """M6d-P4: the bill's live receipt link, if any."""
+        query = self._scoped_select().where(
+            PatientLinkRow.bill_id == bill_id, PatientLinkRow.revoked_at.is_(None)
         )
         return self._one(query, for_update)
 

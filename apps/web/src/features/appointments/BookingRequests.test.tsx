@@ -75,7 +75,10 @@ describe("answering requests (M6b-P5, R34, R36, R39)", () => {
     const drawer = await screen.findByRole("dialog", { name: "Accept request" });
     expect(await within(drawer).findByText("2 no-shows in 12 months")).toBeInTheDocument();
     const confirm = within(drawer).getByRole("button", { name: "Accept and book" });
-    expect(confirm).toBeDisabled(); // nothing is chosen by phone alone
+    // Nothing is chosen by phone alone; M7c-P7 (M4): pressing it says what is missing and sends nothing.
+    fireEvent.click(confirm);
+    expect(within(drawer).getByText("Choose which record this is, or create a new one.")).toBeInTheDocument();
+    expect(api.calls.some((c) => c.method === "POST")).toBe(false);
     fireEvent.click(within(drawer).getByRole("radio", { name: "Create new record" }));
     expect(within(drawer).getByLabelText("Full name")).toHaveValue("Requester One");
     expect(within(drawer).getByLabelText("Sex (required)")).toHaveValue("FEMALE");
@@ -167,7 +170,9 @@ describe("booking over a held time (R18, R18a)", () => {
 
   it("heldUntil: a held slot, a token session whose every free place is held, and neither", () => {
     const now = Date.now();
-    const slotted = session({ mode: "SLOTS", slots: [{ starts_at: iso(10), ends_at: iso(25), available: true }], held: [held(iso(10))] });
+    // One instant for the slot and its hold: two iso(10) calls can differ by a millisecond.
+    const start = iso(10);
+    const slotted = session({ mode: "SLOTS", slots: [{ starts_at: start, ends_at: iso(25), available: true }], held: [held(start)] });
     expect(heldUntil(slotted, { sessionId: slotted.id, slotStart: slotted.slots[0]?.starts_at ?? "" }, now)).toBeDefined();
     const tokens = session({ available: 1, held: [held(null)] });
     expect(heldUntil(tokens, { sessionId: tokens.id }, now)).toBeDefined();
