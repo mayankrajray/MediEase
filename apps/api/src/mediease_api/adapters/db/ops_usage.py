@@ -92,6 +92,16 @@ _MESSAGES = text(
     """
 )
 
+# M10-P2c (issue #102): messages held back because messaging is switched off, over the weeks shown.
+_NOT_SENT = text(
+    """
+    SELECT clinic_id, count(*) AS not_sent
+    FROM messages
+    WHERE status = 'FAILED' AND error_code = :disabled AND failed_at >= :since
+    GROUP BY clinic_id
+    """
+)
+
 _JOBS = text(
     """
     SELECT clinic_id, count(*) AS failed
@@ -108,7 +118,7 @@ class SqlAlchemyClinicUsageReport:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def facts(self, *, since: datetime) -> Sequence[ClinicUsageFacts]:
+    def facts(self, *, since: datetime, window_since: datetime) -> Sequence[ClinicUsageFacts]:
         run = self._session.execute
         active = {r.clinic_id: int(r.active) for r in run(_ACTIVE_USERS, {"since": since})}
         last_event = {r.clinic_id: r.last_event_at for r in run(_LAST_EVENT)}
@@ -121,6 +131,10 @@ class SqlAlchemyClinicUsageReport:
         messages = {
             r.clinic_id: (int(r.failed), int(r.not_sent))
             for r in run(_MESSAGES, {"since": since, "disabled": MSG_CHANNEL_DISABLED})
+        }
+        not_sent_window = {
+            r.clinic_id: int(r.not_sent)
+            for r in run(_NOT_SENT, {"since": window_since, "disabled": MSG_CHANNEL_DISABLED})
         }
         jobs = {r.clinic_id: int(r.failed) for r in run(_JOBS, {"since": since})}
         facts = []
@@ -147,6 +161,7 @@ class SqlAlchemyClinicUsageReport:
                     failed_messages_7d=failed,
                     not_sent_7d=not_sent,
                     failed_jobs_7d=jobs.get(c.id, 0),
+                    not_sent_window=not_sent_window.get(c.id, 0),
                 )
             )
         return facts

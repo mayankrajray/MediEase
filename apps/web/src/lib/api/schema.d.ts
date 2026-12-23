@@ -7103,6 +7103,8 @@ export interface components {
             readonly end: string;
         };
         readonly OpsUsageSummary: {
+            /** @description M10-P2c. Messages not sent because messaging is switched off, in the weeks shown */
+            readonly not_sent: number;
             readonly clinics: number;
             /** @description Clinics with an active member in the last 7 days or a record this week */
             readonly active_clinics: number;
@@ -7152,6 +7154,8 @@ export interface components {
                 /** @description Messages not sent because messaging is switched off */
                 readonly not_sent_7d: number;
                 readonly failed_jobs_7d: number;
+                /** @description M10-P2c. As not_sent_7d, over the weeks shown */
+                readonly not_sent: number;
             };
         };
         /** @description M5-P5 (R18). Money in paise, excluding GST. */
