@@ -45,6 +45,7 @@ export function Shell({
   person,
   tools,
   notice,
+  footer,
   children,
 }: {
   navLabel: string;
@@ -57,13 +58,19 @@ export function Shell({
   tools?: ReactNode;
   /** A line under the header for the whole workspace (a clinic still being set up). */
   notice?: ReactNode;
+  /**
+   * M10-P2c (issue #102): the foot of the sidebar (desktop), such as the ops profile card. When
+   * given it holds who you are and Sign out, so the header stops repeating them from `lg` up;
+   * below `lg` the header and the Menu drawer still show them.
+   */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  // M10-P2b (issue #100): the shipped UI carries no "demo"; the platform-ops account's name
-  // ("MediEase Ops (demo)") shows as "MediEase Ops" without changing the stored record.
-  const shownName = person.replace(/\s*\(demo\)\s*$/i, "");
+  const shownName = displayName(person);
   const rail = useRail();
+  // From lg up the sidebar's footer, when there is one, says who you are and holds Sign out.
+  const inFooter = footer !== undefined ? "lg:hidden" : undefined;
 
   return (
     <MotionProvider>
@@ -89,6 +96,7 @@ export function Shell({
             <SidebarToggle />
           </div>
           <NavLinks label={navLabel} links={links} />
+          {footer !== undefined && <div className="sidebar-foot">{footer}</div>}
         </aside>
         <RailTooltip tip={rail.tip} />
 
@@ -116,8 +124,8 @@ export function Shell({
               <div className="order-2 flex items-center gap-3 lg:order-3">
                 {/* M10-P2a (issue #98): the light/dark switch, on phones too. */}
                 <ThemeToggle />
-                <span className="hidden max-w-48 truncate text-sm font-medium text-slate-800 sm:inline">{shownName}</span>
-                <span className="hidden sm:inline-flex">
+                <span className={cx("hidden max-w-48 truncate text-sm font-medium text-slate-800 sm:inline", inFooter)}>{shownName}</span>
+                <span className={cx("hidden sm:inline-flex", inFooter)}>
                   <SignOutButton />
                 </span>
               </div>
@@ -148,6 +156,15 @@ export function Shell({
       )}
     </MotionProvider>
   );
+}
+
+/**
+ * The name the frame shows. M10-P2b (issue #100): the shipped UI carries no "demo"; the
+ * platform-ops account's name ("MediEase Ops (demo)") shows as "MediEase Ops" without changing
+ * the stored record.
+ */
+export function displayName(person: string): string {
+  return person.replace(/\s*\(demo\)\s*$/i, "");
 }
 
 function Brand({ compact = false }: { compact?: boolean }) {

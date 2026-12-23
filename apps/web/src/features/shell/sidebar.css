@@ -150,16 +150,116 @@
   html.sidebar-collapsed .app-sidebar button {
     cursor: pointer;
   }
-  html.sidebar-collapsed .app-sidebar:hover:not(:has(a:hover)) .sidebar-expand-logo {
+  html.sidebar-collapsed .app-sidebar:hover:not(:has([data-label]:hover)) .sidebar-expand-logo {
     opacity: 0;
   }
-  html.sidebar-collapsed .app-sidebar:hover:not(:has(a:hover)) .sidebar-expand-icon {
+  html.sidebar-collapsed .app-sidebar:hover:not(:has([data-label]:hover)) .sidebar-expand-icon {
     opacity: 1;
   }
-  html.sidebar-collapsed .app-sidebar:hover:not(:has(a:hover)) .sidebar-expand {
+  html.sidebar-collapsed .app-sidebar:hover:not(:has([data-label]:hover)) .sidebar-expand {
     background-color: var(--color-slate-100);
     color: var(--color-slate-900);
   }
+
+  /* M10-P2c: the profile footer on the rail: the initials and a Sign out icon, each naming itself
+     in the bubble. The name and role stay readable by screen readers. */
+  html.sidebar-collapsed .sidebar-foot {
+    padding-inline: 0.75rem;
+  }
+  html.sidebar-collapsed .ops-profile {
+    align-items: center;
+  }
+  html.sidebar-collapsed .ops-profile-who {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  html.sidebar-collapsed .ops-profile-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html.sidebar-collapsed .ops-profile-signout {
+    display: none;
+  }
+  html.sidebar-collapsed .ops-profile-signout-icon {
+    display: grid;
+  }
+}
+
+/* M10-P2c (issue #102): the foot of the sidebar (Shell's `footer`), pushed to the bottom. */
+.sidebar-foot {
+  margin-top: auto;
+  border-top: 1px solid var(--color-line);
+  background-color: var(--color-canvas);
+  padding: 0.75rem;
+}
+
+/* The ops profile card (OpsProfile.tsx): initials, name, role line, Sign out. */
+.ops-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.ops-profile-who {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 0.5rem;
+}
+.ops-profile-avatar {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 9999px;
+  background-color: var(--color-brand-100);
+  color: var(--color-brand-900);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 700;
+}
+.ops-profile-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.ops-profile-name,
+.ops-profile-role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ops-profile-name {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+.ops-profile-role {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-600);
+}
+.ops-profile-signout > button {
+  width: 100%;
+  background-color: var(--color-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.ops-profile-signout-icon {
+  display: none;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* M10-P2c: the ops header's tools (Create clinic) sit at the right end of the header. */
+.ops-tools {
+  margin-left: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -95,8 +95,10 @@ describe("OpsShell", () => {
 
     expect(await screen.findByText("console page")).toBeInTheDocument();
     expect(screen.getByText("Ops console")).toBeInTheDocument();
-    expect(screen.getByText("Sample Ops")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    // M10-P2c: the name and Sign out are in the header (below lg) and the sidebar's foot (from
+    // lg), and CSS shows the right one; the DOM holds both.
+    expect(screen.getAllByText("Sample Ops").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Sign out" }).length).toBeGreaterThan(0);
     expect(replace).not.toHaveBeenCalled();
   });
 
