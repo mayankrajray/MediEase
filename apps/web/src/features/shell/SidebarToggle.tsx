@@ -28,7 +28,7 @@ export function SidebarToggle() {
         aria-expanded={true}
         title="Hide the sidebar"
         onClick={() => setCollapsed(true)}
-        className="sidebar-collapse grid size-8 shrink-0 place-items-center rounded-lg text-slate-600 transition-colors duration-200 ease-brand hover:bg-slate-100 hover:text-slate-900"
+        className="sidebar-btn sidebar-collapse"
       >
         <PanelLeftClose aria-hidden="true" className="size-4.5" />
       </button>
@@ -38,7 +38,7 @@ export function SidebarToggle() {
         aria-expanded={false}
         title="Show the sidebar"
         onClick={() => setCollapsed(false)}
-        className="sidebar-expand size-10 shrink-0 place-items-center rounded-lg text-slate-700 transition-colors duration-200 ease-brand hover:bg-slate-100 hover:text-slate-900"
+        className="sidebar-btn sidebar-expand"
       >
         <Emblem className="sidebar-expand-logo size-7" />
         <PanelLeftOpen aria-hidden="true" className="sidebar-expand-icon size-5" />

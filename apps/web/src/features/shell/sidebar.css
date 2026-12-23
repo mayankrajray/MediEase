@@ -11,9 +11,65 @@
   transition: width 220ms var(--ease-brand);
 }
 
+/* The hide/show buttons and the rail's name bubble are styled here, not with Tailwind utilities:
+   utilities land in the global stylesheet every page loads, which the patient portal's 200 KB
+   budget has no room for (NFR-02). This file is loaded with the shell only. */
+.sidebar-btn {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: var(--color-slate-600);
+  transition:
+    background-color 200ms var(--ease-brand),
+    color 200ms var(--ease-brand);
+}
+.sidebar-btn:hover {
+  background-color: var(--color-slate-100);
+  color: var(--color-slate-900);
+}
+.sidebar-collapse {
+  width: 2rem;
+  height: 2rem;
+}
+
 /* Open: the logo with "Hide the sidebar" beside it; the rail's button is not shown. */
 .sidebar-expand {
   display: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--color-slate-700);
+}
+
+/* The rail's name bubble (RailTooltip.tsx): surface colours, so light in light mode and dark in
+   dark mode, with a pointer toward the link. */
+.rail-tip {
+  position: fixed;
+  z-index: 40;
+  transform: translateY(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--color-slate-900);
+  box-shadow: var(--shadow-pop, 0 8px 24px rgb(23 43 53 / 0.12));
+}
+.rail-tip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translateY(-50%) rotate(45deg);
+  border-bottom: 1px solid var(--color-line);
+  border-left: 1px solid var(--color-line);
+  background-color: var(--color-surface);
 }
 
 /* The rail's button: the emblem, swapped for the panel icon on hover or keyboard focus. */
