@@ -34,7 +34,8 @@ export function useRail() {
   const [tip, setTip] = useState<Tip | null>(null);
 
   const showFor = (target: EventTarget) => {
-    const link = target instanceof Element ? target.closest<HTMLElement>(".nav-link") : null;
+    // A nav link, or the profile footer's name and Sign out (M10-P2c), names itself in `data-label`.
+    const link = target instanceof Element ? target.closest<HTMLElement>("[data-label]") : null;
     if (link === null || !railActive()) {
       setTip(null);
       return;
