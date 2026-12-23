@@ -13,12 +13,16 @@ wrong, update the spec first, then the code.
 
 | Spec | Requirements | Milestone | Status |
 |---|---|---|---|
-| [identity-and-tenancy.md](docs/specs/identity-and-tenancy.md) | FR-ORG, FR-AUTH, FR-AUD | M1 | Draft |
-| [patients.md](docs/specs/patients.md) | FR-PAT | M2 | Draft |
-| [appointments-and-queue.md](docs/specs/appointments-and-queue.md) | FR-APT, FR-QUE | M3 | Draft |
-| [prescriptions.md](docs/specs/prescriptions.md) | FR-VIS, FR-RX | M4 | Draft |
-| [reminders-and-messaging.md](docs/specs/reminders-and-messaging.md) | FR-REM, FR-MSG | M5 | Draft |
-| Public booking page | FR-PUB | M7 | Not started |
+| [identity-and-tenancy.md](docs/specs/identity-and-tenancy.md) | FR-ORG, FR-AUTH, FR-AUD | M1 | Approved |
+| [patients.md](docs/specs/patients.md) | FR-PAT | M2 | Implemented |
+| [appointments-and-queue.md](docs/specs/appointments-and-queue.md) | FR-APT, FR-QUE | M3 | Approved |
+| [prescriptions.md](docs/specs/prescriptions.md) | FR-VIS, FR-RX | M4; M6b-P3 | Approved (M4); R21–R25 Draft (M6b-P3) |
+| [reminders-and-messaging.md](docs/specs/reminders-and-messaging.md) | FR-REM, FR-MSG | M5 | Approved |
+| [patient-portal.md](docs/specs/patient-portal.md) | FR-PRT, FR-REM-03, FR-NTF (patients), FR-QUE-06, NFR-18 | M6b | Implemented (P1–P3b, P6) |
+| [booking-requests.md](docs/specs/booking-requests.md) | FR-PUB, FR-BKG | M6b | Implemented (P4, P5) |
+| [clinic-onboarding.md](docs/specs/clinic-onboarding.md) | FR-ONB | M6c | P1 Approved and built; P2–P4 written at their start |
+| Discovery (`discovery.md`) | FR-DIS, FR-LND | M6c | Not started (written at P5) |
+| [web-push.md](docs/specs/web-push.md) | FR-NTF (push channel), NFR-02, NFR-08 | M7e | E1, E2 Implemented; E3–E5 Approved |
 
 Status values: `Not started` → `Draft` → `Approved` (developer sign-off; implementation may begin)
 → `Implemented` (all acceptance criteria have passing tests) → `Superseded`.

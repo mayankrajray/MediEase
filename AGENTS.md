@@ -32,7 +32,7 @@ disagree, `CLAUDE.md` wins and this file must be corrected.
 | Messaging | WhatsApp Business Platform (Cloud API) + SMS behind a `MessagingPort` | ADR-0007 |
 | Contract | OpenAPI 3.1 in `contracts/openapi.yaml`; web types generated from it | ADR-0008 |
 | Runtime | Docker + Docker Compose locally; single-region India deployment for pilot | ADR-0009 |
-| Version control | Git, GitHub, trunk-based with short-lived branches, GitHub Actions CI | ADR-0001 |
+| Version control | Git, GitHub, trunk-based; one branch and one PR per milestone; GitHub Actions CI | ADR-0001, ADR-0011 |
 
 Exact library versions are pinned in `apps/api/pyproject.toml` and `apps/web/package.json`
 (created in Milestone 0). Do not add a dependency without stating why in the change description.
@@ -95,20 +95,40 @@ do not exist.
 | Command | What it does | Available |
 |---|---|---|
 | `make help` | List targets | now |
-| `make up` | Start the whole local stack with one command (`db` → `migrate` → `api` → `web` via `depends_on`) | now (database only), full stack from M0 |
+| `make up` | Build images and start the whole local stack with one command (`db` → `migrate` → `api` → `web` via `depends_on`; runs `docker compose up -d --wait --build`) | now |
+| `make smoke` | End-to-end check of the running stack, including non-root / read-only / no capabilities (also a CI job) | now |
+| `make e2e` | Playwright journeys (`apps/web/e2e/`) in the official Playwright image against the running stack (`make up`, `make seed` and `make install-web` first; also in the CI `smoke` job) | now |
+| `make audit` | Known-vulnerability check of API (pip-audit) and web (npm audit) dependencies | now |
 | `make down` | Stop the stack | now |
 | `make ps` / `make logs` | Service status / follow logs | now |
 | `make psql` | Open a psql shell on the local database | now |
 | `make install-api` | Create `apps/api/.venv` (Python 3.12) and install the API with dev tools | now |
-| `make migrate` | Re-run Alembic migrations as a one-off container (`make up` already runs them) | M0 |
-| `make test` | API + web test suites | now (API only; web from M0-P4) |
-| `make test-api` / `make test-web` | One side only | `test-api` now; `test-web` M0-P4 |
-| `make lint` / `make typecheck` | Ruff + mypy; ESLint + tsc | now (API); web from M0-P4 |
-| `make contract` | Validate `openapi.yaml` and regenerate web types | M0 |
-| `make seed` | Load generated (never real) demo data | M1 |
-| `make worker` | Run the job worker in the foreground | M5 |
+| `make migrate` | Re-run Alembic migrations as a one-off container (`make up` already runs them) | now |
+| `make test` | API + web test suites (API with the ≥ 90% package and ≥ 80% `domain/` + `application/` coverage gates) | now |
+| `make test-api` / `make test-web` | One side only (`test-api` needs the db: `make up`) | now |
+| `make lint` / `make typecheck` | Ruff + layer boundaries (import-linter) + mypy; ESLint + tsc | now |
+| `make install-web` | `npm ci` in `apps/web` (Node from `apps/web/.nvmrc`, installed in WSL on Windows) | now |
+| `make dev-web` | Next.js dev server on :3000 proxying to the API on localhost (`make up` first) | now |
+| `make contract` / `make contract-check` | Regenerate web types from `contracts/openapi.yaml` / fail if the committed types are stale | now |
+| `make seed` | Load synthetic demo data: one clinic, owner, doctor, front desk, ops user (`APP_ENV=local` only; RUNBOOK §1) | now |
+| `make import-clinic` | One clinic with people and history from CSV files: `DIR=/folder` or `DEMO=1` (the bundled invented clinic), `DRY_RUN=1` to only check; asks for the slug in production (spec clinic-import, RUNBOOK §37) | now (M9-P1) |
+| `make demo-refresh` | Bring the demo clinic up to today: past visits since its last one, today's queue, the week ahead (`DRY_RUN=1` to only check; asks for the slug in production; RUNBOOK §37a) | now (#88) |
+| `make demo-daily` | What the nightly demo job would add for the clinics in `demo-clinics.txt`, writing nothing; the job itself runs on the VM's `mediease-demo-daily` timer (RUNBOOK §37b) | now (#92) |
+| `make smoke-live` | Check a deployed site from outside: `URL=https://host [SLUG=…]` (HTTPS, headers, access, closed ports; RUNBOOK §38) | now (M9-P1) |
+| `make config-check` | Which real services `.env` selects, secrets shown only as set / not set; `LIVE=1` calls each once, `EMAIL_TO=` / `WHATSAPP_TO=` send one test (RUNBOOK §35) | now (M7c-P6) |
+| `make vapid-keys` | Print a new VAPID key pair for web push, to put in `.env` yourself; nothing is stored (RUNBOOK §36) | now (M7e-E5) |
+| `make watch` / `make alert-test` | Run the production watch once and show what it finds, sending nothing / send one test alert to `OPS_ALERT_EMAIL` (RUNBOOK §41) | now (M9-P2) |
+| `make patient-data` | A clinic owner's written request for one patient: `ARGS="export <clinic-slug> <code>"` (an AES-256 zip, password shown once) or `ARGS="erase <clinic-slug> <code>"` (anonymise, asks for the code again) (RUNBOOK §43) | now (M9-P3) |
+| `make onboarding-report` | How long a clinic's onboarding took, from its checklist: `SLUG=<clinic-slug>`; minutes per step and the G4 result (RUNBOOK §44) | now (M9-P5) |
+| `make worker` | Run a job worker in the foreground (`make up` already runs one; a second is safe, `SKIP LOCKED`). `make up` also runs `upload-worker` (`WORKER_QUEUE=uploads`) beside `clamav` (M7b) | now (M5-P1) |
 
-Verification before declaring a phase done: `make lint typecheck test` must pass.
+Verification before declaring a phase done: `make lint typecheck test` must pass. API tests include
+real-PostgreSQL integration tests, so start the database first (`make up`); `make test-api` points
+them at it through `TEST_DATABASE_URL`.
+
+`make up` uses `--wait` with the one-off `migrate` service: verified on Compose v5.5.0 (M0-P3, and
+again in M0-P5 with `web`) that it waits for `migrate` to exit 0 and for `api` and `web` to be
+healthy, and exits 0.
 
 ---
 
@@ -143,7 +163,8 @@ Verification before declaring a phase done: `make lint typecheck test` must pass
 - **Errors:** raise domain/application errors with a stable `code`; the HTTP layer maps them.
 - **Tests:** name the requirement, e.g. `test_fr_apt_04_concurrent_booking_one_wins`.
 - **Commits:** one commit per logical change; Conventional Commits subject in imperative mood with
-  requirement IDs, plus a body explaining what and why, and `Refs #<issue>` (CLAUDE.md "Commit Standards").
+  requirement IDs, plus a body explaining what and why, and `Refs #<milestone issue>` (CLAUDE.md
+  "Commit Standards").
 
 ---
 
@@ -156,8 +177,9 @@ Verification before declaring a phase done: `make lint typecheck test` must pass
 - Never generate medical advice, drug suggestions or dosage logic.
 - Never run migrations inside application start-up.
 - Never push to `origin/main`, never merge a PR, and never force-push or rewrite pushed history.
-- Push only to the task's own branch, and only after the developer explicitly permits it for that task.
-- Never combine unrelated tasks in one branch, commit or PR (CLAUDE.md "Git Workflow").
+- Push only to the active milestone's branch, and only after the developer explicitly permits it.
+- Never combine work from different milestones, or unrelated logic, in one branch, commit or PR
+  (CLAUDE.md "Git Workflow", ADR-0011).
 - Never start work on a milestone other than the active one in `TASKS.md`.
 - Never disable, skip or loosen a test to make a build pass.
 
@@ -172,4 +194,5 @@ End each phase with:
 3. **How to verify** — exact commands and expected output, including one failure path.
 4. **Docs updated** — which of the files in CLAUDE.md's documentation table were touched.
 5. **Commits and PR** — the list of logical commits (subject + body, per CLAUDE.md "Commit
-   Standards"), the issue number, the branch name, and the PR link once pushed with permission.
+   Standards"), the milestone issue, the milestone branch, and the milestone PR link once pushed
+   with permission.

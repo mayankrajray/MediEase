@@ -1,249 +1,381 @@
-# NEXT_STEPS_PLAN.md — Approved plan to finish M0 (Foundation)
+# NEXT_STEPS_PLAN.md — Plan for M9-P2..P5 (pilot hardening), with M9-P1, M7e, M7d, M7c and M7 below as history
+
+## 0. Active: M9-P2..P5 — Pilot hardening
 
 | Field | Value |
 |---|---|
-| Status | Approved by the developer on 1 Oct 2026 |
-| Scope | Milestone 0 in full detail; M1–M6 as a roadmap only |
+| Status | **Approved by the developer 14 Nov 2026**: P4 first, for the Phase 2 video; then P2, P3, P5. P2's answers 27 Nov 2026 (design §11) |
+| Issue / branch | P4: #77 / `m9/77-pilot-hardening`, merged in PR #78 (27 Nov 2026). P2, P3, P5: #86 / `m9/86-alerting-security`, from `main` after PR #78 (developer, 16 Nov 2026, option A) |
+| Deadline | Phase 2 submission 15 Nov 2026, 23:59 IST (P4); P2, P3, P5 after |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **P4** | Ops clinic usage: `GET /api/v1/ops/clinic-usage` and `/ops/usage`, with CSV evidence (spec `ops-clinic-usage.md`, design §10) | Integration test on the demo import; contract test; web component tests |
+| 2 | **P2** | Uptime and error alerting (backups and the drill landed in P1) | Alert fires on a stopped API |
+| 3 | **P3** | Security checklist, dependency scan, audited export and erase procedures | `make audit`; checklist signed |
+| 4 | **P5** | Onboard a test clinic end to end in under 60 minutes | Timed rehearsal recorded |
+
+**Progress.** 14 Nov 2026: issue #77 and branch opened; P4 built (API, contract 0.54.0, web page,
+docs). 16 Nov 2026: after the Phase 2 deadline the developer chose to merge P4 alone (PR #78) so
+`main` matches the live site; P2 is planned and waits for the developer's answers. 27 Nov 2026:
+PR #78 merged, and `main` made green again (the demo import on a Sunday, PR #78; a flaky QR
+decode, PR #85). Issue #86 and branch opened; P2 built (design §11): the uptime check and the
+watch timer, verified locally. Open for the developer: `OPS_ALERT_EMAIL`, the timer and the
+uptime check on the VM (RUNBOOK §41). 27–28 Nov 2026: P3 built (design §12): the review and
+dependency scan; the developer chose the support command, anonymising erasure and an AES zip, and
+`make patient-data` was built (spec `patient-data-requests.md`). The developer's VM steps for P2
+and P3 are in `docs/DEVELOPER_ACTIONS.md`. 28 Nov 2026: P5 prepared (RUNBOOK §44,
+`make onboarding-report`); the timed run is the developer's. Then the milestone PR #87 is ready
+once the developer's steps are done.
+
+---
+
+## M9-P1 — Go live for the Phase 2 demo on Google Cloud (done, history)
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 13 Nov 2026**: Option A (one Compute Engine VM, e2-standard-2, asia-south1, Docker Compose with PostgreSQL), answers Q1–Q6 (`docs/milestones/M9-deploy-demo.md` §8) |
+| Issue / branch | #75 / `m9/75-deploy-demo`, on `main` after M7e merged (PR #74) |
+| Deadline | Live on 14 Nov 2026; Phase 2 submission 15 Nov 2026, 23:59 IST |
+| Needs from the developer | Console steps (project, budget done; service account, bucket, static IP, VM, firewall, snapshots), DuckDNS, OAuth redirect, Brevo sender, Groq key; the VM `.env`, written by the developer |
+
+| Order | Change | Objective | Verify |
+|---|---|---|---|
+| 1 | **C1** | `MESSAGING_PROVIDER=disabled`, allowed in production | Unit and wiring tests; config-check |
+| 2 | **C2** | `make import-clinic` from CSV files, with the bundled demo clinic | Refusals, located problems, the demo end to end on PostgreSQL |
+| 3 | **C3** | `infra/gcp/` compose override and Caddyfile | `docker compose config`; local run with the override |
+| 4 | **C4** | Backup script, timer, restore steps | Dump and restore into a scratch database |
+| 5 | **C5** | `make smoke-live` | Against the local stack, then the live site |
+| 6 | **C7** | Runbook, ADR, security, architecture, CHANGELOG | Review |
+
+**Progress.** 13 Nov 2026: issue #75 and branch opened; design rewritten for Google Cloud. C1
+(messaging `disabled`), C2 (`make import-clinic` with the bundled demo), C3 (`infra/gcp/`, checked
+locally: Caddy healthy, only 80/443 published, HTTPS, HSTS, redirect), C4 (backup and restore
+drill, checked locally with a stand-in bucket), C5 (`make smoke-live`, passing against the local
+production-shaped stack except the ports the dev stack holds) and C7 (RUNBOOK §37–§39, ADR-0026)
+built. 14 Nov 2026: deployed by the developer on the VM (RUNBOOK §38) at `efe7bbf`, after one
+fix (`PUBLIC_BASE_URL` was not passed to the containers); config-check, the demo import, the
+backup and restore drill, `make smoke-live` and the browser checks passed (design §9). Open: the
+mentor's Google test user and the first scheduled backup. 14 Nov 2026: the security review passed
+(design §9); M9-P1 done, PR #76 ready for review. M9-P2..P5 follow on a new issue and branch.
+
+---
+
+## History: M7e — Installable app (PWA) and web push notifications
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 12 Nov 2026**: phases E1–E5 and the §7 points as recommended (`docs/milestones/M7e-pwa-push.md`) |
+| Issue / branch | #73 / `m7e/73-pwa-push`, on `main` after M7d merged (PR #72, 12 Nov 2026); PR #74 (ADR-0011) |
+| Decisions | Start URL `/`; the service worker registered by a small script loaded after the page; app reminders to the linked account holder who turns push on; journeys with the push manager stubbed, real delivery on the developer's phones through a tunnel |
+| Needs from the developer | E5: an Android phone and an iPhone (iOS 16.4+), a tunnel run on their machine, later a production HTTPS URL |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **E1** | Manifest, icons, service worker, offline page, install and update prompts | Unit (manifest, cache rules); journey (manifest, worker, offline, no API from cache); page weights |
+| 2 | **E2** | Push subscriptions per device (migration `0043`), API, contract, ADR-0025 | Ownership and isolation, CSRF, idempotent re-subscribe, delete |
+| 3 | **E3** | `send_push` jobs, `WebPushPort` (`pywebpush` and console), generic text | No PHI in payloads; several devices; expired endpoints; retries; one push per event |
+| 4 | **E4** | Appointment and follow-up reminders for app users | Time zones, cancel and move, one reminder per kind, WhatsApp unchanged |
+| 5 | **E5** | Settings, docs, full suites, real devices | `make lint typecheck test`, `make smoke`, `make e2e`, Android and iOS checks |
+
+**Progress.** E1, A11 and E2 built and pushed 12 Nov 2026 (CI green). E3 built 12 Nov 2026:
+delivery with quiet hours, spec R30–R38, design §8, pushed (CI green). E4 built 13 Nov 2026:
+reminders for app users, spec R40–R46, migration `0044`, contract 0.53.0, pushed (CI green).
+E5 done 13 Nov 2026: settings, alerts on the screen, `make vapid-keys`; Android checked on two
+phones through a tunnel (two fixes); the iPhone check when one is available. PR #74 to merge.
+
+PR #74 merged 13 Nov 2026. M8 is skipped for now (developer, 11 Nov 2026).
+
+---
+
+# Plan for M7d (discovery and booking), merged 12 Nov 2026 (PR #72)
+
+## M7d — Patient discovery, clinic and doctor profiles, booking redesign
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 11 Nov 2026**: the six phases, the four defaults and the UX rules (`docs/milestones/M7d-discovery-booking.md` §7) |
+| Issue / branch | #71 / `m7d/71-discovery-booking`, on `main` after M7c merged (PR #70, 11 Nov 2026); PR #72 (ADR-0011) |
+| Scope | Front end only: no API, schema or contract change; API gaps go to §6 of the design |
+| Priority | Fast booking with few decisions, clear availability, no surprises |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **P1** | Search icons centred on the inputs; cards with one "Next available: Tue, 12 Nov" line, no schedules | `FindPage` unit tests; web lint, typecheck, tests; CI |
+| 2 | **P2** | `availability.ts` and `AppointmentPicker`: dates, native calendar, morning/afternoon/evening, places left, staleness | Pure-function tests on a fixed clock; component tests for every state |
+| 3 | **P3** | Doctor profile with the picker and the sticky "Request this time" | Component tests; disabled until a valid time |
+| 4 | **P4** | Clinic page: hero, date strip, the doctors free on the date | Component tests; next-available action |
+| 5 | **P5** | Confirmation summary, "Pay at the clinic", request form, "Requested" only after the server answers | Component tests: double submit, taken time, rate limit |
+| 6 | **P6** | Journeys, full `make e2e`, seven widths, page weights, docs | `make lint typecheck test`, `make smoke`, `make e2e`, screenshots |
+
+**Progress.** P1–P4 built and pushed 11 Nov 2026 (CI green). P5 built 12 Nov 2026 (summary,
+"Pay at the clinic", "Requested" only after the server). P6 12 Nov 2026: full suites, journeys,
+screenshots and weights recorded in the design §8; specs updated (`discovery.md` R16–R21,
+`booking-requests.md` R13a).
+
+M7d merged 12 Nov 2026 (PR #72, #71 closed).
+
+---
+
+# Plan for M7c (demo polish), merged 11 Nov 2026 (PR #70)
+
+## M7c — Demo polish, real configuration and Phase 2 deliverables
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 9 Nov 2026**: the plan, the build order and every recommended design decision up to P6. P7 waits for the developer's module list |
+| Issue / branch | #69 / `m7c/69-demo-polish` from `main` at `c2b0274`; one PR (ADR-0011) |
+| Design | `docs/milestones/M7c-demo-polish.md` (decisions D1–D16); spec `docs/specs/assistant.md` R15–R21 |
+| Progress | `docs/milestones/M7c-progress-report.md` (what is done, what the developer must provide) |
+| Deadline | Phase 2 deliverables due 15 Nov 2026, 11:59 PM IST |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **P3** | Staff assistant books only what can still be booked; asks which doctor; knows tomorrow | Unit tests on a fixed clock; assistant HTTP suite |
+| 2 | **P1** | The doctor's advice is read from the record, never refused | The developer's own question as a test; guard-rail suite |
+| 3 | **P2** | Hinglish understood; romanised Hindi in the guard rails | Hinglish advice and restating cases |
+| 4 | **P5** | Mistral and NVIDIA beside Groq, by settings only | Fake-server adapter tests; `build_llm` cases |
+| 5 | **P6** | Real configuration, tested live with the developer | WhatsApp, Google sign-in and email checks with the developer |
+| 6 | **P4** | Safe Markdown in the chat | Web unit tests; XSS cases |
+| 7 | **P7** | Landing page and frontend redesign | `make e2e`, accessibility checks, the 200 KB patient-page budget |
+| 8 | **P8** | Rehearsal, full suites, deliverable documents | `make lint typecheck test`, `make e2e`, the "Try this" script run end to end |
+
+Rules agreed with the developer: real values go only into `.env`, which the agent never reads;
+every dummy value and localhost URL in a deliverable is listed in `deliverables/PLACEHOLDERS.md`
+(kept out of git); partner evidence, quotes and pricing results are never written by the agent.
+
+---
+
+# Plan for M7 (AI assistant and verified prescription uploads), merged 27 Oct 2026 (PR #66)
+
+| Field | Value |
+|---|---|
+| Status | **M7 built on its branch 27 Oct 2026** (M7a and M7b; push and PR wait for the developer). Opened after M6d merged (PR #64, #63 closed). Architecture review approved with decisions D1–D7; the developer approved every phase design in advance and asked for the whole milestone to be built without stopping between M7a and M7b |
+| Scope | Milestone 7 (M7a P1–P5, M7b P6–P10) in phase detail; M8–M9 as a roadmap. Earlier plans are in git history: M0 (PRs #5–#15), M1 (PR #20), M2 (PR #22), M3 (PR #37), M4 (PR #39), M5 (PR #41), M6a (PR #50), M6b (PR #52), M6c (PR #54), M6d (PR #64, merged 26 Oct 2026) |
 | Live status | `TASKS.md` is authoritative for what is active. This plan is updated in the same PR as any change to scope, order or approach |
-| Workflow rules | `CLAUDE.md` → "Git Workflow"; `CONTRIBUTING.md`; ADR-0010 |
+| Design notes | `docs/milestones/M7-assistant-and-verified-uploads.md` and the review `docs/milestones/M7-architecture-review.md`; M8: `docs/milestones/M8-multi-clinic-whatsapp.md` |
+| Workflow rules | `CLAUDE.md` → "Git Workflow"; `CONTRIBUTING.md`; ADR-0010, ADR-0011 |
 
 ---
 
 ## 1. Problem statement
 
-MediEase is fully planned (PRD, ADR-0001..0010, specs for M1–M5) but only M0-P1 is built: a
-PostgreSQL-only `docker-compose.yml`, base `Makefile` targets and `.env.example`. `apps/api` and
-`apps/web` are empty skeletons. M0 must be completed so every later feature has configuration,
-logging, health/readiness, migrations, a web shell and CI to build on.
+Patients re-read their prescription but still phone the clinic to ask when to take a medicine or
+to book; staff switch screens to find a patient or a free slot. M7 adds an assistant that answers
+through the existing use cases with the caller's own permissions and never gives medical advice
+(M7a). Family members and carers often hold a patient's paper prescription but have no portal
+access to it; M7b lets them (and anyone) upload a MediEase prescription, which is scanned, reduced
+to its printed identifier, verified against the database and the uploader's access, and explained
+only from the database record.
 
 ## 2. Requirements
 
-- Follow `CLAUDE.md`: one milestone at a time, one phase at a time, design approved before code,
-  `make lint typecheck test` green before a phase is done.
-- **M0 exit:** on a fresh clone, one command (`make up`, which runs `docker compose up -d --wait`)
-  starts the whole stack; `GET /health` → 200; `GET /ready` → 200 with the database up and 503 with
-  it down; CI green on a PR. Covers NFR-12, NFR-15.
-- Environment: Windows with WSL2 (or Git Bash), GNU Make, Docker Desktop with Compose v2.
-- Logging uses **structlog**. Every dependency is pinned to the current stable version at the
-  moment it is installed and tested, recorded in `pyproject.toml` / `package.json`.
-- No code for M1+ until M0 is closed and the M1 spec is `Approved`.
-- `docs/PRD.md` is the canonical PRD and stays in the repository. No PRD file is removed.
+- PRD v1.3 §0.0 C15, C16; §8.13 FR-AI-01..03; §8.15 FR-AI-04, FR-RX-11, FR-UPL-01..05; §9 NFR-20.
+- ADR-0013 (gateway), ADR-0023 (verification code and uploads), ADR-0024 (assistant turns).
+- Specs `docs/specs/assistant.md` (M7a) and `docs/specs/prescription-uploads.md` (M7b).
+- The developer's decisions (27 Oct 2026): **D1** split M7 into M7a and M7b on one issue, branch
+  and PR; **D2** QR payload `MEDIEASE-RX:1:<uuid>`, no signature; **D3** a superseded upload is
+  shown as historical and the user chooses; **D4** no OCR in the first release; **D5** clinic logos
+  deferred; **D6** uploads never shown to staff and deleted after the outcome; **D7** linked
+  patients use the prescription picker, uploads are for representatives and new users.
+- The animated landing-page polish leaves M7 (not in the approved structure): backlog.
+- Coverage gates stay (≥ 90% package, ≥ 80% `domain/` + `application/`).
 
-## 3. Delivery workflow (applies to every task)
+## 3. Delivery workflow (ADR-0011)
 
 ```
-Issue → task branch → implementation → logical commits → push (with permission) → PR
-      → CI green → review + CODEOWNERS approval → merge by an authorised maintainer
+Milestone issue #65 → branch m7/65-assistant-and-verified-uploads (from origin/main at d53f53d)
+  → per phase: logical commits with tests → make lint typecheck test
+  → push (only with the developer's permission) → one PR for the milestone → CI → review → merge
 ```
 
-- **One issue per logical task**, one branch per issue, one PR per branch. Unrelated changes are
-  never combined.
-- **Branch name:** `m<milestone>/p<phase>-<issue#>-<slug>`, e.g. `m0/p2-4-typed-settings`.
-- **Commits:** one commit per logical change, imperative subject (≤ 72 chars, Conventional
-  Commits prefix, requirement ID where applicable), a body explaining *what* and *why*, and a
-  `Refs #<issue>` footer. Full rules in `CLAUDE.md` → "Commit Standards".
-- **Never push to `origin/main`.** Agents push only to the task branch, and **only after the
-  developer explicitly permits the push for that task**.
-- **Never merge.** PRs follow the normal review process; CODEOWNERS approval is required where the
-  repository enforces it. Merge is done by an authorised maintainer using **rebase and merge**, so
-  logical commits survive on `main` with a linear history (ADR-0010).
+### 3.1 Open prerequisites
 
-### 3.1 Prerequisites before the first issue is created
+| # | Needed | State |
+|---|---|---|
+| L-10 | A Groq API key for the real provider | Done (9 Nov 2026; set in the developer's `.env` and tested) |
+| L-04 | Counsel and the privacy review before real patient data reaches a model (`LLM_PATIENT_DATA_ALLOWED`); upload retention | Open; before any production use |
+| — | The official MediEase logo (the PDF mark is a placeholder) | Done 3 Dec 2026: the emblem from `apps/web/public/brand/`, layout 4 (#90) |
+| #30 | Uploads over 2 MB through the web origin | Fixed in M7b-P6 |
 
-| # | Needed | Who | How to confirm |
+## 4. Phase breakdown
+
+| Phase | Objective | Requirements | Verify |
 |---|---|---|---|
-| W-1 | GitHub repository URL and `origin` remote configured | Developer | `git remote -v` |
-| W-2 | `gh` CLI installed in WSL and authenticated with `repo` scope (issues, branches, PRs) | Developer | `gh auth status` |
-| W-3 | Agent shell permission for `git` (add/commit/push), `gh`, `docker compose` and `make` — currently blocked in this environment | Developer | Agent can run `git status` |
-| W-4 | `git config user.name` / `user.email` set for commits | Developer | `git config --get user.email` |
-| W-5 | Branch protection on `main`: PR required, CI checks required, CODEOWNERS review required, linear history, rebase merge allowed, no force pushes, no direct pushes | Developer (repo admin) | Settings → Branches |
-| W-6 | GitHub handles for `.github/CODEOWNERS` (file does not exist yet) | Developer | Provide handles; created in Task 1 |
-| W-7 | Issue labels: `milestone:m0`, `type:feature`, `type:chore`, `type:docs` | Agent (once W-2 is done) | `gh label list` |
+| **M7a-P1** | Layout 3: MediEase mark, verification code and QR | FR-RX-11 | QR decodes to the ID on every page, A5/A4, en/hi; layouts 1–2 frozen |
+| **M7a-P2** | LLM gateway: port, OpenAI-compatible adapter (Groq first), console adapter, settings | FR-AI-03 | Fake-server adapter tests; production refusals |
+| **M7a-P3** | Assistant core: turns, tools as the caller, signed proposals, guard rails, explanation from the record | FR-AI-01, 02, 04 | Guard-rail suite; proposals bound and single use; grounding check |
+| **M7a-P4** | Patient assistant API and portal page with the prescription picker | FR-AI-01, 04 | Booking request by chat with confirm; Playwright journey 1 |
+| **M7a-P5** | Staff assistant API and clinic page | FR-AI-01 | Book, cancel, reschedule with confirm; tools filtered by permission |
+| **M7b-P6** | Uploads table, upload and typed-code endpoints, quarantine; #30 | FR-UPL-01, NFR-20 | Type, size, rate limits; 413 through the web origin |
+| **M7b-P7** | ClamAV service, scanner port and adapter, the upload worker queue | FR-UPL-02, NFR-20 | EICAR rejected by real clamd; reminders unaffected |
+| **M7b-P8** | Identifier extraction: QR, PDF text layer, limits | FR-UPL-03 | Round trips; ambiguous and unreadable files |
+| **M7b-P9** | Verification: own, representative (last-4), superseded choice | FR-UPL-04 | No existence oracle; grant opens one chain only |
+| **M7b-P10** | Handoff to the assistant, deletion and sweep, portal UI, journeys 2–5 | FR-UPL-05, FR-AI-04 | The edited-upload security test; full suites and `make e2e` |
 
-## 4. Findings that shaped this plan
+## 5. Roadmap after M7
 
-- `TASKS.md` showed M0-P1 as active while `CHANGELOG.md` already listed it as added. Task 1
-  confirms it on a real machine and closes it.
-- `ci.yml` only enables the api/web jobs once `apps/api/pyproject.toml` / `apps/web/package.json`
-  exist, so they switch on in P2 and P4 without workflow edits.
-- The `migrate` service runs on the API image, so a **minimal API Dockerfile is added in P3**
-  (approved). P5 hardens it.
-- All specs are `Draft`. `docs/specs/identity-and-tenancy.md` must be `Approved` before M1 starts.
-- `SECURITY.md` has a placeholder contact (`security@mediease.example`). Replace it before launch.
-- On Windows, clone the repo inside the WSL filesystem (e.g. `~/mediease`) rather than `/mnt/d`,
-  for speed and to avoid CRLF breaking the Makefile and shell scripts. `.gitattributes` with
-  `* text=auto eol=lf` is added in Task 1.
+**Next plan (proposed 27 Oct 2026, for the developer's approval after the M7 merge).**
 
-## 5. Target service topology (end of M0)
+1. **M8 — Multi-clinic WhatsApp and consolidated billing** (designed: `docs/milestones/M8-multi-clinic-whatsapp.md`,
+   ADR-0014 Proposed). New issue and branch `m8/<issue>-multi-clinic-whatsapp` from `main` after
+   PR #66 merges. Build the phases that need no provider first, so L-08 does not block the start:
+   - **P1** connections table, encrypted credentials, per-clinic sender lookup with the fallback;
+   - **P5** usage ledger, billing periods, invoices, reconciliation;
+   - **P6** owner billing page, ops billing console, invoice PDF;
+   - then **P2–P4** (onboarding, template provisioning, webhook routing and per-clinic STOP) in
+     Meta's development mode, and live once L-08 (the BSP partner account) is in place.
+   - ADR-0014 moves to Accepted at M8-P1's design.
+   - Exit criterion: two clinics, each on its own number, send and receive independently, and
+     each month's usage appears on that clinic's invoice only.
+2. **M9 — Pilot hardening and deployment** (TASKS M9-P1..P5). Production infra in `infra/`,
+   TLS, secrets, backups and a restore drill, alerts, the security review, and onboarding of the
+   two pilot clinics. M7 adds these to M9's scope:
+   - the ClamAV and upload-worker sizing (about 1.5 GB) and egress limits;
+   - S3 lifecycle rules for `uploads/`;
+   - the trusted proxy forwarding client addresses (A11): built in M7e on 12 Nov 2026 (ARCHITECTURE §9);
+    M9 sets `TRUSTED_PROXY_SECRET` and `CLIENT_IP_HEADER` for the hosting edge;
+   - moving the remaining upload paths onto `proxyWithLimit`;
+   - e2e journeys that do not depend on the time of day (their own doctor or a high-capacity
+     seeded session).
+3. **Outside engineering, in parallel:** L-01–L-03 (WhatsApp number, templates, SMS/DLT), L-04
+   (counsel, including upload retention and the model privacy review), L-05 (India-region
+   hosting), L-06 (pilot conversations), L-08 (BSP partner), L-10 (Groq key), and the official
+   MediEase logo for layout 3.
+4. **Decision for the developer:** M8 before M9 follows the PRD order. If the pilot date matters
+   more than per-clinic numbers, run M9 first: the pilot can start on MediEase's shared number,
+   which M5 already supports.
+5. **M10+:** inventory, the subscription lifecycle and data export (FR-SUB-02, 03), medical
+   stores, the animated landing page, OCR only if the pilot's "no identifier" rate needs it.
 
-```mermaid
-flowchart LR
-  DB[(db<br/>postgres:16-alpine<br/>volume pgdata)] -->|service_healthy| MIG[migrate<br/>api image<br/>alembic upgrade head<br/>restart: no]
-  MIG -->|service_completed_successfully| API[api<br/>gunicorn<br/>healthcheck /ready]
-  DB -->|service_healthy| API
-  API -->|service_healthy| WEB[web<br/>Next.js standalone<br/>healthcheck /status]
-```
-
-Compose rules:
-
-- One command starts everything: `make up` → `docker compose up -d --wait`. No manual
-  `make migrate` is required for start-up; `make migrate` remains for re-running migrations.
-- `api.depends_on`: `db: {condition: service_healthy}` and
-  `migrate: {condition: service_completed_successfully}`. `web.depends_on`:
-  `api: {condition: service_healthy}`.
-- `migrate` uses the API image with `command: alembic upgrade head`, `restart: "no"`, and the same
-  `env_file`/`DATABASE_URL` as `api`. Migration files are baked into the image, so no bind mount is
-  needed in compose. The only persistent volume is `pgdata` (database).
-- Object storage volume is not added until M4 needs it (CLAUDE.md "Each running service must have
-  a current purpose").
-- **Risk to verify in P3:** `docker compose up --wait` must exit 0 when `migrate` has exited 0.
-  If the installed Compose version reports a one-off container exit as failure, `make up` will
-  wait on the long-running services explicitly (`docker compose up -d --wait db api web`, which
-  still starts `migrate` through `depends_on`). The chosen form is recorded in `AGENTS.md` §4.
-
-## 6. Task breakdown
-
-Each task = one issue, one branch, one PR, with one or more logical commits. Each phase starts with
-`/plan-phase` (design + approval) and ends with `/verify-phase` and `/close-phase`.
-
-### Task 0 — Record the workflow and this plan (docs only)
-
-- **Issue:** "Adopt issue-driven workflow, commit standards and approved M0 plan".
-- **Changes:** `NEXT_STEPS_PLAN.md`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `README.md`,
-  `TASKS.md`, `CHANGELOG.md`, `docs/milestones/M0-foundation.md`, ADR-0010, ADR index, ADR-0001
-  status, `.github/pull_request_template.md`, `.claude/settings.json` (deny pushes to `main` and
-  `gh pr merge`), `.claude/commands/close-phase.md`.
-- **Commits** (one PR, issue #4, branch `m0/p0-4-adopt-workflow`):
-  1. `docs(adr): record issue-driven workflow and logical commits (ADR-0010)`
-  2. `docs(plan): add approved M0 implementation plan`
-  3. `docs(claude): add commit standards and issue-to-PR workflow`
-  4. `docs: align AGENTS, CONTRIBUTING and PR template with ADR-0010`
-  5. `chore(claude): deny agent pushes to main and PR merges`
-  6. `docs(changelog): record M0 plan and workflow adoption`
-- **Status:** merged in PR #5 (issue #4).
-
-### Task 1 — Environment check and close M0-P1
-
-- **Objective:** confirm the database stack works on the developer's machine; add repository
-  hygiene files that the workflow depends on.
-- **Guidance:** check `wsl --version`, `docker compose version` (v2), `make --version`, `git`,
-  Python 3.12 and Node LTS in WSL. `cp .env.example .env && make up && make ps && make psql`
-  (`select 1;` → 1) `&& make down`. Add `.gitattributes` (LF) and `.github/CODEOWNERS` (handles
-  from W-6). Mark M0-P1 ✅ and M0-P2 ▶ in `TASKS.md`.
-- **Failure path:** empty `POSTGRES_PASSWORD` → `make up` refuses with
-  "set POSTGRES_PASSWORD in .env".
-- **Demo:** healthy db reachable via `make psql`; TASKS and CHANGELOG agree.
-- **Status:** issue #6, branch `m0/p1-6-close-db-stack`. Verified on Windows 11 + Docker Desktop
-  (Compose v5.5.0, PowerShell): GNU `make` is not installed on the Windows host and there is no
-  Ubuntu WSL distro, so the stack was exercised with the exact `docker compose` commands the
-  targets run, and the Makefile itself was checked with GNU make in an Alpine container
-  (`make help`, `make -n up psql down`). Installing an Ubuntu WSL distro (§4) is recommended
-  before M0-P2 adds `make test-api`/`lint`/`typecheck`.
-
-### Task 2 — M0-P2 step 1: API package and typed settings
-
-- **Objective:** create the `mediease_api` package with typed settings that fail fast.
-- **Guidance:** `apps/api/pyproject.toml` pins flask, gunicorn, pydantic, pydantic-settings,
-  structlog, python-ulid; dev: pytest, ruff, mypy (strict for `domain/`, `application/`).
-  `config/settings.py` with `AppSettings` and `load_settings()`. Rules: `APP_ENV ∈ {local, test,
-  staging, production}`; in staging/production `COOKIE_SECURE` must be true, `LOG_LEVEL` ≠ `DEBUG`,
-  `change-me` values rejected; `DB_ECHO_PARAMS` false everywhere. Invalid config → log
-  `config.invalid` naming the field, exit non-zero (`CFG_INVALID`). Add `make test-api`,
-  `make lint`, `make typecheck` (run in a WSL venv until P5).
-- **Tests first:** `tests/unit/config/test_settings.py` — valid local config; missing
-  `DATABASE_URL`; `DEBUG` in production; insecure cookies in staging; `DB_ECHO_PARAMS=true`.
-- **Demo:** `make test-api lint typecheck` green; CI api job switches on.
-
-### Task 3 — M0-P2 step 2: logging, request ID, error envelope, `/health`
-
-- **Objective:** a Flask app built by the composition root with traceable JSON logs.
-- **Guidance:** `config/logging.py` (structlog JSON, contextvars for `request_id`, `clinic_id`,
-  `user_id`); `delivery/middleware.py` (accept `X-Request-ID` ≤ 64 chars or generate a ULID; echo;
-  access log with `duration_ms`); `delivery/errors.py` (envelope; `SYS_UNEXPECTED` without stack
-  traces in the body); `delivery/http/platform.py` (`/health`); `bootstrap.py`
-  (`create_app(settings)`, no import-time side effects); `wsgi.py`. Update `docs/ERRORS.md`.
-- **Tests:** `tests/integration/test_health.py` (200, `{"status":"ok"}`, generated ID present,
-  `test-123` echoed); unit tests for the 500 envelope with `request_id` and JSON log lines with
-  `request_id`.
-- **Demo:** `curl -i localhost:8000/health` → 200 + `X-Request-ID`.
-
-### Task 4 — M0-P3: database readiness, migrations, minimal API Dockerfile
-
-- **Objective:** truthful `/ready`; migrations as a discrete one-off service that the API waits for.
-- **Guidance:**
-  - `adapters/db/engine.py` (SQLAlchemy 2 + psycopg 3, from settings).
-  - `/ready`: `SELECT 1` with a 2-second statement timeout → 200
-    `{"status":"ready","checks":{"database":"ok"}}` or 503 `READY_DB_UNAVAILABLE` /
-    `READY_DB_TIMEOUT`.
-  - `alembic.ini`, `migrations/env.py` reading the settings object, empty baseline revision.
-  - **Minimal `apps/api/Dockerfile`** (python:3.12-slim, non-root user, installs the package,
-    default command gunicorn).
-  - `docker-compose.yml`: add `migrate` and `api` per §5, with `depends_on` conditions and the
-    `pgdata` volume preserved. `make migrate` runs `docker compose run --rm migrate`.
-  - Update `docs/DATA_MODEL.md` (baseline), `docs/ERRORS.md`, `AGENTS.md` §4, `.env.example` if
-    a setting is added.
-- **Tests:** integration `/ready` against real PostgreSQL (200); unit test with a failing/timeout
-  engine → 503 with the right code; contract test (`tests/contract/`) validating `/health` and
-  `/ready` against `contracts/openapi.yaml`.
-- **Demo:** `make up` alone brings up db → migrate (exits 0) → api (healthy);
-  `docker compose ps -a` shows `migrate` exited 0; `alembic current` shows the baseline;
-  `docker compose stop db` → `/ready` 503 in ~2 s while `/health` stays 200.
-
-### Task 5 — M0-P4: web shell and generated client
-
-- **Objective:** Next.js app calling the API through the same-origin proxy with generated types.
-- **Guidance:** App Router project in `apps/web` (TS strict, ESLint, Tailwind); scripts `dev`,
-  `build` (standalone), `lint`, `typecheck`, `test` (Vitest), `gen:api` (openapi-typescript →
-  `src/lib/api/schema.d.ts`). `next.config` rewrites `/api/:path*`, `/health`, `/ready` to
-  `API_INTERNAL_URL`; security headers. `src/lib/api/` fetch wrapper adds `X-Request-ID` and maps
-  the envelope to a typed error. `src/app/status/page.tsx` with healthy, degraded and API-down
-  states and "Ref: <request_id>". Add `make test-web`, `make contract`.
-- **Tests:** Vitest for the wrapper (request ID attached, envelope parsed) and the status page
-  (three states).
-- **Demo:** `localhost:3000/status` → "API: healthy · DB: ready · Ref: …"; API stopped → clear
-  error state. CI web job switches on.
-
-### Task 6 — M0-P5: hardened images, full compose, CI gates, close M0
-
-- **Objective:** a fresh clone runs the full stack with one command; every PR is gated.
-- **Guidance:** harden `apps/api/Dockerfile` (multi-stage, non-root, minimal); add
-  `apps/web/Dockerfile` (multi-stage, standalone, non-root); add `web` to compose per §5. CI:
-  image builds, import-linter boundary check (`domain` → stdlib only; `application` → `domain` +
-  `ports`), pip-audit, npm audit, gitleaks, coverage gate on `domain/` + `application/`. Update
-  `AGENTS.md` §4, `README.md`, `TASKS.md` (M0 ✅, M1-P1 ▶), `CHANGELOG.md`, this plan.
-- **Tests:** import-linter contract fails if `domain` imports flask; full
-  `make lint typecheck test`.
-- **Demo:** fresh clone → `cp .env.example .env && make up` → `db`, `api`, `web` healthy and
-  `migrate` exited 0; PR shows all checks green → **M0 exit criteria met**.
-
-## 7. Parallel non-code track (start now)
-
-L-01 (Meta Business + WhatsApp number) and L-02 (template approval) are on the critical path for
-M5. Start L-03 (SMS DLT), L-05 (India hosting) and L-07 (pilot clinic formats) now; L-04 (legal)
-and L-06 (pilot bookings) before M6. Details in `TASKS.md`.
-
-## 8. Roadmap after M0 (one line each)
-
-- **M1 Identity, tenancy, audit** — clinics, roles, auth with refresh rotation, scoped
-  repositories, audit log, ops onboarding. Needs `identity-and-tenancy.md` `Approved`.
-- **M2 Patients** — registration, duplicate-phone flow, consent, CSV import, search
-  (p95 < 500 ms at 10k patients).
-- **M3 Appointments and queue** — schedules, concurrency-safe booking, queue state machine,
-  ETag polling.
-- **M4 Visits and prescriptions** — immutable versioned Rx, PDF, signed patient links, bilingual
-  360-px page.
-- **M5 Messaging and reminders** — job table + worker, WhatsApp adapter + webhooks, reminder rules,
-  STOP opt-out.
-- **M6 Pilot hardening** — India-region deployment, backups + restore drill, security review,
-  two pilot clinics.
-
-## 9. Progress log
+## 6. Progress log
 
 | Date | Task | Issue / PR | State |
 |---|---|---|---|
-| 1 Oct 2026 | Plan approved; Task 0 docs written locally | — | Done |
-| 1 Oct 2026 | Prerequisites: W-1 remote, W-2 `gh` auth (Mehtab404, `repo` scope, WRITE access), W-3 agent shell, W-4 git identity, W-6 CODEOWNERS handles, W-7 labels | — | Done |
-| 1 Oct 2026 | W-5 branch protection on `main` | — | **Open:** not configured; private repo on GitHub Free cannot enforce protection or rulesets (HTTP 403). Needs GitHub Pro/Team or a public repo, and admin access |
-| 1 Oct 2026 | Task 0 | #4 / PR #5 | Merged |
-| 1 Oct 2026 | Task 1 — M0-P1 verified; `.gitattributes`, `CODEOWNERS` (4 owners; `@akhtarjamal10` needs write access) | #6 | Committed on `m0/p1-6-close-db-stack`; PR opened |
-| 1–2 Oct 2026 | Tasks 2+3 — M0-P2 implemented: API package, typed settings (fail-fast, field-named errors), structlog JSON logging, `X-Request-ID` middleware, error envelope, `/health`; 31 tests; `make lint typecheck test` green; gunicorn verified (200 + `X-Request-ID`, `test-123` echoed, 405 `REQ_METHOD_NOT_ALLOWED` with `Allow`, JSON logs carry `request_id`, missing `DATABASE_URL` → exit 1 with `CFG_INVALID`) | #8 | PR opened from `m0/p2-8-api-settings-logging-health`; awaiting review and maintainer merge |
+| 1–2 Oct 2026 | M0 — Foundation (Tasks 0–6: workflow, db stack, API settings/logging/health, readiness + migrations, web shell, hardened images + CI) | #4–#14 / PRs #5, #7, #9, #11, #13, #15 | Merged; exit criteria met |
+| 2 Oct 2026 | Workflow change: one issue, branch and PR per milestone (ADR-0011) | #19 | Committed on `m1/19-identity-tenancy-audit` |
+| 2 Oct 2026 | `identity-and-tenancy.md` Approved; M1 plan and design notes | #19 | Committed on `m1/19-identity-tenancy-audit` |
+| 2 Oct 2026 | M1-P1 — domain model, ports, UUIDv7, migration `0002`, tenancy-scoped repositories + unit of work, core coverage gate. `make lint typecheck test` green (API 166 tests, package 98%, core 100%); `make up` applies `0002` | #19 / PR #20 | Done; confirmed by the developer 3 Oct 2026 |
+| 3 Oct 2026 | M1-P2 design (sign-in, refresh rotation, sign-out, lockout) approved | #19 / PR #20 | Done |
+| 3 Oct 2026 | M1-P2 — Argon2id, JWT access + rotating refresh tokens with family revocation, CSRF double submit, lockout, migration `0003`, auth endpoints + contract, `make seed`. `make lint typecheck test` green (API 275 tests, package 99%, core 100%; web 32); on compose: `0003` applied, seed, curl sign-in by email and phone 200, AC1 423 + `Retry-After`, AC2 replay 401 `AUTH_REFRESH_REUSED` and newer token 401, sign-out 204 | #19 / PR #20 | Done; confirmed by the developer 3 Oct 2026 (sign-in on their machine: 200, cookie flags as designed) |
+| 3 Oct 2026 | M1-P3 design (authorisation on every route) proposed | #19 / PR #20 | Approved by the developer 3 Oct 2026 |
+| 3 Oct 2026 | M1-P3 — access policy on every route (default deny, start-up check), per-request re-check of session/user/membership, clinic resolution with `X-Clinic-ID`, PRD §8.1 permission matrix as domain data, `GET /api/v1/me` and read-only clinic/doctors/staff endpoints, contract 0.3.0 + regenerated web types, HTTP tenancy suite with a cross-clinic guard. `make lint typecheck test` green (API 389 tests, package 99%, core 99%; web 32); on compose with `make seed`: desk `/me` 200 and `/clinic/staff` 403 `PERM_DENIED`, owner `/clinic/staff` 200, own doctor 200 and another clinic's doctor 404 `REQ_NOT_FOUND`, ops `/me` 200 but `/clinic` 403, anonymous 401, and the old `me_access` after sign-out 401. Pushed to `m1/19-identity-tenancy-audit`; CI green (7/7 jobs); PR #20 body updated | #19 / PR #20 | Implemented; awaiting the developer's confirmation |
+| 3 Oct 2026 | M1-P4 design (append-only audit log in the same transaction, database-enforced immutability, `v_clinic_activity`) proposed, with one open choice: whether the staff role change moves into P4 so AC5 is proved there (recommended) or stays in P5 | #19 / PR #20 | Approved by the developer 3 Oct 2026, option B (role change in P4) |
+| 3 Oct 2026 | M1-P4 — `audit_events` + migration `0004` with two triggers that refuse UPDATE/DELETE/TRUNCATE (AC6), `AuditWriter` on the unit of work so a change is never unaudited (R11), session events + the audited `PATCH /clinic/staff/{id}` role change (AC5), `AUDIT_IP_SALT` and HMAC IP fingerprints, `v_clinic_activity`, contract 0.4.0 + regenerated web types, RUNBOOK §18. `make lint typecheck test` green (API 452 tests, package 99%, core 99%; web 32); on compose: four audit rows with the expected actors, clinics and request IDs, `UPDATE`/`DELETE`/`TRUNCATE` all refused with `AUD_APPEND_ONLY`, `v_clinic_activity` correct after the role change, last-owner demotion 409. Pushed; CI green (7/7) | #19 / PR #20 | Implemented; awaiting the developer's confirmation |
+| 3 Oct 2026 | M1-P5 design (ops onboarding, single-use staff invites and acceptance, owner staff and doctor management, onboarding checklist) proposed, with two open choices: whether to keep P5 as one phase or split it into P5a (ops + invites) and P5b (owner management), and whether membership reactivation is in scope | #19 / PR #20 | Approved by the developer 3 Oct 2026: option A (one phase), reactivation out of M1 |
+| 3 Oct 2026 | M1-P5 — migration `0005` (invitation columns on `clinic_memberships`, `onboarding_checklists`), invitations as the `INVITED` membership plus a single-use digest, public describe/accept endpoints, the ops console API, owner staff and doctor management, clinic settings, eight new audit actions, contract 0.5.0 + regenerated web types, RUNBOOK §10 rewritten with the real commands. `make lint typecheck test` green (API 545 tests, package 99%, core 99%; web 32) | #19 / PR #20 | Implemented; awaiting the developer's confirmation |
+| 3 Oct 2026 | CI fix: the web `npm audit` gate failed on PR #31 because braces (GHSA-vfj7-8cjw-p6xm, no patched version, reachable only through dev-only `eslint-config-next`) is flagged. The blocking step now audits production dependencies (`--omit=dev`, 0 vulnerabilities); the full-tree audit stays as a non-blocking step. Replicated all seven CI jobs locally before pushing | #19 / PR #31 | Pushed (`8ece890`); approved by the developer, option 2 |
+| 3 Oct 2026 | M1-P6 design (web sign-in, clinic switcher, empty dashboard shell) proposed, with three open choices: an invitation acceptance page, the scope of the ops console UI, and a second seeded clinic | #19 | Approved by the developer 3 Oct 2026: 1A (invitation page in P6), 2A (`/ops` placeholder, wizard planned separately), 3A (second seeded clinic) |
+| 3 Oct 2026 | M1-P6 — `make seed` adds `sample-clinic-two` (idempotent per clinic); API client with POST, CSRF, `X-Clinic-ID`, 204 and `Retry-After`; refresh shared per tab and under a Web Lock; `SessionProvider`, landing rules and clinic choice; sign-in and invitation forms; dashboard shell with switcher, no-access, suspended and empty-queue states; `/ops` placeholder; proxy redirect for visitors without `me_csrf`; smoke checks. `make lint typecheck test` green (API 548 tests, package 98.9%; web 21 files, 209 tests; `tsc`, ESLint and `next build` clean, `gen:api:check` clean); `make smoke` passes with the new checks; on compose through the web origin: two-clinic doctor sign-in, `/clinic` 400 without and 200 with `X-Clinic-ID`, sign-out 204 then `/me` 401, `/queue` 307 without the cookie. Found and recorded: the invite-accept endpoint overwrites an existing account's password (TASKS "Open decisions") | #19 | Implemented; awaiting the developer's confirmation and the browser walk-through |
+| 3 Oct 2026 | M1-P6 confirmed by the developer's own browser walk-through: sign-in, a wrong password, the 15-minute lockout after five attempts while other accounts still sign in, the two-clinic switch, and every role's routes including ops | #19 | Confirmed |
+| 3 Oct 2026 | Security fix to M1-P5 found during P6: accepting an invitation for an existing account now needs that account's current password and never changes it (spec R13, contract 0.5.1, `security(invites)`); regression test for the takeover, lockout shared with sign-in, rejoin with no active membership | #19 | Implemented; API 554 tests, package 99.0% |
+| 3 Oct 2026 | M1-P7 (ops clinics list and the Create clinic wizard) added to M1 at the developer's direction; design in the notes, implemented the same day, web only | #19 | Implemented |
+| 3 Oct 2026 | M1 merged by the maintainer (PR #20) and M1-P3 to P7 confirmed by the developer. M2 opened: issue #21, branch `m2/21-patients` from the new `origin/main`; the patients spec approved on decisions D1–D6 (the contact of record for a minor is the guardian's phone) | #21 | M2 active |
+| 3 Oct 2026 | M2-P1 - patient domain, clinic code counter, migration `0006`, tenancy-scoped repository, lookup indexes, the 10,000-patient lookup test and the code-allocation concurrency test. Design in `docs/milestones/M2-patients.md`. `make lint typecheck test` equivalents green in WSL (API 663 tests, package coverage 99.1%) | #21 | Implemented; awaiting the developer's confirmation |
+| 3 Oct 2026 | M2-P1 confirmed by the developer; branch pushed and draft PR #22 opened. M2-P2 design (register, edit, lookup, the duplicate-phone flow, the code prefix on clinic creation) proposed | #21 / PR #22 | Awaiting the developer's approval of the design |
+| 3 Oct 2026 | M2-P2 design approved by the developer. Implemented: four patient endpoints, race-free registration (clinic row locked first), the duplicate-phone 409 with candidates, audit without personal data, clinic-local ages, `patient_code_prefix`, contract 0.6.0 + regenerated web types, seed patients. `make lint typecheck test` equivalents green in WSL (API 723 tests, package coverage 99.0%; web 25 files / 256 tests, tsc and ESLint clean); the two-thread race, 30 parallel registrations and the no-PII-in-logs test pass; on compose through the web origin: lookup by phone, code and name, duplicate 409, `confirm_new` takes the next code, minor without guardian 422, ops 403, audit rows hold codes and field names only | #21 / PR #22 | Implemented; awaiting the developer's confirmation |
+| 3 Oct 2026 | M2-P2 confirmed by the developer (tried on their machine) and pushed to PR #22. M2-P3 design (consent, opt-out and opt-in as separate actions, row lock, audit as evidence, one open choice on consent edits while opted out) proposed | #21 / PR #22 | Awaiting the developer's approval of the design |
+| 3 Oct 2026 | M2-P3 design approved with option A. Implemented: consent, opt-out and opt-in as three actions, row lock, audit as evidence, `whatsapp_allowed`/`sms_allowed`, contract 0.7.0 + regenerated web types. Added test and CI timeouts after a hung test. API 754 tests at 99.0%, web 256 tests, tsc/ESLint/`gen:api:check` clean, `pip-audit` clean; on compose the whole consent story and its audit rows behave as designed | #21 / PR #22 | Implemented; awaiting the developer's confirmation |
+| 5 Oct 2026 | M2-P3 re-checked on `e9c5cb9` (`make lint typecheck test`: API 754 at 99.03%, web 256; `make smoke`; the consent flow on compose; CI 7/7) and confirmed by the developer. M2-P4 design (ops CSV import, dry run by default, report without personal data) approved with 1A (phone-only duplicates imported and flagged) and 2A (blank sex is `UNDISCLOSED`) | #21 / PR #22 | P3 confirmed; P4 in implementation |
+| 5 Oct 2026 | M2-P4 — `POST /api/v1/ops/clinics/{id}/patient-imports` (raw `text/csv`, 2 MB / 5,000 rows, dry run by default), the report without personal data, the commit under the clinic lock with one `patient.imported` row each, batched inserts (`add_many`, `record_many`; 5,000 rows in under 2 s), contract 0.8.0 + regenerated web types, RUNBOOK §10 procedure and a synthetic sample file. `make lint typecheck test` green (API 847 tests at 99.09%, core 99%; web 256); `make smoke`; the import flow on the rebuilt compose stack as designed | #21 / PR #22 | Implemented; awaiting the developer's confirmation |
+| 17 Oct 2026 | M2-P4 re-checked on a fresh machine (WSL Python 3.12 + Node 24; stack via Docker Desktop's CLI): `make lint typecheck test` (API 847 at 99.09%, core 99%; web 256; `gen:api:check`), `make smoke` 22/22, the import flow as designed, audit rows and logs free of names and phones. Confirmed by the developer. Finding: one 2.2 MB upload through the web origin answered 500 (proxy EPIPE) instead of 413; 22 repeats answered 413 (P5 design, decision 5) | #21 / PR #22 | P4 confirmed |
+| 17 Oct 2026 | Dependabot #18 (TypeScript 7) and #28 (ESLint 10) closed with "ignore this major version"; `typescript`, `eslint` and `@types/node` majors ignored in `.github/dependabot.yml` (`dc242c1`). Documentation drift fixed in one `docs:` commit (`4f16cab`). `main`'s secrets scan stays red until PR #22 lands `b994ed3` (the developer's choice) | #21 | Committed locally |
+| 17 Oct 2026 | M2-P5 design (web search combobox, registration drawer with the duplicate-phone flow, profile with consent and opt-out, PATCH/PUT in the API client, the wizard's code prefix) proposed with decisions 1–6, including the first Playwright spec for the duplicate-phone journey (4B recommended) | #21 / PR #22 | Awaiting the developer's approval |
+| 17 Oct 2026 | M2-P5 approved with every recommendation (1A–6A, 4B) and implemented: header patient search, results page, registration drawer with the duplicate-phone flow, profile with edit, consent, opt-out and opt-in, the wizard's code prefix, PUT/PATCH in the web client, the first Playwright journey (`make e2e`, CI `smoke` job). `make lint typecheck test` green (API 847 at 99.09%; web 314), `make smoke` 24/24, the journey 3/3 in Chromium. Follow-up #30 opened for the 413-through-proxy finding. **M2 complete**; PR #22 marked ready for review | #21 / PR #22 | Done; awaiting review and the maintainer's merge |
+| 17 Oct 2026 | M2 rebase-merged by the maintainer (PR #22); `main`'s CI green again (the gitleaks fingerprint). M3 opened: issue #36, branch `m3/36-appointments-and-queue` from the new `origin/main`; `appointments-and-queue.md` Approved with D1–D9; M3-P1 design approved with 1A–6A and the developer's refinements (12-hour maximum block, cross-day overlap, leave on generated dates) | #36 | M3-P1 in implementation |
+| 17 Oct 2026 | M3-P1 — weekly blocks (12-hour bound, overlap across midnight and the week), whole-day leave and extra sessions, lazy idempotent session generation in slot or token mode, reconciliation that keeps booked sessions, `SCHEDULES_MANAGE` and the ops schedule route, booking-mode change guard, migration `0007`, contract 0.9.0, seeded schedules. `make lint typecheck test` green (API 911 at 99.08%, core 99%; web 314), `make smoke`, the verify steps on the rebuilt stack as designed | #36 | Confirmed by the developer; pushed, draft PR #37 |
+| 17 Oct 2026 | M3-P2 designed and approved by the developer with 1A–7A (spec D10–D16): booking under a session row lock, cancel with a reason, reschedule as cancel + book, closed and adjusted kept sessions, confirmation job deferred to M5 | #36 | Done; accepted by the developer |
+| 17 Oct 2026 | M3-P2 — booking in slot or token mode under a session row lock, cancel with a reason, reschedule as cancel + book, status history, closed / resized / retired sessions, migration `0008`, contract 0.10.0. `make lint typecheck test` green (API 967 at 99.11%; web clean), `make smoke`, the verify steps on the rebuilt stack as designed | #36 | Done; accepted by the developer. M3-P3 designed next |
+| 17 Oct 2026 | M3-P3 designed; the developer approved the recommended options in advance (spec D17–D22): `{from, to}` transitions on the session's day, walk-ins arrive at once, the queue read without caching (ETag in P4) | #36 | Implemented |
+| 17 Oct 2026 | M3-P3 — transitions `{from, to}` on the session's day, walk-ins arrived at once, `GET /api/v1/queue`, contract 0.11.0. `make lint typecheck test` green (API 1024 at 98.94%), `make smoke`, the verify steps on the stack as designed | #36 | Confirmed by the developer |
+| 17 Oct 2026 | M3-P3 confirmed; P2 and P3 pushed. M3-P4 designed and approved with 1A–4A (spec D23–D26): body-hash ETag on the queue, 304, a web polling module | #36 | Implemented |
+| 17 Oct 2026 | M3-P4 — body-hash ETag and 304 on the queue, the 5-second polling module and `useQueue`, contract 0.12.0. `make lint typecheck test` green (API 1037 at 98.99%; web green), `make smoke`, `make e2e` (304 through the web origin), the verify steps by hand | #36 | Confirmed by the developer; pushed |
+| 17 Oct 2026 | M3-P4 confirmed and pushed. M3-P5 designed and approved with 1A–6A (spec D27–D32); the developer's question on confirming every queue step answered (not adopted: confirmation fatigue; status messages and per-patient button names instead) | #36 | Implemented |
+| 17 Oct 2026 | M3-P5 — the screens: queue board, booking drawer, walk-ins, cancel/reschedule, schedule settings, patient appointments. Web lint, tsc and 344 tests green; `make smoke`; `make e2e` 4 journeys (AC6, AC4) three runs in a row. M3 exit criterion met | #36 | Implemented; M3 awaits the developer's review |
+| 17 Oct 2026 | M3 rebase-merged by the maintainer (PR #37; CI 7/7). M4 opened: issue #38, branch `m4/38-visits-and-prescriptions` from the new `origin/main`; `prescriptions.md` Approved with D1–D5 and the developer's refinements (render-once PDF cache keyed by clinic, prescription and version; pending-delivery freshness guard for M5; read audit at the logical view; free text never translated); ADR-0012 accepted; the M4-P1 design proposed | #38 | Awaiting the developer's approval of the M4-P1 design |
+| 17 Oct 2026 | M4-P1 design approved by the developer with 1A–6A: the doctor starts the visit after *Start*; completing the visit completes the appointment; addenda by the visit's doctor; `revision` with `VIS_STALE`; walk-ins through *Add walk-in*; the lock in the application, a trigger for addenda only | #38 | In implementation |
+| 17 Oct 2026 | M4-P1 — visits: start from an in-consultation appointment, notes and vitals with a revision guard, complete (and the appointment), 24-hour lock, append-only addenda, the consultation view and paged history with one audit row per view, migration `0009`, contract 0.13.0. `make lint typecheck contract-check test` green (API 1078 at 99.05%; web 344); `make smoke`; the verify steps on the stack as designed | #38 | Implemented; awaiting the developer's confirmation |
+| 17 Oct 2026 | M4-P1 confirmed by the developer; P1 pushed and the M4 draft PR opened. M4-P2 (prescription domain) designed next | #38 | P1 done |
+| 17 Oct 2026 | M4-P2 design approved by the developer with 1A–6A: one chain per visit; write until the visit locks, revise at any time; whole-draft `PUT` with a revision; items as rows with phrase codes; clinic and doctor snapshots at issue; front desk's issued status in P5/P6 | #38 | In implementation |
+| 18 Oct 2026 | M4-P2 — prescriptions: one chain per visit, whole-draft saves with a revision guard, issue with doctor and clinic snapshots, language and pending-delivery marker, revise and supersede, immutability in the domain and in database triggers, migration `0010`, contract 0.14.0. `make lint typecheck contract-check test` green (API 1121 at 99.01%; web 344); `make smoke`; the verify steps on the stack as designed | #38 | Implemented; awaiting the developer's confirmation |
+| 18 Oct 2026 | M4-P2 confirmed by the developer and pushed to PR #39. M4-P3 (favourites, templates, autocomplete) designed next | #38 | P2 done |
+| 18 Oct 2026 | M4-P3 design approved by the developer with every recommendation (1A–5A): each doctor's own favourites and templates; suggestions from the clinic's issued prescriptions ranked by distinct visits; use counted at issue; changes audited with IDs only; start-of-name matching with the M2 index pattern | #38 | In implementation |
+| 18 Oct 2026 | M4-P3 — each doctor's favourites and templates, medicine suggestions from the clinic's issued prescriptions (AC5), use counted at issue, migration `0011`, contract 0.15.0. `make lint typecheck contract-check test` green (API 1146 at 98.89%; web 344); `make smoke`; the verify steps on the stack as designed | #38 | Implemented; awaiting the developer's confirmation |
+| 18 Oct 2026 | M4-P3 confirmed by the developer and pushed to PR #39. The developer answered the open question: front desk may print a prescription the doctor has already issued (or hand a copy to the patient). M4-P4 (PDF and storage) designed next | #38 | P3 done |
+| 18 Oct 2026 | CI's web job fixed (focus in modals after the jsdom 30.1.2 bump). M4-P4 design approved by the developer, every recommendation (1A-5A) | #38 | P4 approved |
+| 18 Oct 2026 | M4-P4 — printable PDFs rendered once per version in-house (WeasyPrint, vendored Noto fonts), write-once blob storage (local volume; S3 adapter tested with moto), front desk printing (`RX_PRINT`), English and Hindi phrasebook, `rx_paper_size` (migration `0012`), contract 0.16.0. `make lint typecheck contract-check test` green (API 1233 at 98.81%; web 346); `make smoke`; the five verify steps on the rebuilt stack | #38 | Implemented; awaiting the developer's confirmation |
+| 18 Oct 2026 | M4-P4 confirmed by the developer. The unpushed P4 commits were rebuilt first so each passes on its own (the contract's `RX_PRINT` moved into the domain commit; the renderer's byte-equality test into the db commit); the final tree is unchanged. Pushed to PR #39; M4-P5 designed next | #38 | P4 done |
+| 18 Oct 2026 | M4-P5 design approved by the developer, every recommendation (1A-6A): one link per chain created at the first issue; R9 claims in a compact token; a stateless 30-minute view cookie; a PostgreSQL per-IP limit; a server-rendered page with no client JavaScript; `RX_PRINT` staff reset and replace links | #38 | P5 approved |
+| 18 Oct 2026 | M4-P5 — one signed link per prescription chain created at the first issue, the last-4 check with a five-attempt lockout, a 30-minute view token, the server-rendered `/p/{token}` page in English and Hindi (147 KB first visit at 360 px), staff get, reset and replace, `scripts/inspect_link_token.py`, and the printed `layout_version` the developer added; migration `0013`, contract 0.17.0. Rate limits are per link and per caller until the M6 proxy (the API sees the web server's address). `make lint typecheck contract-check test` green (API 1301 at 98.71%; web 370); `make smoke`, `make e2e`; the six verify steps on the rebuilt stack | #38 | Implemented; awaiting the developer's confirmation |
+| 18 Oct 2026 | M4-P5 confirmed by the developer and pushed to PR #39. M4-P6 (web consultation screen and Rx builder) designed next | #38 | P5 done |
+| 18 Oct 2026 | M4-P6 design approved by the developer, every recommendation (1A-6A): the consultation on its own page; autosave with the revision guard; an API preview of the draft in the patient's words; content-free prescription fields on the queue; the `qrcode` package for the QR code; favourites and templates managed from the builder | #38 | P6 approved |
+| 18 Oct 2026 | M4-P6 — the consultation screen `/visits/{id}` and the keyboard-first builder (autosave with the revision guard, favourites, templates, Repeat, preview in English and Hindi, issue, Print, QR link, Revise, Complete), the queue's "Prescription issued" and printing for front desk, the profile's visits and printable prescriptions; `GET /prescriptions/{id}/preview` and two queue fields, contract 0.18.0; `qrcode` 1.5.4. Gates green (API 1308, web 426), `make e2e` 8 passed, `make smoke` passed. The M4 exit criteria hold: issued from the queue, the PDF prints, the 360-px link test passes | #38 | P6 done, M4 complete |
+| 18 Oct 2026 | M4-P6 confirmed by the developer; M4 pushed to PR #39 and marked ready for review | #38 | M4 done |
+| 18 Oct 2026 | M4 merged (PR #39, issue #38 closed). M5 plan and spec approved by the developer (decisions 1A-5A; four refinements: short committed claims with crash-safe attempts, a partial unique index on the dedupe key, a tmpfs heartbeat written after a good poll, the tenancy guard for system jobs). Issue #40 opened, branch m5/40-messaging-and-reminders cut from main at c30a7a9; the spec is Approved and M5-P1 (job queue and worker) is designed and approved | #40 | M5 opened, P1 approved |
+| 18 Oct 2026 | M5-P1 — the job queue and worker: `jobs` (migration `0014`) with the outbox enqueue, short committed claims with `SKIP LOCKED` that count the attempt before the handler runs, retries 1/5/15/60 minutes then `dead`, `cancelled`, the reaper, recurring jobs by period key, the retention purge as the first job (tokens and links 30 days after expiry, finished jobs 30, dead 90) with one SYSTEM audit event, `v_job_health`, and the `worker` container (non-root, read-only, tmpfs heartbeat written only after a good poll). `make lint typecheck contract-check test` green (API 1382 tests at 98.4%, web 426; the P3 performance test failed once under full load and passed alone); `make smoke` with the worker; the five verify steps on the stack, including a crashed claim reaped with its attempt counted and the worker unhealthy 122 s after the database stopped | #40 | P1 done; awaiting confirmation |
+| 18 Oct 2026 | M5-P1 confirmed by the developer. M5-P2 (`MessagingPort`, console adapter, template registry, `messages`, send jobs, pending prescription links) designed; awaiting approval | #40 | P1 done |
+| 18 Oct 2026 | M5-P2 approved by the developer (1A–6A, improvements allowed) and implemented: `MessagingPort`, the console adapter, `templates.yaml` (en, hi), `messages` (migration `0015`, encrypted phone, unique idempotency key, link stored as `[link]`), `v_message_health`, booking/reschedule confirmations and prescription links as jobs in the change's transaction, at most once (unknown outcome never resent), consent re-read at send time, links older than 24 h `EXPIRED`. API 1445 tests at 98.47%, web 426; stack verify steps 1–7 passed; one bug found and fixed (console IDs reused after a restart) | #40 | P2 done; awaiting confirmation |
+| 18 Oct 2026 | M5-P2 confirmed by the developer and pushed to PR #41. M5-P3 (WhatsApp Cloud adapter, webhooks, forward-only statuses, reconciliation) designed; awaiting approval | #40 | P2 done |
+| 18 Oct 2026 | M5-P3 approved (1A–5A) and implemented: the WhatsApp Cloud adapter (stdlib HTTP, `v26.0`, Meta codes mapped to `MSG_*`, our ID echoed in statuses), `GET`/`POST /webhooks/whatsapp` (signature on the raw body first, stored once redacted, processed by a job), forward-only statuses that also settle unknown outcomes, hourly reconciliation (R15 rewritten: no status lookup exists), migration `0016`. API 1493 tests at 98.36%, web 426; stack verify steps 1–7 against a fake Graph API; one bug found and fixed (a one-way CHECK) | #40 | P3 done; awaiting confirmation |
+| 18 Oct 2026 | M5-P3 confirmed by the developer and pushed to PR #41 (CI 7/7). M5-P4 (reminder rules, quiet hours, pending follow-ups, automatic no-show) designed; awaiting approval | #40 | P3 done |
+| 19 Oct 2026 | M5-P4 approved (1A–6A) and implemented: `reminders` (migration `0017`), follow-ups from prescriptions moved by revision, quiet hours at scheduling and at send, consent at send, manual reminders and pending follow-ups (contract 0.19.0), the automatic no-show as a sweep plus one job per clinic. API 1516 tests at 98.33%, web 426; stack steps 1–7 including AC2 and 22 automatic no-shows | #40 | P4 done; awaiting confirmation |
+| 20 Oct 2026 | M5-P4 confirmed by the developer and pushed to PR #41 (CI 7/7). M5-P5 (inbound STOP opt-out, SMS fallback behind a flag, per-message cost and the ops monthly total) designed; awaiting approval | #40 | P4 done |
+| 20 Oct 2026 | M5-P5 approved (1A–7A) and implemented: a STOP reply opts the sender out in each clinic that messaged the number (a family together; migration `0018`) with SYSTEM audit and one `opt_out_confirmed` per clinic, the sender's number kept encrypted only until processed; the SMS fallback for undelivered reminders behind `MESSAGING_SMS_FALLBACK_ENABLED` (console until L-03); `cost_millipaise` from `prices.yaml` (migration `0019`) and `GET /ops/messaging-costs` (contract 0.20.0). API 1575 tests at 98.27%, web 426; stack steps 1–7 against the fake Graph API; two bugs found and fixed (a line over the limit, `prices.yaml` not packaged) | #40 | P5 done; awaiting confirmation |
+| 20 Oct 2026 | M5-P5 confirmed by the developer and pushed to PR #41 (CI: every job green except the API job, where only the known M4-P3 suggestions timing test failed, 253 ms and 274 ms against its 150 ms bound; it passes locally 3 of 3 and P5 does not touch that query). M5-P6 (web: reminder and message status, pending follow-ups with Book follow-up, ops messaging costs, Playwright) designed; awaiting approval | #40 | P5 done |
+| 20 Oct 2026 | Correction to the row above: PR #41's CI for M5-P5 went fully green (7/7) on the second rerun of the API job; the two failures were only the known suggestions timing test | #40 | — |
+| 20 Oct 2026 | M5-P6 approved (1A–7A) and implemented: `GET /patients/{id}/messages` (contract 0.21.0); the reminder chip on the consultation; reminders (move, cancel, add) and message history on the profile; failed messages in plain words with Call patient; `/follow-ups` with Book follow-up; `/ops/messaging-costs`; one overdue follow-up in `make seed`. API 1578 tests at 98.22%, web 446, `make e2e` 11 of 11 (twice); stack checks; one seed bug found and fixed (the seeded appointment left `BOOKED`) | #40 | P6 done; awaiting confirmation |
+| 20 Oct 2026 | M5-P6 confirmed by the developer; M5 closed with the live WhatsApp test and the real SMS provider recorded as pending (credentials to follow: L-01, L-02, L-03). Last commit carries `Closes #40`; PR #41 marked ready for review. Next: the M6 plan | #40 | M5 done |
+| 20 Oct 2026 | M5 merged by the maintainer (PR #41, #40 closed). M6 opened: issue #49, branch `m6/49-mvp-demo` from `cbb6b9a`. PRD v1.1 recorded (patient portal, Google sign-in, medicine planner and notifications, AI assistant without medical advice, one consolidated MediEase invoice); ADR-0013 (LLM gateway) and ADR-0014 (Proposed: per-clinic WhatsApp through a BSP's partner-paid model, usage ledger); M8 designed; M6-P1 designed, awaiting approval | #49 | M6 opened |
+| 20 Oct 2026 | M6-P1 approved (A on all six; decision 2 amended by the developer: our own primitives, a headless primitive only where its accessibility justifies it, so Tabs on `@radix-ui/react-tabs` 1.2.1) and built: design tokens, `components/ui/`, `motion` 14.4.0, the responsive shell, `GET /api/v1/dashboard/today` (contract 0.22.0), `/today` as the landing page. Gates green; `make e2e` 13/13; stack checks done | #49 | M6-P1 built |
+| 20 Oct 2026 | M6-P1 confirmed by the developer; `m6/49-mvp-demo` pushed with permission and draft PR #50 opened. M6-P2 designed (8 decisions), awaiting approval | #49, PR #50 | M6-P1 confirmed |
+| 21 Oct 2026 | M6-P2 approved (A on all eight) and built: every clinic, ops and auth screen on the design system; responsive tables as cards; CSS motion for drawers and dialogs; lazily loaded list motion; a Field family; one `Shell` for clinic and ops; the sign-in card. Gates green; `make e2e` 16/16; patient page 153 KB | #49 | M6-P2 built |
+| 21 Oct 2026 | M6-P2 confirmed by the developer and pushed (PR #50 updated). M6-P3 designed (8 decisions) with ADR-0015 (Proposed): patient accounts and sessions apart from staff, Google OIDC through the API with a local fake provider | #49, PR #50 | M6-P2 confirmed |
+| 22 Oct 2026 | PRD v1.2 recorded (discovery and booking requests, verified clinic onboarding with application status, clinic status, verification and listing kept apart, role workspaces, notification service, billing, inventory, SaaS packaging; no SMS OTP; email provider; practising owner as `OWNER` + linked doctor profile with an Owner / Doctor switch; owner Team page). M6 split into M6a–M6d: #49 is M6a, the old P4–P8 move to M6b. M6a-P3 design approved (A on all eight); ADR-0015 Accepted with decision 5 amended for the email provider (M6a-P4) | #49 | M6a-P3 approved |
+| 23 Oct 2026 | M6a-P3 built: patient accounts, portal sessions (`me_pt_*`, audience `mediease-portal`, `@patient`), Google OIDC with PKCE through the API with a local-only fake, staff linked by verified email then `sub`, rate limits, `PATIENT` audit actor, migration `0020`, contract 0.23.0, web `/portal/sign-in`, `/portal/sign-up`, `/portal` and *Continue with Google* on `/sign-in`. Gates green (API 1,671 tests at 97.75%; web 493); `make e2e` 20/20; separation suite over every route | #49 | M6a-P3 built |
+| 23 Oct 2026 | M6a-P3 confirmed by the developer and pushed (PR #50 updated to `d7b2e24`). M6a-P4 designed (8 decisions) with ADR-0016 (Proposed): an SMTP email port sent from the job queue with the token made at send time, Brevo free for the pilot (SES Mumbai if counsel needs India-only), Mailpit locally, single-use verification and reset tokens, reset for staff and patients that revokes every session | #49, PR #50 | M6a-P3 confirmed |
+| 23 Oct 2026 | M6a-P4 approved (A on all eight; ADR-0016 Accepted) and built: `EmailPort` with a standard-library SMTP adapter, Mailpit locally, `send_auth_email` jobs with tokens made at send time (`email_tokens`, migration `0021`), patient email verification with banner and resend, staff and patient password reset that ends every session, contract 0.24.0. Gates green (API 1,707 tests at 97.61%; web 503); `make e2e` 22/22 | #49 | M6a-P4 built |
+| 23 Oct 2026 | M6a-P4 confirmed by the developer and pushed (PR #50 updated to `db54566`). M6a-P5 designed (8 decisions): `/team` for owners, a fuller staff list, invitations emailed by the worker (link shown once only for phone-only), change role and deactivate behind dialogs, re-invite of a deactivated member, doctor profiles left to P6 | #49, PR #50 | M6a-P4 confirmed |
+| 23 Oct 2026 | M6a-P5 approved (A on all eight) and built: `/team` for owners with a fuller staff list (email, phone, invitation expiry, doctor-profile badge), invitations to an email address emailed by the worker (clinic job `send_staff_invite`, secret made at send time) and a link shown once for phone-only, resend, change role and deactivate in dialogs, invite back (`DEACTIVATED → INVITED`, `staff.reinvited`), 10 invitations an hour per clinic and 3 resends per member, contract 0.25.0, no migration. Gates green (API 1,728 tests at 97.58%, the known M4-P3 timing test flaky once; web 515); `make smoke` green; `make e2e` 24/24 | #49, PR #50 | Implemented; awaiting the developer's confirmation |
+| 23 Oct 2026 | M6a-P5 confirmed by the developer and pushed (PR #50 updated to `54ce6b8`). M6a-P6 designed (8 decisions): workspaces as a web view, never a permission; `doctor_id` on `/me`; navigation and Today per workspace with three quick actions each; `GET /my-patients` (migration `0022`, an index only); the Owner / Doctor switch; "mine" for queue, follow-ups and a read-only schedule; owner as Doctor 1 by `doctor_id` on the owner's invitation, and *Link doctor profile* on Team; a seeded solo clinic with a practising owner | #49, PR #50 | M6a-P5 confirmed |
+| 23 Oct 2026 | M6a-P6 approved (A on all eight) and built: workspaces as a web view (navigation, Today and quick actions per role), `doctor_id` on `/me`, the practising owner's Owner / Doctor switch, `view=doctor` on Today, `GET /my-patients` (migration `0022`, an index), *My follow-ups* and a read-only *My schedule*, Doctor 1 by `doctor_id` on the owner's invitation and *Link doctor profile* on Team, `sample-family-clinic` seeded, contract 0.26.0. Gates green (API 1,743 tests at 97.46%; web 530); `make smoke` green; `make e2e` 27/27 | #49, PR #50 | Implemented; awaiting the developer's confirmation |
+| 23 Oct 2026 | M6a-P6 confirmed by the developer and pushed (PR #50 updated to `223c177`). M6a-P7 designed (8 decisions) with ADR-0017 (Proposed): events published and dispatched in the change's transaction, a notification service with in-app and WhatsApp channels (the booking confirmation and prescription link move behind it; reminders keep their scheduler), a catalogue of six staff and patient events, `notifications` and `notification_preferences` (migration `0023`), per-member in-app preferences with patient consent as the WhatsApp preference, a bell and drawer polled every 15 s, 90-day retention | #49, PR #50 | M6a-P6 confirmed |
+| 24 Oct 2026 | M6a-P7 approved (A on all eight) and built (ADR-0017 Accepted): `publish(uow, event)` in each change's transaction from booking, reschedule, cancel, arrival and walk-in, prescription issue, invitation accept, the sender's final failure and the webhook's `FAILED`; `NotificationService` writes in-app rows to the appointment's doctor or the owners and front desk (never the actor; preferences obeyed; one query per lookup) and enqueues the unchanged M5 WhatsApp jobs; `notifications` and `notification_preferences` (migration `0023`, 90-day purge); six routes (contract 0.27.0); the header bell polled every 15 s and `/settings/notifications`; `/queue?date=`. Gates green (API 1,775 tests at 97.50%, then one reschedule test added; web 536); `make smoke` green; Playwright 29/29 (one journey-helper fix for `SCH_OVERLAP`) | #49, PR #50 | Implemented; awaiting the developer's confirmation |
+| 24 Oct 2026 | M6a-P7 confirmed by the developer and pushed (PR #50 updated to `91f501e`). M6a-P8 designed (8 decisions): appointment reminders in the existing `reminders` table and send job (evening before at 19:00 and N hours before, per-clinic settings, quiet hours, scheduled and cancelled by the notification service, checked at send), template `appointment_reminder`; *Bookings to move* derived from closed sessions with live bookings, an in-app kind for the desk and owners, and a cancellation notice (`appointment_cancelled`) for clinic-initiated cancellations; the owner's audit log (`AUDIT_VIEW`, paged list, bounded CSV export that is audited); migration `0024`, contract 0.28.0 | #49, PR #50 | M6a-P7 confirmed |
+| 24 Oct 2026 | M6a-P8 approved (A on all eight) and built: appointment reminders (19:00 the evening before and N hours before, per clinic, scheduled and cancelled with the booking by the notification service, re-checked when due; template `appointment_reminder`), *Bookings to move* after leave or a schedule change (derived list, Today tile, queue banner, in-app notice) with a cancellation notice to the patient (`appointment_cancelled`), and the owner's audit log (`AUDIT_VIEW`, paged list, bounded audited CSV export); migration `0024`, contract 0.28.0. Gates green (API 1,810 tests at 97.48%; web 546); `make smoke` green; Playwright 32/32 | #49, PR #50 | Implemented; awaiting the developer's confirmation |
+| 24 Oct 2026 | M6a merged to `main` by the developer (PR #50, `4aac81f`; #49 closed). M6b opened: issue #51, branch `m6b/51-patient-portal-booking`. Plan (six phases) and the P1 design (linking by clinic invite and prescription link, the read-only patient API, the portal tenancy suite; 8 decisions) with `docs/specs/patient-portal.md` Draft | #51 | Proposed; awaiting approval |
+| 24 Oct 2026 | M6b-P1 approved (A on all eight) and built: patient accounts linked to clinic records by a clinic invite (single-use, shown once with a QR code, 7 days) or a prescription link's last-4 check (verified accounts, the page's own lockout); unlink from either side; the read-only portal API (links, appointments by clinic, current prescriptions with page and PDF, reminders) through one `PortalScope`; migration `0025`, contract 0.29.0; the *Patient app* card, the two link pages and *Save to my MediEase*. New portal tenancy suite with a route guard. Gates in the phase summary. |
+| 24 Oct 2026 | M6b-P1 confirmed by the developer and pushed (`m6b/51-patient-portal-booking`, upstream set); draft PR #52 opened for M6b. M6b-P2 designed (8 decisions): a portal shell with bottom tabs, the language on the account (migration `0026`, `PATCH /portal/me`) with a `me_pt_lang` cookie before sign-in, client screens held to the 200 KB patient-page budget (the access cookie's path rules out server rendering), the fresh dashboard with an interim *Find a doctor* page until M6c, My Appointments by clinic on the clinic's clock with patient-facing statuses, the shared prescription page with a session-safe PDF, clinics and unlinking under *Account*, and axe checks in Playwright (`@axe-core/playwright`, dev-only). Contract 0.30.0. Awaiting approval. |
+| 24 Oct 2026 | M6b-P2 approved (A on all eight) and built: the portal shell and tabs, Home with the fresh dashboard, My Appointments by clinic on the clinic's clock, prescriptions with the shared page and a session-safe PDF, Account with clinics and unlinking, English and Hindi with the language on the account (migration `0026`, contract 0.30.0). Screens 169–175 KB; axe clean in both languages; full Playwright suite 34/34. The forgot, reset and verify pages were then translated too (follow-up commit, at the developer's request). |
+| 24 Oct 2026 | M6b-P2 pushed with the follow-up translating the forgot, reset and verify pages (PR #52, `6edf2f6`). M6b-P3 designed (8 decisions): slots from the frequency code only (`SOS`, `ONCE`, `CUSTOM` untimed, timing in words, never an offset), the account's own daily times (migration `0027`), courses from the current version's issue day for `duration_days`, the plan computed in the API (`GET /portal/medicine-plan`), a *Medicines* tab with *Today* and *This course* and a safety line, no taken-tracking, *Remind me* stored per prescription now and delivered in-app by P6, the patient page's own wording. Contract 0.31.0. Awaiting approval. |
+| 24 Oct 2026 | The first P3 draft was reviewed with the developer, who set decisions D1–D9: frequency as 0/1 patterns against two central slot sets (3 and 4 digits), a non-blocking bedtime warning, explicit duration kinds and an optional start, one domain engine for every schedule, reminder preferences per line and slot (delivery in P6), dose tracking as a new phase P3b with a private, one-year-retention (under review) lifecycle, and P4 after that. P3 (10 design points, contract 0.31.0, migration `0027`) and P3b (7 points, migration `0028`) redesigned; prescriptions spec R21–R25 and portal spec R28–R54 drafted. Awaiting approval. |
+| 25 Oct 2026 | M6b-P3 and P3b approved as written. P3 built: the domain engine (`schedule.py`, `plan.py`) used by the editor (`GET /rx-vocabulary`), PDF layout 2, the patient page and the portal; migration `0027` (pattern CHECK, `duration_kind`, `starts_on`, slot times, `medicine_reminder_prefs`; no backfill because issued rows are immutable), contract 0.31.0; the *Medicines* tab and slot times under *Account*. API 1943 tests (97.50%), web 598, Playwright 35/35, smoke passed; `/portal/medicines` 180 KB. Pushed with the design commits (PR #52, `20d9676`). |
+| 25 Oct 2026 | M6b-P3b built: `dose_records` (migration `0028`, `keep_until` for the purge), mark / change / clear within 00:00 of the day to 48 hours after the dose, Not recorded derived, history with counts per state, private to the account (a source-check suite), `make dose-data` for export and deletion on request; contract 0.32.0. Pushed (PR #52, `e6a1032`). |
+| 25 Oct 2026 | M6b-P4 designed (10 decisions): a public page for `ACTIVE` clinics through one rule (verification is M6c), published fields only with hours from the doctors' blocks and a map link from the address, 14 days of availability computed without writing, the soft hold as the pending request counted under the session lock (ADR-0018, Proposed; staff booking refuses a held slot with `APT_SLOT_HELD`), a verified account with phone, age and sex on the request, rate limits and a cap of five, `booking.requested` to front desk and owners, a read-only staff list, *Requested* in My Appointments; migration `0029`, contract 0.33.0; spec `booking-requests.md` R1–R30 (Draft). Awaiting approval. |
+| 26 Oct 2026 | M6b-P4 approved with two changes (staff may override a hold only through an explicit, confirmed, audited action; age and sex optional unless the clinic requires them), the 2-hour hold and 4-hour request window fixed by the developer. Built: migration `0029` (`booking_requests`, clinic settings, notification kind), `/c/{slug}` and availability (allow-list body, one 404, empty days omitted), the hold counted under the session lock by requests, staff booking, reschedule and walk-ins, `override_hold` with `appointment.hold_overridden`, limits, `booking.requested` to owners and front desk, staff list, *Held* in the drawer, settings; ADR-0018 Accepted; contract 0.33.0; RUNBOOK 24. Known limit: per-address limits are shared until a trusted proxy sets the client address (ARCHITECTURE A11). |
+| 26 Oct 2026 | M6b-P4 pushed (PR #52, `9ab95c1`); the developer set a new testing rule: per phase, only the tests for changed code plus lint and typecheck; full API and Playwright suites once per milestone. M6b-P5 designed (10 decisions): states with one answer under a row lock, accept that books, links (`BOOKING`) and excludes its own hold, staff-matched records with phone candidates and a no-show count, decline reasons the patient sees with a staff-only note, propose that moves the hold and lets the patient accept, expiry read at once plus a 5-minute sweep, the inbox with open/answered and counts, the owner's response rate; migration `0030`, contract 0.34.0; spec section 13 R31-R52, AC9-AC16 (Draft). Awaiting approval. |
+| 26 Oct 2026 | M6b-P5 approved with two clarifications (exactly one answer wins, enforced in the service under the request's row lock, with a proposal's status and hold moved in one transaction and endpoints rejecting expired requests themselves; *No thanks* is PROPOSED -> DECLINED with the hold ended at once). Built: migration `0030`, accept / decline / propose / candidates and the patient's proposal answers, the 5-minute expiry sweep, inbox Open / Answered with counts, the nav count and Today tiles, the owner's response rate, the per-record no-show count; contract 0.34.0. Tests for the changed code: API integration 14, contract, tenancy, migrations; web suite 629; Playwright booking-answers (front desk -> patient), booking-requests and workspaces. |
+| 26 Oct 2026 | M6b-P5 pushed (PR #52, `c460b23`). M6b-P6 designed (10 decisions, 3 open questions): account-scoped patient notifications rendered at read in the account's language, recipients by request or active link only, the patient event catalogue (booking outcomes, appointment confirmed/moved/cancelled, prescription ready, medicine due), in-app for every kind plus email for booking outcomes (recommended), medicine-due notices from the stored reminder choices by a 5-minute sweep, the portal bell and list, and a signed live token link `/q/{token}` without a challenge (ADR-0019, Proposed); migration `0031`, contract 0.35.0; portal spec section 13 R55-R74, AC23-AC28 (Draft). Awaiting approval. |
+| 26 Oct 2026 | M6b-P6 approved with five clarifications (one row per notification; `(account_id, event_key)` a database unique constraint with on-conflict-do-nothing; the decline reason in the app, never in the email; medicine-due notices from the P3 engine; the live link public with every R71 protection and an ownership check on issue) and the three answers (booking emails now; no last-4 check, ADR-0019 Accepted; reminder notices in M7). Built: migration `0031` (`patient_notifications`, `patient_notification_preferences`, the medicine sweep), the notification service's patient recipients, booking emails, the 5-minute medicine-due sweep, the live token as `Kind.QUEUE` (stateless; not a `patient_links` purpose), the portal bell, *Notifications*, the switches, *Live queue*, the public `/q/{token}` page and the staff *Copy live link*; contract 0.35.0. **Full suites closing M6b:** API 2049 passed (96.85%; domain and application 96%), web 644, lint, typecheck and contract check green, smoke passed; Playwright 40 of 42 locally, the two failures being `lonelySession` finding no free hour among 62 leftover e2e sessions in the local database (both specs passed on their own earlier; CI starts fresh). |
+| 26 Oct 2026 | M6b-P6 pushed (PR #52, `cc70edc`); PR #52 described through P6 and marked ready; CI green on every job. The developer merged PR #52 (#51 closed). | #51 / PR #52 | M6b merged |
+| 26 Oct 2026 | M6c designed and **approved**: 8 phases (application; reviewer workflow; approval into the pre-filled wizard with verification; suspension and listing; profiles; search; discovery to booking; landing page), milestone decisions M1–M6 (applications as platform data with no applicant account, ADR-0020 Accepted; ops roles `OPS_ADMIN` and `OPS_REVIEWER`; verification per clinic and doctor; activation unchanged; PostgreSQL search with a directory read model) and the P1 design (10 decisions; spec `clinic-onboarding.md` R1–R23, AC1–AC9, Approved). Decisions locked: D1 active when the owner accepts the invitation; D2 `/apply` English-only; D3 reply within 2 working days; D4 issue #53 and branch `m6c/53-onboarding-discovery` from `main` at `9df830b`. | #53 | Approved; P1 next |
+| 26 Oct 2026 | M6c design pushed (`m6c/53-onboarding-discovery`, `ff5c038`). M6c-P1 built: migration `0032` (two platform tables, the reference sequence, actor `APPLICANT`, two system job kinds), the multipart submission with first-bytes certificate checks and private blobs (storage gains `delete`), the confirmation link minted at send time (48 hours, a button press), limits per address, phone and email, duplicates flagged (applications by council and number, existing doctors by number), the hourly purge, the ops summary list; `/apply` (five steps, 158 KB at 360 px, English only, the reply promise, D2, D3), the confirm page and *N applications waiting* on `/ops`; contract 0.36.0. Tests for the changed code: domain 34, integration 15, contract, migrations, route policies, storage; affected API suites 1,532 passed; web 655; Playwright `clinic-application` plus `workspaces`, `portal-accounts`, `password-reset`. One code added (`ONB_UPLOAD_FAILED`). | #53 | P1 built; awaiting confirmation |
+| 26 Oct 2026 | P1 pushed and draft PR #54 opened. The developer approved every design decision for P2-P8 in advance, asked for the phases to be built and pushed with the docs kept current, the full end-to-end run once at the end, and the merge to wait for their approval | #53 | P2-P8 approved |
+| 26 Oct 2026 | M6c-P2 and P3 built: ops roles (`0033`), the reviewer queue and detail with audited certificate viewing, take, per-doctor checks, rejection with an emailed reason, the 180-day purge; approval through `in_transaction` versions of the creation use cases in one transaction, clinic and doctor verification (`0034`), `has_public_page` = `ACTIVE` and verified, ops verification of ops-created clinics; `/ops/applications` screens and role-aware ops navigation; contract 0.37.0, 0.38.0. Changed-code tests: 1,454 API (unit, contract, tenancy, migrations, review, approval, booking, portal, seed), web ops and shell suites | #53 | P2, P3 built and pushed |
+| 26 Oct 2026 | M6c-P4 built: the listing rule (`listing_problems`, `is_discoverable`), the owner's *Directory* page with the listing and doctor-visibility switches, ops suspension (open requests declined with `CLINIC_UNAVAILABLE` and patients told in the portal in the same transaction) and reactivation; contract 0.39.0. Changed-code tests green (domain, HTTP, policies, tenancy, notifications; web listing, ops, shell, appointments) | #53 | P4 built and pushed |
+| 26 Oct 2026 | M6c-P5 built: only active, verified and shown doctors are public; specialties, languages and fees published; doctor profiles at `/c/{slug}/doctors/{id}`; `indexable` (discoverable and not opted out) drives the page's robots; the sitemap API with `sitemap.xml` and `robots.txt`; the owner's languages, fee and search-engine switches; contract 0.40.0. Changed-code tests green | #53 | P5 built and pushed |
+| 26 Oct 2026 | M6c-P6 built: `pg_trgm` (`0035`), the reviewed `DirectoryReader` over the live tables with every candidate re-checked by the discoverability rule (ADR-0021: no read model yet), clinic and doctor search with place, specialty, language and 7-day availability, `/find` (server-rendered GET form, English and Hindi); spec `docs/specs/discovery.md`; contract 0.41.0. Changed-code tests green | #53 | P6 built and pushed |
+| 26 Oct 2026 | M6c-P7 built: `via=directory` on the public page and availability (a clinic that left the directory answers like an unknown one; its own link keeps working), carried through the profile, the chosen time and the request form; the portal's *Find a doctor* opens `/find`; contract 0.42.0. Changed-code tests green; the search-to-request journey joins the Playwright suite at the end | #53 | P7 built and pushed |
+| 26 Oct 2026 | M6c-P8 built: the landing page at `/` (clinic and patient paths, pilot pricing from PRD §12 to be confirmed before deployment, privacy and FAQ, English and Hindi, PII-free events queued in the page), `/` public in the proxy, signed-in visitors sent on by the page. Changed-code tests green. Next: the full suites and Playwright once | #53 | P8 built and pushed |
+| 26 Oct 2026 | M6c final verification: `make lint typecheck contract-check test` green (API with its coverage gates; web 668 tests); images rebuilt, migrations to `0035`, `make seed`, `make smoke` green; Playwright, 45 tests including the new `discovery` journeys and the reviewer's approval in `clinic-application`: 44 pass, the exception being `patient-notifications` AC23, whose `lonelySession` helper finds no free hour in the local database after many runs today (70 leftover e2e extras; CI starts empty). Two fixes from the run: the language-switch labels now start with their visible text (axe), and the owner's expected menu includes *Directory*. The developer's merge review confirmed the PRD §12 prices, search over the live tables with ADR-0021 superseding milestone decision M6's read model for M6c (thresholds: about 2,000 clinics or p95 over 300 ms), the emailed owner invitation (no link shown to the reviewer) and activation on acceptance | #53 | Ready for the developer's merge approval |
+| 26 Oct 2026 | M6c merged by the developer (PR #54, `ec721e6`; #53 closed). M6d designed and **approved** on every recommendation: 7 phases (fee schedule; bills and credit notes; payments and dues; receipts; daily collection; report attachments; plans, trial and limits), milestone decisions B1–B9, D1–D9 and the P1 design. Issue #63 and branch `m6d/63-billing-and-documents` opened from `main` | #63 | P1 being built |
+| 26 Oct 2026 | M6d-P1 built: `clinic_services` and `doctor_service_prices` (`0036`) with the starting *Consultation* and *Follow-up* at clinic creation, in the seed and for existing clinics; prices in paise up to ₹1,00,000, names unique among active services (409 `BIL_SERVICE_NAME_TAKEN`), retire and restore, never delete; `BILLING_MANAGE` reads and `FEES_MANAGE` changes, all audited (category *Billing*); the owner's *Fees* page; the public fee is the consultation price behind *Show the consultation fee publicly* (D8), with each M6c fee carried over and `doctors.fee_paise` deprecated; contract 0.43.0. Changed-code tests (API 1452, web 73 in the touched areas), lint, typecheck, import contracts, `make contract-check`, `make up` to `0036`, `make smoke` and the workspaces and discovery journeys green | #63 | P1 done; P2 next |
+| 26 Oct 2026 | M6d-P1 pushed (`m6d/63-billing-and-documents`) and draft PR #64 opened. The developer approved every P2–P7 design in advance and asked for the phases to be built, committed and documented, waiting only for the final merge approval once CI is green. M6d-P2 built: `bills` and `bill_lines` (`0037`, ADR-0022), drafts from a completed visit or for a patient, the bill discount shared exactly by largest remainder, issue numbered per financial year under the clinic lock, credit notes reversing lines once and cancelling a fully credited bill, doctors limited to their own bills, the bills list, bill page, patient bills and *Bill this visit*; contract 0.44.0 with a billing contract test. Changed-code tests, lint, typecheck and import contracts green | #63 / PR #64 | P2 done; P3 next |
+| 26 Oct 2026 | M6d-P2 pushed (PR #64). M6d-P3 built: `payments` (`0038`) with payments up to the balance and refunds only when overpaid under the bill row lock, voids the same clinic-local day with a reason (never under a standing refund), `COLLECTION_VIEW` for owners and the front desk, *Dues* and the amount owed on queue rows and the patient profile; contract 0.45.0. Changed-code tests, lint, typecheck and import contracts green | #63 / PR #64 | P3 done; P4 next |
+| 26 Oct 2026 | M6d-P3 pushed; CI's API job had failed on P2 because the test builders' counter (range(10, 10_000)) ran out over the whole suite, fixed by widening it (`e61117e`). M6d-P4 built: the printed bill on the letterhead, rendered once per state by the prescription renderer, staff downloads audited; receipt links (`0039`: purpose `RECEIPT`, `bill_id`) with the last-4 check, lockout and reset, the `/r/<token>` page with its own cookie and PDF route; the portal's *Bills*; contract 0.46.0. WhatsApp receipts wait for a template (D6). Changed-code tests (including the prescription link, PDF and portal suites), lint, typecheck and import contracts green | #63 / PR #64 | P4 done; P5 next |
+| 26 Oct 2026 | M6d-P4 pushed. M6d-P5 built: the daily collection for one clinic-local day (totals, by mode, by the bill's doctor, voids apart) with a formula-safe, audited CSV, and the reconciliation test that is the milestone's exit criterion (the day's net equals the recorded payments and the bills' own paid less refunded); *Collection* page; contract 0.47.0. Changed-code tests, lint, typecheck and import contracts green | #63 / PR #64 | P5 done; P6 next |
+| 26 Oct 2026 | M6d-P5 pushed; CI green on P3 and running on P4/P5. M6d-P6 built: `visit_attachments` (`0040`) for PDF, JPEG or PNG reports of at most 10 MB recognised by their first bytes (the sniffer moved to `domain/shared/files.py`), 20 per visit under the visit row lock, written to blob storage before the row and removed if the row fails; `ATTACHMENTS_ADD` for every role (the desk attaches from the queue row, D7) while listing and opening need `CLINICAL_VIEW`, each open audited and served inline with `nosniff` and a sandbox CSP; deletes by the uploader within 24 hours (row kept); sharing by the visit's doctor to the portal's *Reports from your doctor*; NFR-08 and portal-scope cases; contract 0.48.0. Changed-code tests (unit, attachments HTTP, tenancy, migrations, contract, onboarding), lint, typecheck, import contracts and the web checks green | #63 / PR #64 | P6 done; P7 next |
+| 26 Oct 2026 | M6d-P6 pushed. M6d-P7 built: `clinic_subscriptions` (`0041`, every existing clinic on Plus with no trial) with Solo, Clinic and Clinic Plus limits on active doctors and invited or active members, enforced in one locked check on every path that adds or brings back a doctor or a member (ops, owner, approval, invitation acceptance; doctors can now be reactivated); the 14-day trial from the owner's acceptance, its end shown to owners and ops only; *Settings → Plan*, the ops *Plan* column and `PUT /ops/clinics/{id}/plan` (never below the use); contract 0.49.0. The whole API suite, the web unit suite, lint, typecheck and import contracts green | #63 / PR #64 | P7 done; milestone verification next |
+| 26 Oct 2026 | M6d milestone verification. `make lint typecheck contract-check` passed. `make test` passed: API 2314 tests at 96.79% coverage, with `domain/` + `application/` at 96%, and web 707. `make up` (to 0041) and `make smoke` passed. Locally, 41 of 45 Playwright journeys passed. The other 4 booking-request journeys found no free test session, because earlier runs had used them all in the long-lived local database. CI passes every journey on a fresh stack. CI was green on `f44c481` (7/7 jobs). PR #64 is updated and marked ready for review | #63 / PR #64 | Waiting for the developer's review and merge |
+| 27 Oct 2026 | M7 opened after M6d merged (PR #64, `d53f53d`): the architecture review approved with D1–D7 and every phase design approved in advance; issue #65, branch `m7/65-assistant-and-verified-uploads`. PRD v1.3, ADR-0023, ADR-0024 and the two specs committed. Baseline on `main`: API 2313 passed (95.17%), web 711 | #65 | M7 active |
+| 27 Oct 2026 | M7a built: layout 3 (P1), the LLM gateway (P2), the assistant core, patient and staff assistants with their pages (P3–P5). API lint, import contracts and mypy clean; assistant suites green (unit, 26 HTTP, contract); web 711 + 4 passed; Playwright journey 1 and the staff journey green on the rebuilt stack | #65 | M7a done; M7b next |
+| 27 Oct 2026 | M7b built: uploads in quarantine (migration `0042`, platform data owned by the account), ClamAV on a separate `upload-worker` (`WORKER_QUEUE`), the MediEase ID read from the QR or the PDF text layer with no OCR, verification inside `PortalScope` or by the last-4 check (one answer whether the prescription exists or not, 24-hour grant, no link), explicit choice for older versions, deletion on every outcome and the 10-minute sweep, the upload card on `/portal/assistant`, contract 0.51.0; issue #30 fixed with size-checked route handlers. Tests: the edited-document boundary test, the live EICAR test, Playwright journeys 2-5 on the real stack, `make smoke` green | #65 | Built; push and PR await permission |

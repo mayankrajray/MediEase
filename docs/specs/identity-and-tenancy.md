@@ -4,8 +4,8 @@
 |---|---|
 | Requirements | FR-ORG-01..04, FR-AUTH-01..04, FR-AUD-01..02, FR-OPS-01, FR-OPS-04, NFR-08 |
 | Milestone / phases | M1 / P1–P6 |
-| Status | Draft |
-| Last updated | 2026-09-15 |
+| Status | Approved (developer sign-off 2026-10-02) |
+| Last updated | 2026-10-23 (M6a-P6: §8 the practising owner's switch and "Doctor 1" linked by the owner's invitation; M6a-P5, approved by the developer: §3 a deactivated membership can be invited back (`DEACTIVATED → INVITED`), §7 `staff.reinvited`, §8 owners' invitations to an email address are emailed and never shown; earlier: 2026-10-03 §4 R13 and §8, accepting an invitation for an existing account needs that account's current password — a security amendment; §7, §8 and §10 recorded the M1-P4 and M1-P5 audit actions, invitation flow and `auth.rejected` event) |
 
 ## 1. Context
 Clinics must trust that only their own staff can see their patients, and that each staff member
@@ -18,7 +18,9 @@ See the PRD §8.1 permission matrix — it is normative for this spec.
 ## 3. Domain model
 - `Clinic` (status: `ONBOARDING → ACTIVE ↔ SUSPENDED`)
 - `User` (status: `ACTIVE`, `DISABLED`; lockout fields)
-- `ClinicMembership` (role: `OWNER | DOCTOR | FRONT_DESK`; status: `INVITED → ACTIVE → DEACTIVATED`)
+- `ClinicMembership` (role: `OWNER | DOCTOR | FRONT_DESK`; status: `INVITED → ACTIVE → DEACTIVATED`,
+  and from M6a-P5 `DEACTIVATED → INVITED` when an owner invites the person back; they become
+  `ACTIVE` again only by accepting)
 - `Doctor` (optional link to a `User`)
 - `AuditEvent` (append-only)
 
@@ -49,6 +51,10 @@ Invariants:
   fails, the change fails.
 - **R12** The onboarding checklist records the first time each milestone step happens; later
   repeats do not overwrite timestamps.
+- **R13** Holding an invitation link does not prove owning the account it is for (the inviting
+  owner receives it). Accepting for a **new** account sets its password; accepting for an account
+  that **already has a password** requires that account's current password, never changes it, and
+  counts wrong attempts towards the R3 lockout (`AUTH_INVALID_CREDENTIALS`, `AUTH_LOCKED`).
 
 ## 5. API surface
 See API.md "Auth and session", "Clinic administration", "Ops console".
@@ -62,14 +68,22 @@ See API.md "Auth and session", "Clinic administration", "Ops console".
 | Trigger | Audit action | Analytics |
 |---|---|---|
 | Sign-in success / failure | `auth.signed_in` / `auth.sign_in_failed` | — |
-| Staff invited / role changed / deactivated | `staff.invited` / `staff.role_changed` / `staff.deactivated` | — |
-| Clinic created | `clinic.created` | `clinic_onboarding_step_completed` |
+| Sign-out, refresh token replayed | `auth.signed_out` / `auth.refresh_reused` (M1-P4) | — |
+| Staff invited / accepted / role changed / deactivated | `staff.invited` / `staff.accepted` / `staff.role_changed` / `staff.deactivated`; from M6a-P5 `staff.reinvited` (a deactivated member invited back), and `delivery` (`email` or `link`) and `resent` in the invitation metadata | — |
+| Clinic created / activated / edited | `clinic.created` / `clinic.activated` / `clinic.updated` | `clinic_onboarding_step_completed` |
+| Doctor added / edited | `doctor.added` / `doctor.updated` (M1-P5) | — |
 
 ## 8. Edge cases
 | Case | Expected outcome |
 |---|---|
 | Same phone used by a doctor in two clinics | One user, two memberships; switcher shown |
-| Owner is also a doctor | Owner membership + linked Doctor profile; doctor permissions apply to clinical actions |
+| Owner is also a doctor | Owner membership + linked Doctor profile; doctor permissions apply to clinical actions. From M6a-P6 `/me` names the profile (`doctor_id`), the owner gets an Owner / Doctor switch that changes the view only, and ops can link the invited owner to "Doctor 1" in the invitation itself (`doctor_id`; the only link made to a member not yet `ACTIVE`, effective when they accept) |
+| An invited member never accepts | The invitation expires after 7 days; the clinic invites them again, which retires the old link (M1-P5) |
+| An invitation link is used twice | The second attempt is refused as already used; they sign in instead (M1-P5) |
+| An invitation is for an email or phone that already has an account | The page asks for that account's current password instead of a new one (R13); a wrong one is refused and counted, and the invitation stays pending |
+| A person with a password but no active membership is invited again | They can still accept, by entering their password: sign-in refuses them (`AUTH_ACCOUNT_DISABLED`), so acceptance is how they come back |
+| A deactivated member is invited back (M6a-P5) | The same membership returns to `INVITED` with the role chosen (`staff.reinvited`); it is `ACTIVE` again only once they accept, and their history stays |
+| An owner invites someone with an email address (M6a-P5) | The worker emails the link; its secret is made at send time and never shown to the owner, so only the mailbox holder can accept. Phone-only invitations still show the link once. *Resend* retires the previous link at once |
 | Password reset requested (P1) | Not available in M1; ops resets manually with audit |
 | Clock skew between api replicas | Token validation allows 30 s leeway |
 
@@ -89,10 +103,14 @@ See API.md "Auth and session", "Clinic administration", "Ops console".
 
 ## 10. Observability
 Events: `auth.sign_in_failed` (with `reason` enum), `auth.locked`, `auth.refresh_reused`,
-`perm.denied`, `tenancy.not_found`. Metric: sign-in failures per minute.
+`auth.rejected` (per-request authentication, with `reason`: `invalid_token`, `session_ended`,
+`account_disabled`, `unknown_user` — added in M1-P3), `perm.denied`, `tenancy.not_found`.
+Metric: sign-in failures per minute.
 
 ## 11. Out of scope
 OTP sign-in, password reset by message, support-access grants, SSO.
 
 ## 12. Open questions
-- Do clinics want the front desk to see prescription *existence* on the queue? (Current: yes, flag only.)
+None blocking. Resolved at approval (2026-10-02):
+- Do clinics want the front desk to see prescription *existence* on the queue? **Yes, a flag
+  only** (PRD §8.1 permission matrix); revisit with pilot feedback in M4.
