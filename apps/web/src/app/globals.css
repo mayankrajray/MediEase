@@ -94,6 +94,30 @@
   --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* M10-P2b (issue #100): the shared shell's sidebar collapses on desktop. `lib/shell/sidebar.ts`
+   puts `sidebar-collapsed` on <html>; from lg up that hides the fixed column (it has class
+   `app-sidebar`). Below lg the column is already hidden and the drawer is used, so this does
+   nothing there. */
+.app-sidebar {
+  transition:
+    width 220ms var(--ease-brand),
+    opacity 200ms var(--ease-brand);
+}
+@media (width >= 64rem) {
+  html.sidebar-collapsed .app-sidebar {
+    width: 0 !important;
+    border-right-width: 0 !important;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar {
+    transition: none;
+  }
+}
+
 /* M10-P2a (issue #98): `dark:` utilities follow the `dark` class on <html> (lib/theme/theme.ts),
    not the device setting directly, so the Appearance choice wins. */
 @custom-variant dark (&:where(.dark, .dark *));
