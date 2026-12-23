@@ -12,6 +12,7 @@ import { Logo } from "@/components/ui/Logo";
 import { MotionProvider } from "@/components/ui/Motion";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 
+import "./sidebar.css";
 import { SidebarToggle } from "./SidebarToggle";
 import { SignOutButton } from "./SignOutButton";
 
