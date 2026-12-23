@@ -24,7 +24,7 @@ export const PRT_INVITE_INVALID = "PRT_INVITE_INVALID";
 function Done({ linked }: Readonly<{ linked: Linked }>) {
   const { s } = usePortal();
   return (
-    <section aria-labelledby="link-done-heading" className="space-y-4 rounded-card border border-success-line bg-surface p-5 shadow-card">
+    <section aria-labelledby="link-done-heading" className="space-y-4 rounded-card border border-success-line bg-white p-5 shadow-card">
       <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-success-soft text-success">
         <CircleCheck className="size-6" />
       </span>
@@ -92,7 +92,7 @@ export function AcceptInvite({ token }: Readonly<{ token: string }>) {
       <h1 id="invite-heading" className="text-2xl font-bold tracking-tight text-balance text-slate-900">
         {s.link.heading(invite.data.clinic_name)}
       </h1>
-      <div className="flex items-center gap-3 rounded-card border border-brand-200 bg-surface p-4 shadow-card">
+      <div className="flex items-center gap-3 rounded-card border border-brand-200 bg-white p-4 shadow-card">
         <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700">
           <UserRound className="size-5" />
         </span>
@@ -171,7 +171,7 @@ export function LinkFromPrescription({ token }: Readonly<{ token: string }>) {
       </h1>
       <p className="text-slate-800">{s.link.rxHelp}</p>
       {error !== null && <ErrorNotice ref={alertRef} error={error} {...(text === undefined ? {} : { message: text })} />}
-      <form onSubmit={(e) => void submit(e)} className="space-y-4 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
+      <form onSubmit={(e) => void submit(e)} className="space-y-4 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
         <div>
           <label htmlFor="phone_last4" className={LABEL}>
             {s.link.last4}
