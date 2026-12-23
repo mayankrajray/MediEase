@@ -38,6 +38,7 @@ from flask import Blueprint, Response, jsonify, request
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from mediease_api.application.appointments.live import IssuePortalLiveLink
+from mediease_api.application.billing.receipts import ListPortalBills, PortalReceiptPdf
 from mediease_api.application.booking.answers import AcceptProposal, DeclineProposal
 from mediease_api.application.booking.requests import (
     BookingRequestCommand,
@@ -96,7 +97,9 @@ from mediease_api.application.portal.records import (
     PortalPrescriptionPdf,
 )
 from mediease_api.application.prescriptions.pdf import PDF_CONTENT_TYPE
+from mediease_api.application.visits.attachments import ListPortalAttachments, PortalAttachmentFile
 from mediease_api.delivery.http.access import clinic, current_context, current_patient, patient
+from mediease_api.delivery.http.attachments import file_response, portal_attachment_body
 from mediease_api.delivery.http.bodies import items_body, patient_view_body
 from mediease_api.delivery.http.etag import conditional_json
 from mediease_api.delivery.http.request_info import request_info
@@ -120,6 +123,10 @@ class PortalRecordUseCases(Protocol):
     def list_portal_prescriptions(self) -> ListPortalPrescriptions: ...
     def get_portal_prescription(self) -> GetPortalPrescription: ...
     def portal_prescription_pdf(self) -> PortalPrescriptionPdf: ...
+    def list_portal_bills(self) -> ListPortalBills: ...
+    def portal_receipt_pdf(self) -> PortalReceiptPdf: ...
+    def list_portal_attachments(self) -> ListPortalAttachments: ...
+    def portal_attachment_file(self) -> PortalAttachmentFile: ...
     def list_portal_reminders(self) -> ListPortalReminders: ...
     def get_medicine_plan(self) -> GetMedicinePlan: ...
     def list_medicine_courses(self) -> ListMedicineCourses: ...
@@ -558,6 +565,48 @@ def create_portal_records_blueprint(use_cases: PortalRecordUseCases) -> Blueprin
         response.headers["Content-Disposition"] = f'inline; filename="{pdf.filename}"'
         return response
 
+    # M6d-P4 (billing R52): the linked records' issued bills and their receipts.
+    @bp.get("/bills")
+    @patient
+    def list_bills() -> Response:
+        return _items(
+            {
+                "id": str(b.id),
+                "clinic_id": str(b.clinic_id),
+                "clinic_name": b.clinic_name,
+                "number": b.number,
+                "bill_date": b.bill_date.isoformat(),
+                "total_paise": b.total_paise,
+                "balance_paise": b.balance_paise,
+                "cancelled": b.cancelled,
+            }
+            for b in use_cases.list_portal_bills().execute(current_patient())
+        )
+
+    @bp.get("/bills/<uuid:bill_id>/receipt.pdf")
+    @patient
+    def bill_receipt_pdf(bill_id: UUID) -> Response:
+        pdf = use_cases.portal_receipt_pdf().execute(current_patient(), bill_id)
+        response = Response(pdf.data, mimetype=PDF_CONTENT_TYPE)
+        response.headers["Content-Disposition"] = f'inline; filename="{pdf.filename}"'
+        return response
+
+    # M6d-P6 (visit-attachments R11, R12): reports the doctor shared, served like the clinic's.
+    @bp.get("/attachments")
+    @patient
+    def list_attachments() -> Response:
+        return _items(
+            portal_attachment_body(a)
+            for a in use_cases.list_portal_attachments().execute(current_patient())
+        )
+
+    @bp.get("/attachments/<uuid:attachment_id>/file")
+    @patient
+    def attachment_file(attachment_id: UUID) -> Response:
+        return file_response(
+            use_cases.portal_attachment_file().execute(current_patient(), attachment_id)
+        )
+
     @bp.get("/reminders")
     @patient
     def list_reminders() -> Response:
@@ -660,7 +709,7 @@ def create_portal_records_blueprint(use_cases: PortalRecordUseCases) -> Blueprin
     def notification_preferences() -> Response:
         return jsonify(
             items_body(
-                {"kind": p.kind.value, "in_app": p.in_app, "email": p.email}
+                {"kind": p.kind.value, "in_app": p.in_app, "email": p.email, "push": p.push}
                 for p in use_cases.get_patient_preferences().execute(current_patient())
             )
         )
@@ -673,7 +722,7 @@ def create_portal_records_blueprint(use_cases: PortalRecordUseCases) -> Blueprin
         use_cases.set_patient_preference().execute(principal, body.kind, body.channel, body.enabled)
         return jsonify(
             items_body(
-                {"kind": p.kind.value, "in_app": p.in_app, "email": p.email}
+                {"kind": p.kind.value, "in_app": p.in_app, "email": p.email, "push": p.push}
                 for p in use_cases.get_patient_preferences().execute(principal)
             )
         )

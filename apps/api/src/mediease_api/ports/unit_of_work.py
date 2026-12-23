@@ -10,7 +10,7 @@ Usage in a use case::
 
 Every repository obtained from one unit of work shares its transaction, so the
 change commits or rolls back as a whole. Leaving the ``with`` block without
-``commit()`` — normally or through an exception — rolls back. M1-P4 adds the
+``commit()`` â€” normally or through an exception â€” rolls back. M1-P4 adds the
 audit writer here, which is how an audit entry is written in the same
 transaction as the change (spec R11).
 """
@@ -22,8 +22,10 @@ from typing import Protocol, Self
 from uuid import UUID
 
 from mediease_api.ports.audit import AuditReader, AuditWriter
+from mediease_api.ports.billing import BillRepository, FeeRepository, PaymentRepository
 from mediease_api.ports.booking import BookingRequestLookup, BookingRequestRepository
 from mediease_api.ports.dashboard import DashboardReads
+from mediease_api.ports.directory import DirectoryReader
 from mediease_api.ports.jobs import JobQueue, RetentionRepository
 from mediease_api.ports.messaging import (
     MessageCostReport,
@@ -33,6 +35,9 @@ from mediease_api.ports.messaging import (
     WebhookEventRepository,
 )
 from mediease_api.ports.notifications import NotificationRepository, PreferenceRepository
+from mediease_api.ports.onboarding import ApplicationRepository
+from mediease_api.ports.ops import ClinicUsageReport
+from mediease_api.ports.patient_data import PatientDataStore
 from mediease_api.ports.patient_notifications import (
     PatientNotificationLookup,
     PatientNotificationRepository,
@@ -46,6 +51,7 @@ from mediease_api.ports.portal import (
     PortalLookup,
     ReminderPrefRepository,
 )
+from mediease_api.ports.push import PushSubscriptionRepository
 from mediease_api.ports.reminders import NoShowSweep, ReminderRepository
 from mediease_api.ports.repositories import (
     AppointmentHistoryRepository,
@@ -71,8 +77,11 @@ from mediease_api.ports.repositories import (
     TemplateRepository,
     UserRepository,
     VisitAddendumRepository,
+    VisitAttachmentRepository,
     VisitRepository,
 )
+from mediease_api.ports.subscriptions import SubscriptionRepository
+from mediease_api.ports.uploads import PrescriptionLookup, PrescriptionUploadRepository
 
 
 class TenantRepositories(Protocol):
@@ -103,9 +112,26 @@ class TenantRepositories(Protocol):
     @property
     def visit_addenda(self) -> VisitAddendumRepository: ...
     @property
+    def visit_attachments(self) -> VisitAttachmentRepository: ...
+    @property
     def prescriptions(self) -> PrescriptionRepository: ...
     @property
     def rx_favourites(self) -> FavouriteRepository: ...
+    @property
+    def fees(self) -> FeeRepository:
+        """The clinic's fee schedule (M6d-P1, FR-BIL-01)."""
+        ...
+
+    @property
+    def bills(self) -> BillRepository:
+        """Bills and credit notes (M6d-P2, FR-BIL-02, 07)."""
+        ...
+
+    @property
+    def payments(self) -> PaymentRepository:
+        """Payments and refunds on bills (M6d-P3, FR-BIL-03)."""
+        ...
+
     @property
     def rx_templates(self) -> TemplateRepository: ...
     @property
@@ -191,6 +217,11 @@ class UnitOfWork(Protocol):
     @property
     def staff_invites(self) -> StaffInviteRepository: ...
     @property
+    def subscriptions(self) -> SubscriptionRepository:
+        """M6d-P7: each clinic's plan and trial (platform data)."""
+        ...
+
+    @property
     def portal_lookup(self) -> PortalLookup:
         """An account's active links and an invite's clinic (M6b-P1, reviewed cross-clinic)."""
         ...
@@ -211,6 +242,16 @@ class UnitOfWork(Protocol):
         ...
 
     @property
+    def applications(self) -> ApplicationRepository:
+        """Clinic applications (M6c-P1, ADR-0020): platform data, no clinic until approval."""
+        ...
+
+    @property
+    def directory(self) -> DirectoryReader:
+        """Directory search candidates (M6c-P6, ADR-0021): a reviewed cross-clinic read."""
+        ...
+
+    @property
     def dose_lifecycle(self) -> DoseLifecycle:
         """One account's dose records in every clinic, for export or deletion (M6b-P3b, R54)."""
         ...
@@ -218,6 +259,21 @@ class UnitOfWork(Protocol):
     @property
     def rate_limits(self) -> RateLimitRepository:
         """Public-route request counts (M4-P5); not tenant data."""
+        ...
+
+    @property
+    def prescription_uploads(self) -> PrescriptionUploadRepository:
+        """M7b: patient accounts' prescription uploads (platform data owned by the account)."""
+        ...
+
+    @property
+    def push_subscriptions(self) -> PushSubscriptionRepository:
+        """M7e: devices of a patient account or a staff user (platform data, no clinic)."""
+        ...
+
+    @property
+    def prescription_lookup(self) -> PrescriptionLookup:
+        """M7b (prescription-uploads R11): a prescription ID's clinic (reviewed cross-clinic)."""
         ...
 
     @property
@@ -258,6 +314,16 @@ class UnitOfWork(Protocol):
     @property
     def message_costs(self) -> MessageCostReport:
         """Monthly message counts and costs per clinic (M5-P5, a reviewed ops read)."""
+        ...
+
+    @property
+    def clinic_usage(self) -> ClinicUsageReport:
+        """Each clinic's activity in counts (M9-P4, FR-OPS-03, a reviewed ops read)."""
+        ...
+
+    @property
+    def patient_data(self) -> PatientDataStore:
+        """One patient's whole record, and its erasure (M9-P3, support only, reviewed)."""
         ...
 
     def tenant(self, clinic_id: UUID) -> TenantRepositories:

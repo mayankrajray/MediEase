@@ -76,10 +76,13 @@ class DeclineReason(StrEnum):
     DUPLICATE = "DUPLICATE"
     OTHER = "OTHER"
     PATIENT_DECLINED = "PATIENT_DECLINED"
+    # M6c-P4 (FR-ONB-05): the clinic was suspended; never a staff choice.
+    CLINIC_UNAVAILABLE = "CLINIC_UNAVAILABLE"
 
 
 STAFF_DECLINE_REASONS: frozenset[DeclineReason] = frozenset(DeclineReason) - {
-    DeclineReason.PATIENT_DECLINED
+    DeclineReason.PATIENT_DECLINED,
+    DeclineReason.CLINIC_UNAVAILABLE,
 }
 
 
@@ -342,6 +345,17 @@ class BookingRequest:
         self.status = RequestStatus.PROPOSED
         self._answer(user_id, now)
         self.updated_at = now
+
+    def withdraw(self, now: datetime) -> bool:
+        """M6c-P4 (R57): the clinic was suspended, so an open request is declined by the system
+        with ``CLINIC_UNAVAILABLE``. False if it was already final."""
+        now = require_utc(now, "now")
+        if self.status not in OPEN_STATUSES:
+            return False
+        self.decline_reason = DeclineReason.CLINIC_UNAVAILABLE
+        self.decline_note = None
+        self._finish(RequestStatus.DECLINED, DecidedBy.SYSTEM, now)
+        return True
 
     def expire(self, now: datetime) -> bool:
         """R32: the sweep writes what ``effective_status`` already says. False if not due."""

@@ -13,6 +13,7 @@ import {
   apiGetConditional,
   apiPatch,
   apiPost,
+  apiPostForm,
   apiPut,
   newRequestId,
   REQUEST_ID_HEADER,
@@ -76,6 +77,18 @@ export function portalPost<P extends PostPath>(
   );
 }
 
+/** M7b-P6: a multipart portal POST (a prescription upload), refreshed once like the others. */
+export function portalPostForm<P extends PostPath>(
+  path: P,
+  form: FormData,
+  options: RequestOptions = {},
+): Promise<ApiResult<PostResponse<P>>> {
+  return withSessionRefresh(
+    () => apiPostForm(path, form, { ...options, csrfCookie: PORTAL_CSRF_COOKIE }),
+    PORTAL,
+  );
+}
+
 /** `apiPatch` for a portal route (M6b-P2: the account's language). */
 export function portalPatch<P extends PatchPath>(
   path: P,
@@ -118,11 +131,16 @@ const PDF_TIMEOUT_MS = 30_000;
  * every portal call, never a bare link that an expired access token would turn into a 401.
  */
 export function portalPdf(rxId: string, fetchImpl: typeof fetch = fetch): Promise<Blob> {
+  return portalPdfAt(`/api/v1/portal/prescriptions/${encodeURIComponent(rxId)}/pdf`, fetchImpl);
+}
+
+/** M6d-P4: any portal PDF (a bill's receipt too), refreshing the session once. */
+export function portalPdfAt(path: string, fetchImpl: typeof fetch = fetch): Promise<Blob> {
   const once = async (): Promise<Blob> => {
     const requestId = newRequestId();
     let response: Response;
     try {
-      response = await fetchImpl(`/api/v1/portal/prescriptions/${encodeURIComponent(rxId)}/pdf`, {
+      response = await fetchImpl(path, {
         headers: { [REQUEST_ID_HEADER]: requestId },
         credentials: "same-origin",
         cache: "no-store",

@@ -3,13 +3,15 @@ import { describe, expect, it } from "vitest";
 import { formatPaise } from "@/lib/format/money";
 import { formatDayTime } from "@/lib/format/time";
 
-import { explainFailure, shouldCall, templateLabel } from "./labels";
+import { REMINDER_STATUS_LABELS, explainFailure, shouldCall, templateLabel } from "./labels";
 
 describe("failed messages in plain words (M5-P6 decision 5A)", () => {
   it("explains each known code and never shows the code itself", () => {
     expect(explainFailure("FAILED", "MSG_RECIPIENT_INVALID")).toBe("This number can't receive WhatsApp.");
     expect(explainFailure("FAILED", "MSG_OUTCOME_UNKNOWN")).toMatch(/can't tell whether it arrived/);
     expect(explainFailure("FAILED", "REM_CLINIC_PHONE_MISSING")).toMatch(/clinic has no phone/);
+    // M9-P1: messaging switched off for the deployment.
+    expect(explainFailure("FAILED", "MSG_CHANNEL_DISABLED")).toMatch(/switched off/);
     expect(explainFailure("SKIPPED_NO_CONSENT", null)).toMatch(/hasn't agreed/);
     expect(explainFailure("FAILED", "MSG_SOMETHING_NEW")).toBe("The message could not be delivered.");
     expect(explainFailure("FAILED", null)).toBe("The message could not be delivered.");
@@ -22,6 +24,12 @@ describe("failed messages in plain words (M5-P6 decision 5A)", () => {
     }
     expect(shouldCall("FAILED")).toBe(true);
     expect(shouldCall("SKIPPED_NO_CONSENT")).toBe(true);
+  });
+
+  it("M7e-E4: a reminder sent in the app needs no call and no explanation", () => {
+    expect(REMINDER_STATUS_LABELS.SENT_IN_APP).toBe("Sent in the app");
+    expect(shouldCall("SENT_IN_APP")).toBe(false);
+    expect(explainFailure("SENT_IN_APP", null)).toBeNull();
   });
 
   it("names each template and falls back for an unknown one", () => {
