@@ -119,7 +119,8 @@ redesigned (P3, P4); the ops redesign and collapsible sidebar are P2b.
 - **Collapsible sidebar (desktop).** A header button (`SidebarToggle`) hides or shows the
   fixed left column from `lg` up. The choice is per device (`mediease-sidebar` in
   `localStorage`, `lib/shell/sidebar.ts`), set before paint by `SidebarScript` so a collapsed
-  sidebar never flashes open — the same no-flash pattern as the theme. `globals.css` hides the
+  sidebar never flashes open — the same no-flash pattern as the theme. `features/shell/sidebar.css`
+  (imported by `Shell` only, so the patient pages never load it) hides the
   `.app-sidebar` column (width 0) under `html.sidebar-collapsed` at `lg`. Below `lg` nothing
   changes: the column is already hidden and the "Menu" button opens the off-canvas drawer.
 - **No "demo" in the shipped UI.** The platform-ops account is stored as "MediEase Ops (demo)";
