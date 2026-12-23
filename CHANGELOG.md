@@ -19,10 +19,16 @@ first production release.
   landing, so no other page changed.
 
 ### Added
-- #102 (M10-P2c): the ops console's sidebar is grouped (*Clinics*, *Telemetry*, *Settings*; the
-  home link now reads *Clinics*), its foot shows who is signed in (initials, name, ops role) with
-  Sign out, and an ops admin has *Create clinic* in the header. Collapsed, the foot keeps the
-  initials and a Sign out icon. Clinic screens are unchanged.
+- #102 (M10-P2c): the ops console rebuilt to the developer's design (`mediease_ops_redesign.html`),
+  every figure from the API. The frame: grouped nav with count badges, a profile foot with when
+  the figures were made, a header with the clinic search and *Create clinic*. Clinics: four KPI
+  tiles, the clinic cards (sparkline, plan, delivery) filtered by search, status and plan, and the
+  selected clinic's inspector (plan, four-week snapshot, onboarding, *Import patients* and
+  *Suspend* as dialogs). Clinic usage: the window, five tiles, a weekly chart across clinics and
+  each clinic's details. Applications: three queues with counts. Messaging costs: three tiles and
+  the per-clinic table. Create clinic: step pills and a live onboarding preview. Light and dark.
+  The usage report adds messages not sent over the weeks shown (`not_sent`, contract 0.55.0), and
+  `make seed` gives the console weeks of invented history. Clinic screens are unchanged.
 - #100 (M10-P2b): the shared shell's sidebar collapses on desktop from a button beside the logo
   into an icon rail (names in a bubble on hover, a click on the rail opens it again; per device,
   no flash); the ops account shows as `MediEase Ops` with no `demo` wording. Mobile keeps the
