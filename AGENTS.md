@@ -111,8 +111,15 @@ do not exist.
 | `make dev-web` | Next.js dev server on :3000 proxying to the API on localhost (`make up` first) | now |
 | `make contract` / `make contract-check` | Regenerate web types from `contracts/openapi.yaml` / fail if the committed types are stale | now |
 | `make seed` | Load synthetic demo data: one clinic, owner, doctor, front desk, ops user (`APP_ENV=local` only; RUNBOOK §1) | now |
+| `make import-clinic` | One clinic with people and history from CSV files: `DIR=/folder` or `DEMO=1` (the bundled invented clinic), `DRY_RUN=1` to only check; asks for the slug in production (spec clinic-import, RUNBOOK §37) | now (M9-P1) |
+| `make demo-refresh` | Bring the demo clinic up to today: past visits since its last one, today's queue, the week ahead (`DRY_RUN=1` to only check; asks for the slug in production; RUNBOOK §37a) | now (#88) |
+| `make demo-daily` | What the nightly demo job would add for the clinics in `demo-clinics.txt`, writing nothing; the job itself runs on the VM's `mediease-demo-daily` timer (RUNBOOK §37b) | now (#92) |
+| `make smoke-live` | Check a deployed site from outside: `URL=https://host [SLUG=…]` (HTTPS, headers, access, closed ports; RUNBOOK §38) | now (M9-P1) |
 | `make config-check` | Which real services `.env` selects, secrets shown only as set / not set; `LIVE=1` calls each once, `EMAIL_TO=` / `WHATSAPP_TO=` send one test (RUNBOOK §35) | now (M7c-P6) |
 | `make vapid-keys` | Print a new VAPID key pair for web push, to put in `.env` yourself; nothing is stored (RUNBOOK §36) | now (M7e-E5) |
+| `make watch` / `make alert-test` | Run the production watch once and show what it finds, sending nothing / send one test alert to `OPS_ALERT_EMAIL` (RUNBOOK §41) | now (M9-P2) |
+| `make patient-data` | A clinic owner's written request for one patient: `ARGS="export <clinic-slug> <code>"` (an AES-256 zip, password shown once) or `ARGS="erase <clinic-slug> <code>"` (anonymise, asks for the code again) (RUNBOOK §43) | now (M9-P3) |
+| `make onboarding-report` | How long a clinic's onboarding took, from its checklist: `SLUG=<clinic-slug>`; minutes per step and the G4 result (RUNBOOK §44) | now (M9-P5) |
 | `make worker` | Run a job worker in the foreground (`make up` already runs one; a second is safe, `SKIP LOCKED`). `make up` also runs `upload-worker` (`WORKER_QUEUE=uploads`) beside `clamav` (M7b) | now (M5-P1) |
 
 Verification before declaring a phase done: `make lint typecheck test` must pass. API tests include

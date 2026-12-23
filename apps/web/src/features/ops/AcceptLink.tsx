@@ -35,12 +35,12 @@ export function AcceptLink({ url, name }: { url: string; name: string }) {
           readOnly
           value={url}
           onFocus={(event) => event.target.select()}
-          className="w-full rounded-lg border border-slate-400 bg-white px-3 py-2 font-mono text-sm"
+          className="w-full rounded-lg border border-slate-400 bg-surface px-3 py-2 font-mono text-sm"
         />
         <button
           type="button"
           onClick={() => void copy()}
-          className="rounded-lg border border-slate-400 bg-white px-3 py-2 font-medium hover:bg-slate-100"
+          className="rounded-lg border border-slate-400 bg-surface px-3 py-2 font-medium hover:bg-slate-100"
         >
           Copy link
         </button>

@@ -6,7 +6,79 @@ first production release.
 
 ## [Unreleased]
 
+### Security
+- #96: `pip-audit` ignores pillow `CVE-2026-137940` (no fixed release yet; 13.0.0 is the latest),
+  time-boxed in the Makefile and CI with the reason in `docs/SECURITY_AND_COMPLIANCE.md`. Removed
+  when a patched Pillow ships. Patient images reaching Pillow are already size-capped,
+  bomb-guarded and ClamAV-scanned.
+
+### Changed
+- #94 (M10-P1): landing pricing updated to the pilot prices — Solo ₹2,000, Clinic ₹3,500, Clinic
+  Plus ₹5,000 per month (GST included) — with a Monthly/Yearly toggle (yearly is 11 months, one
+  month free) that switches with no JavaScript. English and Hindi. Prices appear only on the
+  landing, so no other page changed.
+
 ### Added
+- #100 (M10-P2b): the shared shell's sidebar now collapses on desktop from a header button
+  (hidden/shown per device, no flash); the ops account shows as `MediEase Ops` with no `demo`
+  wording. Mobile keeps the off-canvas drawer.
+- #98 (M10-P2a): dark mode on the clinic and ops screens. A Sun/Moon switch in the header and an
+  Appearance page (light / dark / system, per device); the theme is set before paint, so no flash.
+  One palette flipped by CSS variables, so screens turn dark without markup changes. Landing,
+  sign-in, apply and patient pages stay light until their phases; printing stays light.
+- #92: the nightly demo job (RUNBOOK §37b): `scripts/demo-daily.sh` on a 00:05 IST timer keeps the
+  demo clinics listed on the VM current (4-8 visits a day, today's bookings, the week ahead) and
+  creates one more invented clinic after 30 days. It refuses any clinic that is not a bundled demo.
+- #90: printed prescriptions carry the official MediEase emblem in the footer (layout 4), in place
+  of the placeholder mark. Prescriptions issued before keep their layout and reprint as issued.
+- #88: `make demo-refresh` (RUNBOOK §37a) brings the demo clinic's days up to date: the demo's
+  past visits on the days since its last completed visit, a queue for today and the week's
+  appointments ahead. A second run the same day adds nothing; it refuses any other clinic.
+- M9 (#86): ops **Import patients** (`/ops/clinics/<id>/import`, FR-OPS-02, FR-PAT-08), opened from
+  each clinic's row: choose a CSV, *Check file* (a dry run; nothing is saved), read what each row
+  would do (rows with a problem by column, a phone already in use, already registered), then
+  *Import N patients*, which names the new codes. A blank template downloads from the page. The
+  checklist's "Patients imported" step shows in the clinic list.
+- M9-P3 (#86): failed sign-in spikes and webhook signature failures are alerted by the watch.
+- M9-P5 (#86): the onboarding rehearsal (RUNBOOK §44) and `make onboarding-report SLUG=<slug>`,
+  which reads a clinic's onboarding checklist and prints the minutes to each step and whether the
+  60-minute goal (G4) was met.
+- M9-P3 (#86): patient data requests (spec patient-data-requests, RUNBOOK §43).
+  `make patient-data ARGS="export <clinic-slug> <code>"` writes one patient's whole record and
+  files as an AES-256 zip whose password is shown once; `ARGS="erase …"` anonymises the patient
+  and keeps the clinical record the clinic must retain. Both run only on the clinic owner's
+  written request and are audited. New dependency `pyzipper`. `docs/DEVELOPER_ACTIONS.md` lists
+  what the developer does by hand for each phase.
+- M9-P3 (#86): the security review (SECURITY_AND_COMPLIANCE §3, M9 design §12).
+  `scripts/log-review.sh` counts phone-, email- and Aadhaar-like values in each service's log
+  without printing them (RUNBOOK §42); the breach procedure gains its clocks (RUNBOOK §15); the
+  sub-processor list (SECURITY_AND_COMPLIANCE §5).
+- M9-P2 (#86): alerting (NFR-03, NFR-04; RUNBOOK §41). A Google Cloud Monitoring uptime check on
+  `/ready`, and `scripts/watch.sh` on a 5-minute systemd timer on the VM
+  (`infra/gcp/mediease-watch.*`) that emails `OPS_ALERT_EMAIL` when a container is down or
+  unhealthy, the API has 5 server errors in 5 minutes, jobs die, stick or wait over 10 minutes,
+  the backup fails or is older than 26 hours, the disk passes 85% or the certificate has under 14
+  days. Only on a change and once a day while it lasts; site-down at any hour, the rest
+  08:00–22:00 IST. New setting `OPS_ALERT_EMAIL`, `make watch` (shows, sends nothing) and
+  `make alert-test`; `make config-check` shows the alert address masked.
+- M9-P4 (#77): ops *Clinic usage* (`/ops/usage`, FR-OPS-03; spec ops-clinic-usage). For each
+  clinic: last active, its people and who was active in 7 days, patients, appointments, visits,
+  prescriptions and bills per week (4, 8 or 12 weeks, Monday–Sunday India time) and in total,
+  and failed messages and dead jobs in 7 days. Counts only. *Download CSV* gives the usage
+  evidence for all clinics or one. `GET /api/v1/ops/clinic-usage`, contract 0.54.0.
+- M9 (#75): `make import-clinic` loads one clinic with its people and recent history (visits,
+  prescriptions, bills, payments, follow-ups, upcoming appointments, patient app logins) from CSV
+  files, through the domain's rules, in one transaction (spec clinic-import). A complete invented
+  demo clinic is bundled (`DEMO=1`); passwords are generated and printed once; production asks
+  for the slug.
+- M9 (#75): production on one Google Cloud VM (ADR-0026): `infra/gcp/` (compose override with
+  Caddy for HTTPS, the production settings by name, `new-env.sh`, the backup timer),
+  `scripts/backup.sh` and `scripts/restore-check.sh` (nightly dump and files to a private bucket,
+  the restore drill), and `make smoke-live` for the deployed site (RUNBOOK §37–§39).
+- M9 (#75): `MESSAGING_PROVIDER=disabled` for a deployment while WhatsApp may not send
+  (reminders-and-messaging R23). Nothing is sent; each message shows "Not sent: WhatsApp messages
+  are switched off for now" (`MSG_CHANNEL_DISABLED`), with no retry, no alert to the desk and no
+  SMS fallback. Allowed in production; the console provider stays refused there.
 - M7e (#73): the installable app and pop-up alerts (web push) for patients and staff (spec
   web-push; ADR-0025). MediEase installs from the browser and shows an offline page; staff and
   patients turn alerts on per device (Settings → Notifications, portal Account) and per kind.
@@ -41,6 +113,9 @@ first production release.
   413 envelope from a size-checked route handler instead of an occasional 500 from the proxy.
 
 ### Security
+- M9-P3 (#86): staff password sign-in is limited to 30 attempts a minute per caller, like the
+  portal's; PostgreSQL logs constraint errors without the row's values (`log_error_verbosity=terse`);
+  Next.js 16.4.6 and the dev tree updated, so `make audit` reports nothing.
 - Next.js 16.4.0 → 16.4.3 (#49): the October 2026 out-of-band release fixing GHSA-2464-fhr4-w9xw
   (critical: remote code execution in the Image Optimization API with SVG files), GHSA-673q-mjm6-r5xr
   (critical: remote code execution in `use cache` functions) and GHSA-p3m5-59mp-jv5r (denial of
@@ -48,6 +123,38 @@ first production release.
   stays at 16.3.8 (dev only).
 
 ### Changed
+- #82 (FR-ONB-01): applying to join MediEase follows the developer's "Progressive Role Matrix"
+  design. A full-width top bar has the logo where the landing page has it and a five-step tracker;
+  "Who is applying" is two cards side by side (a clinic, a doctor with my own practice), each
+  listing what it includes; a bottom bar holds the reply promise, Back and Next; steps 2-5 are a
+  white card each. Back on step 1 returns to the landing page, and the browser's Back and Forward
+  move one step at a time. The way home keeps the landing page's language (`?lang=`), so the
+  patient app's Hindi cookie no longer switches it; the Hindi landing page's Apply links pass
+  `?lang=hi`. Fields, checks and sending are unchanged.
+- #82 (FR-AUTH-01, FR-AUTH-07): staff sign-in is one rounded card on a soft sage page, from the
+  developer's design. From 768 px the left half is a mint panel with a doctor-and-patient line
+  drawing (`public/brand/sign-in-care.svg`) and four highlights with dots; the right half has
+  the MediEase logo over the form. The form has lighter 44 px fields with an eye toggle inside
+  the password field, Forgot password under it, a dark Sign in button, a compact Sign in with
+  Google button and "Are you new? Apply to join MediEase". Forgot and reset password,
+  invitations and the clinic chooser share the frame and the dark button; patient pages are
+  unchanged.
+- #82 (FR-LND-01): the page behind cards is a warm off-white (`#FAFAF7`) and the primary teal is
+  `#0F766E` (white text 5.5:1); the queue's status dots are amber, sky and green. Landing
+  sections alternate with a light teal (`#F0FDFA`); the hero drawing drops the booked slot, is
+  capped at 384 px on tablets, and the eyebrow pill is a teal fill; second actions share Find a
+  doctor's outline; the header gains a hairline and soft shadow once the page scrolls.
+- #82 (FR-LND-01): the landing page sections run up to 1440 px with a 48 px margin. The hero has
+  the text and buttons on the left and, from tablet width up, a wordless drawing of the clinic's
+  day (`public/brand/landing-clinic-day.svg`: the queue and a prescription with its QR code) on
+  the right; "Your clinic, organised. Your patients, informed." is a large extra-bold
+  headline (square full stops in English), and Find a doctor is an outlined button that grows and
+  changes colour while pressed. The landing page's first-load check allows 210 KB (other pages
+  keep 200 KB).
+- #80 (FR-LND-01): the landing page header is a solid, full-width bar with its contents edge to
+  edge: the logo and section links on the left; a rounded language pill, Staff sign in and Apply
+  on the right. Below desktop width the extra items move into the full-screen menu, which now
+  unlocks page scrolling when it is hidden at desktop width and closes on Escape.
 - M6d-P1 (#63, D8): the public doctor fee is now the consultation price from the fee schedule,
   shown only when the owner turns on *Show the consultation fee publicly* (*Directory*). The
   profile `PUT` takes `show_fee` and refuses `fee_paise`; the `Doctor` body has `show_fee`

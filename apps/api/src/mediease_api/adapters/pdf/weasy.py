@@ -110,6 +110,8 @@ LAYOUTS: dict[int, Layout] = {
     2: Layout(html="prescription-2.html.j2", css="prescription-2.css", page_css="page.css.j2"),
     # M7a-P1 (FR-RX-11): layout 2 plus the MediEase mark and the verification code with its QR.
     3: Layout(html="prescription-3.html.j2", css="prescription-3.css", page_css="page-3.css.j2"),
+    # Issue #90: layout 3 with the official MediEase emblem instead of the placeholder mark.
+    4: Layout(html="prescription-4.html.j2", css="prescription-4.css", page_css="page-3.css.j2"),
 }
 
 

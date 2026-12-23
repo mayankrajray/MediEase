@@ -12,7 +12,7 @@ import { cx } from "./cx";
  */
 /** M7c-P7 (M4): `INPUT` without its full width, for a control sized by its content or a class. */
 export const INPUT_BASE =
-  "min-h-10 rounded-lg border border-slate-400 bg-white px-3 py-2 text-slate-900 shadow-xs transition-colors duration-200 ease-brand placeholder:text-slate-500 hover:border-slate-600 focus-visible:border-brand-700 focus-visible:outline-brand-700 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft/40 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-slate-600 motion-reduce:transition-none";
+  "min-h-10 rounded-lg border border-slate-400 bg-surface px-3 py-2 text-slate-900 shadow-xs transition-colors duration-200 ease-brand placeholder:text-slate-500 hover:border-slate-600 focus-visible:border-brand-700 focus-visible:outline-brand-700 aria-[invalid=true]:border-danger aria-[invalid=true]:bg-danger-soft/40 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-slate-600 motion-reduce:transition-none";
 export const INPUT = `${INPUT_BASE} w-full`;
 export const LABEL = "block text-sm font-semibold text-slate-900";
 export const HINT = "text-sm text-slate-700";
@@ -69,7 +69,7 @@ function FieldShell({
       {after}
       {error !== undefined && (
         <p id={`${id}-error`} role={errorLive ? "alert" : undefined} className={ERROR}>
-          <span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-danger text-[0.625rem] font-bold text-white">
+          <span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-danger-fill text-[0.625rem] font-bold text-white">
             !
           </span>
           {error}
@@ -217,7 +217,7 @@ export function PasswordField({
               aria-hidden="true"
               className={cx(
                 "grid size-4 shrink-0 place-items-center rounded-full text-[0.625rem] font-bold transition-colors duration-200 ease-brand",
-                r.met ? "bg-success text-white" : "border border-slate-400 text-transparent",
+                r.met ? "bg-success-fill text-white" : "border border-slate-400 text-transparent",
               )}
             >
               ✓
@@ -252,7 +252,7 @@ export function PasswordField({
           aria-pressed={shown}
           aria-controls={id}
           onClick={() => setShown((s) => !s)}
-          className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50"
+          className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-lg border border-slate-300 bg-surface px-3 text-sm font-semibold text-slate-800 transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50"
         >
           {shown ? hideLabel : showLabel}
         </button>

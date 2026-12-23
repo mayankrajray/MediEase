@@ -66,7 +66,7 @@ export function AttachForm({ visitId, onAdded }: Readonly<{ visitId: string; onA
         aria-describedby={`${id}-help${problem !== undefined ? ` ${id}-problem` : ""}`}
         aria-invalid={problem !== undefined}
         onChange={(e) => choose(e.target.files?.[0] ?? null)}
-        className="block w-full text-sm file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-slate-400 file:bg-white file:px-3 file:py-2 file:font-medium"
+        className="block w-full text-sm file:mr-3 file:min-h-10 file:rounded-lg file:border file:border-slate-400 file:bg-surface file:px-3 file:py-2 file:font-medium"
       />
       {problem !== undefined && (
         <p id={`${id}-problem`} role="alert" className="text-sm font-medium text-red-800">

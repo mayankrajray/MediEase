@@ -1,6 +1,67 @@
-# NEXT_STEPS_PLAN.md — Plan for M7e (installable app and web push), with M7d, M7c and M7 below as history
+# NEXT_STEPS_PLAN.md — Plan for M9-P2..P5 (pilot hardening), with M9-P1, M7e, M7d, M7c and M7 below as history
 
-## 0. Active: M7e — Installable app (PWA) and web push notifications
+## 0. Active: M9-P2..P5 — Pilot hardening
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 14 Nov 2026**: P4 first, for the Phase 2 video; then P2, P3, P5. P2's answers 27 Nov 2026 (design §11) |
+| Issue / branch | P4: #77 / `m9/77-pilot-hardening`, merged in PR #78 (27 Nov 2026). P2, P3, P5: #86 / `m9/86-alerting-security`, from `main` after PR #78 (developer, 16 Nov 2026, option A) |
+| Deadline | Phase 2 submission 15 Nov 2026, 23:59 IST (P4); P2, P3, P5 after |
+
+| Order | Phase | Objective | Verify |
+|---|---|---|---|
+| 1 | **P4** | Ops clinic usage: `GET /api/v1/ops/clinic-usage` and `/ops/usage`, with CSV evidence (spec `ops-clinic-usage.md`, design §10) | Integration test on the demo import; contract test; web component tests |
+| 2 | **P2** | Uptime and error alerting (backups and the drill landed in P1) | Alert fires on a stopped API |
+| 3 | **P3** | Security checklist, dependency scan, audited export and erase procedures | `make audit`; checklist signed |
+| 4 | **P5** | Onboard a test clinic end to end in under 60 minutes | Timed rehearsal recorded |
+
+**Progress.** 14 Nov 2026: issue #77 and branch opened; P4 built (API, contract 0.54.0, web page,
+docs). 16 Nov 2026: after the Phase 2 deadline the developer chose to merge P4 alone (PR #78) so
+`main` matches the live site; P2 is planned and waits for the developer's answers. 27 Nov 2026:
+PR #78 merged, and `main` made green again (the demo import on a Sunday, PR #78; a flaky QR
+decode, PR #85). Issue #86 and branch opened; P2 built (design §11): the uptime check and the
+watch timer, verified locally. Open for the developer: `OPS_ALERT_EMAIL`, the timer and the
+uptime check on the VM (RUNBOOK §41). 27–28 Nov 2026: P3 built (design §12): the review and
+dependency scan; the developer chose the support command, anonymising erasure and an AES zip, and
+`make patient-data` was built (spec `patient-data-requests.md`). The developer's VM steps for P2
+and P3 are in `docs/DEVELOPER_ACTIONS.md`. 28 Nov 2026: P5 prepared (RUNBOOK §44,
+`make onboarding-report`); the timed run is the developer's. Then the milestone PR #87 is ready
+once the developer's steps are done.
+
+---
+
+## M9-P1 — Go live for the Phase 2 demo on Google Cloud (done, history)
+
+| Field | Value |
+|---|---|
+| Status | **Approved by the developer 13 Nov 2026**: Option A (one Compute Engine VM, e2-standard-2, asia-south1, Docker Compose with PostgreSQL), answers Q1–Q6 (`docs/milestones/M9-deploy-demo.md` §8) |
+| Issue / branch | #75 / `m9/75-deploy-demo`, on `main` after M7e merged (PR #74) |
+| Deadline | Live on 14 Nov 2026; Phase 2 submission 15 Nov 2026, 23:59 IST |
+| Needs from the developer | Console steps (project, budget done; service account, bucket, static IP, VM, firewall, snapshots), DuckDNS, OAuth redirect, Brevo sender, Groq key; the VM `.env`, written by the developer |
+
+| Order | Change | Objective | Verify |
+|---|---|---|---|
+| 1 | **C1** | `MESSAGING_PROVIDER=disabled`, allowed in production | Unit and wiring tests; config-check |
+| 2 | **C2** | `make import-clinic` from CSV files, with the bundled demo clinic | Refusals, located problems, the demo end to end on PostgreSQL |
+| 3 | **C3** | `infra/gcp/` compose override and Caddyfile | `docker compose config`; local run with the override |
+| 4 | **C4** | Backup script, timer, restore steps | Dump and restore into a scratch database |
+| 5 | **C5** | `make smoke-live` | Against the local stack, then the live site |
+| 6 | **C7** | Runbook, ADR, security, architecture, CHANGELOG | Review |
+
+**Progress.** 13 Nov 2026: issue #75 and branch opened; design rewritten for Google Cloud. C1
+(messaging `disabled`), C2 (`make import-clinic` with the bundled demo), C3 (`infra/gcp/`, checked
+locally: Caddy healthy, only 80/443 published, HTTPS, HSTS, redirect), C4 (backup and restore
+drill, checked locally with a stand-in bucket), C5 (`make smoke-live`, passing against the local
+production-shaped stack except the ports the dev stack holds) and C7 (RUNBOOK §37–§39, ADR-0026)
+built. 14 Nov 2026: deployed by the developer on the VM (RUNBOOK §38) at `efe7bbf`, after one
+fix (`PUBLIC_BASE_URL` was not passed to the containers); config-check, the demo import, the
+backup and restore drill, `make smoke-live` and the browser checks passed (design §9). Open: the
+mentor's Google test user and the first scheduled backup. 14 Nov 2026: the security review passed
+(design §9); M9-P1 done, PR #76 ready for review. M9-P2..P5 follow on a new issue and branch.
+
+---
+
+## History: M7e — Installable app (PWA) and web push notifications
 
 | Field | Value |
 |---|---|
@@ -23,8 +84,7 @@ reminders for app users, spec R40–R46, migration `0044`, contract 0.53.0, push
 E5 done 13 Nov 2026: settings, alerts on the screen, `make vapid-keys`; Android checked on two
 phones through a tunnel (two fixes); the iPhone check when one is available. PR #74 to merge.
 
-Then M9 (deployment: Vercel, Supabase and an Oracle Cloud VM, design to be written at M9's
-start). M8 is skipped for now (developer, 11 Nov 2026).
+PR #74 merged 13 Nov 2026. M8 is skipped for now (developer, 11 Nov 2026).
 
 ---
 
@@ -135,7 +195,7 @@ Milestone issue #65 → branch m7/65-assistant-and-verified-uploads (from origin
 |---|---|---|
 | L-10 | A Groq API key for the real provider | Done (9 Nov 2026; set in the developer's `.env` and tested) |
 | L-04 | Counsel and the privacy review before real patient data reaches a model (`LLM_PATIENT_DATA_ALLOWED`); upload retention | Open; before any production use |
-| — | The official MediEase logo (the PDF mark is a placeholder) | Open (founder) |
+| — | The official MediEase logo (the PDF mark is a placeholder) | Done 3 Dec 2026: the emblem from `apps/web/public/brand/`, layout 4 (#90) |
 | #30 | Uploads over 2 MB through the web origin | Fixed in M7b-P6 |
 
 ## 4. Phase breakdown
