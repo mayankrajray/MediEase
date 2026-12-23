@@ -35,7 +35,7 @@ export function HistoryTimeline({
             const when = formatDateTime(v.started_at, timeZone);
             return (
               <li key={v.id} className="relative space-y-1">
-                <span aria-hidden="true" className="absolute -left-[1.4rem] top-1.5 size-3 rounded-full border-2 border-white bg-brand-600 ring-1 ring-brand-200" />
+                <span aria-hidden="true" className="absolute -left-[1.4rem] top-1.5 size-3 rounded-full border-2 border-surface bg-brand-600 ring-1 ring-brand-200" />
                 <Link href={visitPath(v.id)} className="font-semibold text-brand-800 underline-offset-4 hover:underline">
                   {when}
                 </Link>

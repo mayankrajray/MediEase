@@ -205,7 +205,7 @@ export function CreateClinicWizard({ resumeClinicId }: { resumeClinicId?: string
           </p>
           <Link
             href="/ops"
-            className="inline-block rounded bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800"
+            className="inline-block rounded bg-primary px-4 py-2 font-semibold text-white hover:bg-primary-hover"
           >
             Back to the clinics
           </Link>

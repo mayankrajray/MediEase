@@ -25,7 +25,9 @@
   --color-brand-400: #4fb3a3;
   --color-brand-500: #279585;
   --color-brand-600: #178174;
-  --color-brand-700: #147d72;
+  /* Filled buttons and links: #0f766e, a shade under the logo's #147d72, so white text on it is
+     5.5:1 (WCAG AA) everywhere it is used. */
+  --color-brand-700: #0f766e;
   --color-brand-800: #10645c;
   --color-brand-900: #0e504a;
   --color-brand-950: #082f2c;
@@ -43,8 +45,11 @@
   --color-slate-950: #0f1f27;
 
   /* Semantic names (DESIGN.md §1). */
-  --color-canvas: #f5f9f8;
+  /* A warm off-white page behind white cards. */
+  --color-canvas: #fafaf7;
   --color-surface: #ffffff;
+  /* A very light teal for alternate landing sections. */
+  --color-tint: #f0fdfa;
   --color-surface-muted: #f1f5f6;
   --color-line: #e8eef1;
   --color-line-strong: #7d8e97;
@@ -65,6 +70,21 @@
   --color-info-soft: #eaf2fc;
   --color-info-line: #b5cff0;
 
+  /* M10-P2a (issue #98): fills that keep white text at AA in both themes. In light they equal
+     brand-700/800, danger and success; in dark the brand scale turns light (for links, rings and
+     soft fills) and these stay the filled colours. */
+  --color-primary: #0f766e;
+  --color-primary-hover: #10645c;
+  --color-danger-fill: #b42318;
+  --color-success-fill: #166534;
+
+  /* The queue's status dots (StatusBadge). Fills beside words only, never text colour: on white
+     they are 2.1:1 (waiting), 2.8:1 (with doctor) and 2.5:1 (done). The badge itself stays a soft
+     fill with dark text. */
+  --color-status-waiting: #f59e0b;
+  --color-status-active: #0ea5e9;
+  --color-status-done: #10b981;
+
   --radius-card: 0.75rem;
   --shadow-card: 0 1px 2px rgb(23 43 53 / 0.05), 0 1px 3px rgb(23 43 53 / 0.06);
   --shadow-pop: 0 8px 24px rgb(23 43 53 / 0.12);
@@ -72,6 +92,105 @@
 
   /* DESIGN.md §4: weighted, decelerating motion. */
   --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* M10-P2a (issue #98): `dark:` utilities follow the `dark` class on <html> (lib/theme/theme.ts),
+   not the device setting directly, so the Appearance choice wins. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* M10-P2a (issue #98; DESIGN.md §1a; mediease_dark_mode_design.md §1): the dark theme. Every
+   colour class reads these variables, so redefining them under `html.dark` turns each screen dark
+   without changing its markup. The neutral and brand scales are mirrored (text shades become
+   light, background shades dark); fills with white text use `primary`, `danger-fill` and
+   `success-fill`, which keep AA. Screen only: printing stays light. Only the clinic and ops
+   screens set the class (ThemeScript, ThemeSync). Contrast on surface #121e24: ink 14:1,
+   ink-secondary 7.6:1, ink-muted 4.8:1, brand-700 (links) 11:1, slate-400 (input border) 3.6:1;
+   white on primary 5.5:1, on primary-hover 4.8:1. */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+
+    --color-brand-50: #0f2427;
+    --color-brand-100: #12302f;
+    --color-brand-200: #1c4744;
+    --color-brand-300: #2a6b65;
+    --color-brand-400: #3e9b90;
+    --color-brand-500: #4fc2b3;
+    --color-brand-600: #5ed6c6;
+    --color-brand-700: #5eead4;
+    --color-brand-800: #7ff0dd;
+    --color-brand-900: #a7f5e8;
+    --color-brand-950: #d5fbf4;
+
+    --color-slate-50: #0f1a1f;
+    --color-slate-100: #18272f;
+    --color-slate-200: #22343d;
+    --color-slate-300: #324a56;
+    --color-slate-400: #5e7682;
+    --color-slate-500: #748c97;
+    --color-slate-600: #8aa0aa;
+    --color-slate-700: #9cb0b9;
+    --color-slate-800: #cfdde3;
+    --color-slate-900: #e7f0f3;
+    --color-slate-950: #f3f8fa;
+
+    --color-canvas: #0b1317;
+    --color-surface: #121e24;
+    --color-tint: #0f2427;
+    --color-surface-muted: #18272f;
+    --color-line: #22343d;
+    --color-line-strong: #5e7682;
+    --color-ink: #e7f0f3;
+    --color-ink-secondary: #9cb0b9;
+    --color-ink-muted: #748c97;
+    --color-success: #7bd9a0;
+    --color-success-soft: #13301f;
+    --color-success-line: #2b5e40;
+    --color-warning: #f2c46b;
+    --color-warning-soft: #33280f;
+    --color-warning-line: #8a6418;
+    --color-danger: #f59a90;
+    --color-danger-soft: #3a1c1a;
+    --color-danger-line: #7a2e27;
+    --color-info: #8db8f0;
+    --color-info-soft: #142638;
+    --color-info-line: #2e4d73;
+
+    --color-primary: #0f766e;
+    --color-primary-hover: #0d8077;
+
+    /* Tailwind's own palette where screens use it (soft notices, a few badges): tints become
+       dark, their text light. The 600-700 fills behind white text stay as they are. */
+    --color-amber-50: #2a210d;
+    --color-amber-100: #33280f;
+    --color-amber-300: #8a6418;
+    --color-amber-400: #a77a1f;
+    --color-amber-700: #e0a63f;
+    --color-amber-900: #f2c46b;
+    --color-amber-950: #f7d999;
+    --color-red-50: #2e1715;
+    --color-red-100: #3a1c1a;
+    --color-red-800: #f08a7f;
+    --color-red-900: #f59a90;
+    --color-red-950: #f9bdb6;
+    --color-rose-50: #2e1519;
+    --color-rose-900: #f4a3b2;
+    --color-green-50: #11281b;
+    --color-green-100: #13301f;
+    --color-green-700: #4fbf7d;
+    --color-green-950: #a8e6c0;
+    --color-emerald-50: #0f2a20;
+    --color-emerald-300: #2b6b52;
+    --color-emerald-900: #8ee0bb;
+    --color-sky-50: #10222f;
+    --color-sky-200: #1f4560;
+    --color-sky-300: #2c5d80;
+    --color-sky-900: #9fd0f2;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.3);
+    --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.45);
+    --shadow-modal: 0 16px 48px rgb(0 0 0 / 0.55);
+  }
 }
 
 /* M7c-P7: the brand font on a surface (src/app/fonts.ts sets --font-manrope on the same element,
@@ -165,7 +284,7 @@
   }
 
   body {
-    @apply bg-white text-slate-900 antialiased;
+    @apply bg-canvas text-slate-900 antialiased;
   }
 
   /* Numbers line up in tables, tokens and amounts. */
@@ -387,15 +506,19 @@
   }
 }
 
-/* M7c-P7 (M1, the developer's review): while the landing page's phone menu is open, the bar drops
-   its backdrop blur (a backdrop-filter makes the bar the containing block of the menu's fixed
-   panel, which then shrank to the bar's height) and the page behind stops scrolling, so the menu
-   covers the screen in front of the hero. Unlayered, so it beats the bar's utilities. */
+/* M7c-P7 (M1, the developer's review): while the landing page's phone menu is open, the bar has no
+   backdrop blur (a backdrop-filter makes the bar the containing block of the menu's fixed panel,
+   which then shrank to the bar's height) and the page behind stops scrolling, so the menu covers
+   the screen in front of the hero. Unlayered, so it beats the bar's utilities. The scroll lock
+   applies only below `lg`, where the menu is shown: widening the window with the menu open hides
+   the menu, and the page must still scroll. */
 .me-landing-nav:has(details[open]) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background-color: var(--color-surface);
 }
-html:has(.me-landing-nav details[open]) {
-  overflow: hidden;
+@media (max-width: 63.98rem) {
+  html:has(.me-landing-nav details[open]) {
+    overflow: hidden;
+  }
 }

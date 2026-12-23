@@ -28,7 +28,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             className={cx(
               "min-h-9 rounded-md px-3 font-medium transition-colors duration-200 ease-brand motion-reduce:transition-none",
-              on ? "bg-brand-700 text-white" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
+              on ? "bg-primary text-white" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
             )}
           >
             {o.label}

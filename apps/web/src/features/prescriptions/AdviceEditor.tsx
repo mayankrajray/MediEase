@@ -18,7 +18,7 @@ const BOXES: readonly { readonly key: keyof AdviceText; readonly label: string; 
 const SHORTCUTS = [3, 7, 14] as const;
 /** The follow-up shortcuts as compact chips beside the date (40 px, the clinic size). */
 const CHIP =
-  "inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-semibold text-slate-800 transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900 disabled:cursor-not-allowed disabled:text-slate-500 motion-reduce:transition-none";
+  "inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-surface px-3 text-sm font-semibold text-slate-800 transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900 disabled:cursor-not-allowed disabled:text-slate-500 motion-reduce:transition-none";
 
 /**
  * Prescription-level advice and the follow-up (FR-RX-03): diet, activity and "come back

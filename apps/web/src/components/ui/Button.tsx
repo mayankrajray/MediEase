@@ -8,12 +8,12 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-brand-700 text-white shadow-sm hover:bg-brand-800 hover:shadow-md disabled:bg-slate-300 disabled:text-slate-700 disabled:shadow-none",
+    "bg-primary text-white shadow-sm hover:bg-primary-hover hover:shadow-md disabled:bg-slate-300 disabled:text-slate-700 disabled:shadow-none",
   secondary:
-    "border border-slate-300 bg-white text-slate-900 shadow-sm hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none",
+    "border border-slate-300 bg-surface text-slate-900 shadow-sm hover:border-brand-300 hover:bg-brand-50 hover:text-brand-900 disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500 disabled:shadow-none",
   ghost: "text-slate-800 hover:bg-slate-100 hover:text-slate-900 disabled:text-slate-500",
   danger:
-    "bg-danger text-white shadow-sm hover:bg-red-800 hover:shadow-md disabled:bg-slate-300 disabled:text-slate-700 disabled:shadow-none",
+    "bg-danger-fill text-white shadow-sm hover:bg-red-800 hover:shadow-md disabled:bg-slate-300 disabled:text-slate-700 disabled:shadow-none",
 };
 
 const SIZES: Record<ButtonSize, string> = {

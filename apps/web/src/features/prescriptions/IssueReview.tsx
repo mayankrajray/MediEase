@@ -105,7 +105,7 @@ export function IssueReview({
             {...(l === language ? { "data-autofocus": true } : {})}
             aria-pressed={lang === l}
             onClick={() => setLang(l)}
-            className="min-h-9 rounded-md px-3 font-medium text-slate-700 transition-colors duration-200 ease-brand hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-brand-700 aria-pressed:text-white motion-reduce:transition-none"
+            className="min-h-9 rounded-md px-3 font-medium text-slate-700 transition-colors duration-200 ease-brand hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-primary aria-pressed:text-white motion-reduce:transition-none"
           >
             {l === "en" ? "English" : "हिन्दी (Hindi)"}
           </button>
@@ -165,7 +165,7 @@ function Preview({ page }: Readonly<{ page: PatientPage }>) {
           <h3 className="font-bold">{page.medicines_heading}</h3>
           <ol className="space-y-2">
             {page.medicines.map((m) => (
-              <li key={m.number} className="rounded-lg border border-line bg-white p-2.5">
+              <li key={m.number} className="rounded-lg border border-line bg-surface p-2.5">
                 <p className="font-bold">
                   {m.number}. {m.name}
                   {m.form_strength !== null && <span className="font-normal"> ({m.form_strength})</span>}

@@ -156,7 +156,7 @@ export function ConsultationScreen({ visitId }: Readonly<{ visitId: string }>) {
 
   return (
     <article aria-labelledby="consultation-heading" className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-white p-4 shadow-card">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-surface p-4 shadow-card">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={patient.full_name} size="lg" />
           <div className="min-w-0">
@@ -215,7 +215,7 @@ export function ConsultationScreen({ visitId }: Readonly<{ visitId: string }>) {
           ) : issued !== undefined ? (
             <IssuedActions rx={issued} canRevise={writer} onRevised={reload} chainId={(prescriptions.find((p) => p.version === 1) ?? issued).id} />
           ) : (
-            <section aria-labelledby="rx-heading" className="space-y-3 rounded-card border border-line bg-white p-4 shadow-card">
+            <section aria-labelledby="rx-heading" className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-card">
               <h2 id="rx-heading" className={CARD_TITLE}>
                 <Pill aria-hidden="true" className="size-5 text-brand-700" />
                 Prescription

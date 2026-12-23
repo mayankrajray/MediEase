@@ -1,0 +1,58 @@
+/*
+ * M10-P2a (issue #98; mediease_dark_mode_design.md §3): the header toggle's sun morphing into a
+ * half-moon. Imported by ThemeToggle only, so pages without the toggle (the patient pages' 200 KB
+ * budget) never load it. Keyed on `html.dark`, which ThemeScript sets before the first paint.
+ */
+
+.me-sun-moon {
+  overflow: visible;
+}
+.me-sun-moon .me-sun-core,
+.me-sun-moon .me-sun-rays,
+.me-sun-moon .me-moon-cutout {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.me-sun-moon .me-sun-core {
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.me-sun-moon .me-sun-rays {
+  transition:
+    transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 0.3s ease;
+}
+.me-sun-moon .me-moon-cutout {
+  transition: transform 0.5s var(--ease-brand);
+}
+
+/* Light: the full sun. */
+html:not(.dark) .me-sun-moon .me-sun-core {
+  transform: scale(1);
+}
+html:not(.dark) .me-sun-moon .me-sun-rays {
+  transform: rotate(0deg) scale(1);
+  opacity: 1;
+}
+html:not(.dark) .me-sun-moon .me-moon-cutout {
+  transform: translate(12px, -10px);
+}
+
+/* Dark: the rays turn and retract, and the crescent's mask slides in. */
+html.dark .me-sun-moon .me-sun-core {
+  transform: scale(1.38);
+}
+html.dark .me-sun-moon .me-sun-rays {
+  transform: rotate(-45deg) scale(0.35);
+  opacity: 0;
+}
+html.dark .me-sun-moon .me-moon-cutout {
+  transform: translate(3.8px, -3.4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .me-sun-moon .me-sun-core,
+  .me-sun-moon .me-sun-rays,
+  .me-sun-moon .me-moon-cutout {
+    transition: none;
+  }
+}

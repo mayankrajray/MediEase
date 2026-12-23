@@ -20,7 +20,7 @@ function SectionTitle({ id, icon, children }: Readonly<{ id: string; icon: React
   );
 }
 
-const CARD = "rounded-card border border-line bg-white p-4 shadow-card";
+const CARD = "rounded-card border border-line bg-surface p-4 shadow-card";
 
 /**
  * The prescription as the patient reads it (spec §6, R11, R20, AC2). A Server Component with no
@@ -53,7 +53,7 @@ export function PrescriptionView({
       <div className={`flex items-center gap-3 ${embedded ? "justify-end" : "justify-between"}`}>
         {!embedded && <Logo />}
         <a
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-semibold text-slate-900 hover:border-brand-300 hover:bg-brand-50"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold text-slate-900 hover:border-brand-300 hover:bg-brand-50"
           href={switchHref}
           hrefLang={lang === "hi" ? "en" : "hi"}
         >
@@ -97,7 +97,7 @@ export function PrescriptionView({
             {page.medicines.map((m) => (
               <li key={m.number} className={CARD}>
                 <div className="flex items-start gap-3">
-                  <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-700 text-sm font-bold text-white">
+                  <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-white">
                     {m.number}
                   </span>
                   <h3 className="min-w-0 pt-0.5 text-lg font-bold leading-snug [overflow-wrap:anywhere]">
@@ -196,7 +196,7 @@ export function PrescriptionView({
         <p>
           <a
             href={`tel:${page.clinic_phone_e164}`}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-700 px-5 font-semibold text-white shadow-sm hover:bg-brand-800 sm:inline-flex sm:w-auto"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 font-semibold text-white shadow-sm hover:bg-primary-hover sm:inline-flex sm:w-auto"
           >
             <Phone aria-hidden="true" className="size-5" />
             {page.call_label}

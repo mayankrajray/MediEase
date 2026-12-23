@@ -1,0 +1,141 @@
+/*
+ * Applying to join MediEase (ApplyHeader, ApplyForm; the developer's "Progressive Role Matrix",
+ * 29 Nov 2026). Imported by the (apply) layout only, so these one-off sizes and shadows stay out
+ * of the stylesheet every page loads (NFR-02). Unlayered, so they win over the utilities beside them.
+ */
+
+.me-apply-page {
+  background: #f8fafc;
+}
+.me-apply-wide {
+  max-width: 960px;
+}
+.me-apply-narrow {
+  max-width: 580px;
+}
+
+/* The step pill and the step-1 heading block. */
+.me-apply-pill {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.me-apply-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+@media (min-width: 40rem) {
+  .me-apply-title {
+    font-size: 32px;
+  }
+}
+.me-apply-lead {
+  max-width: 560px;
+  font-size: 15px;
+  color: var(--color-slate-600);
+}
+
+/* Steps 2-5 and the pages after sending: a white card. */
+.me-apply-card {
+  border: 1px solid rgb(226 232 240 / 0.9);
+  border-radius: 1rem;
+  background: #fff;
+  padding: 1.5rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+}
+@media (min-width: 40rem) {
+  .me-apply-card {
+    padding: 2.25rem;
+  }
+}
+/* The confirmation page's card: ConfirmApplication brings its own padding. */
+.me-apply-card.me-apply-flush {
+  padding: 0;
+}
+
+/* "Who is applying": a radio card. */
+.me-kind {
+  border: 2px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #fff;
+  padding: 1.5rem;
+  box-shadow: 0 1px rgb(15 23 42 / 0.05);
+  transition:
+    border-color 200ms var(--ease-brand),
+    box-shadow 200ms var(--ease-brand);
+}
+@media (min-width: 40rem) {
+  .me-kind {
+    padding: 1.75rem;
+  }
+}
+.me-kind:hover {
+  border-color: #cbd5e1;
+}
+/* The card's radio is invisible but covers the whole card, so every tap or click lands on the
+   radio itself (a visually hidden 1 px radio in a corner sits under the card's content, and a tap
+   there reached the content instead). It keeps its role, name and keyboard behaviour. */
+.me-kind > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: inherit;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+.me-kind:has(:checked) {
+  border-color: var(--color-brand-700);
+  box-shadow:
+    0 0 0 4px rgb(15 118 110 / 0.1),
+    0 16px 36px -12px rgb(13 148 136 / 0.18);
+}
+.me-kind:has(:focus-visible) {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-kind {
+    transition: none;
+  }
+}
+.me-kind-name {
+  font-size: 19px;
+  font-weight: 700;
+}
+.me-kind-line {
+  margin-top: 0.25rem;
+  font-size: 14px;
+  line-height: 1.625;
+  color: var(--color-slate-600);
+}
+.me-kind-head {
+  margin-bottom: 0.75rem;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-slate-500);
+}
+.me-kind-list {
+  font-size: 13.5px;
+  color: var(--color-slate-700);
+}
+.me-kind-list > * + * {
+  margin-top: 0.625rem;
+}
+
+/* The bottom bar of step 1, and the tracker's small type. */
+.me-apply-note {
+  font-size: 13px;
+  color: var(--color-slate-600);
+}
+.me-apply-num {
+  font-size: 10px;
+}

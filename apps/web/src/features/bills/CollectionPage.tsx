@@ -126,7 +126,7 @@ export function CollectionPage() {
       {data === undefined && error === null && <RowsSkeleton label="Loading the collection…" rows={3} />}
       {data !== undefined && (
         <>
-          <div className="rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
+          <div className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
             <p className="text-3xl font-bold tabular-nums text-slate-900" aria-live="polite">
               Net {formatPaise(data.total.net_paise)}
               <span className="mt-1 block text-base font-normal text-slate-700">
