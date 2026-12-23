@@ -12,6 +12,12 @@ first production release.
   when a patched Pillow ships. Patient images reaching Pillow are already size-capped,
   bomb-guarded and ClamAV-scanned.
 
+### Changed
+- #94 (M10-P1): landing pricing updated to the pilot prices — Solo ₹2,000, Clinic ₹3,500, Clinic
+  Plus ₹5,000 per month (GST included) — with a Monthly/Yearly toggle (yearly is 11 months, one
+  month free) that switches with no JavaScript. English and Hindi. Prices appear only on the
+  landing, so no other page changed.
+
 ### Added
 - #92: the nightly demo job (RUNBOOK §37b): `scripts/demo-daily.sh` on a 00:05 IST timer keeps the
   demo clinics listed on the VM current (4-8 visits a day, today's bookings, the week ahead) and

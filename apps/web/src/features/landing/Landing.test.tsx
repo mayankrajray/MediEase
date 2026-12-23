@@ -15,7 +15,11 @@ describe("the landing page (M6c-P8, FR-LND-01..03)", () => {
     expect(screen.getAllByRole("link", { name: "Find a doctor" })[0]).toHaveAttribute("href", "/find");
     expect(screen.getByRole("link", { name: /Sign in to the patient app/ })).toHaveAttribute("href", "/portal/sign-in");
     const pricing = screen.getByRole("region", { name: "Pricing" });
-    expect(within(pricing).getByText("₹499")).toBeInTheDocument();
+    expect(within(pricing).getByRole("radio", { name: "Monthly" })).toBeChecked();
+    expect(within(pricing).getByRole("radio", { name: "Yearly" })).toBeInTheDocument();
+    expect(within(pricing).getByText("₹2,000")).toBeInTheDocument();
+    expect(within(pricing).getByText("₹22,000")).toBeInTheDocument();
+    expect(within(pricing).getAllByText("GST included")).toHaveLength(3);
     expect(within(pricing).getAllByText("14-day free trial")).toHaveLength(3);
     expect(screen.getByText(/about 5 minutes/)).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent(/not for emergencies/);

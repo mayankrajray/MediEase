@@ -224,23 +224,55 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
               {w.pricing.title}
             </h2>
             <p className="mt-3 max-w-2xl text-pretty text-lg text-slate-700">{w.pricing.note}</p>
-            <ul className="mt-10 grid gap-4 md:grid-cols-3">
-              {PLANS.map((plan) => (
-                <li key={plan.id} className={cx(CARD, "flex flex-col gap-3", plan.id === "clinic" && "border-brand-200 ring-1 ring-brand-200")}>
-                  <h3 className="text-lg font-semibold">{w.pricing.names[plan.id]}</h3>
-                  <p className="flex items-baseline gap-1.5">
-                    <span className="text-4xl font-bold tracking-tight" data-numeric>
-                      ₹{rupees.format(plan.rupeesPerMonth)}
-                    </span>
-                    <span className="text-slate-700">{w.pricing.perMonth}</span>
-                  </p>
-                  <p className="w-fit">
-                    <StatusBadge tone="done">{w.pricing.trial}</StatusBadge>
-                  </p>
-                  <p className="text-pretty text-slate-700">{w.pricing.includes[plan.id]}</p>
-                </li>
-              ))}
-            </ul>
+            <div className="pricing-period mt-8">
+              <fieldset className="me-billing-toggle">
+                <legend className="sr-only">{w.pricing.billing.monthly} / {w.pricing.billing.yearly}</legend>
+                <label className="me-billing-option">
+                  <input type="radio" name="billing-period" value="monthly" defaultChecked />
+                  <span>{w.pricing.billing.monthly}</span>
+                </label>
+                <label className="me-billing-option">
+                  <input type="radio" name="billing-period" value="yearly" />
+                  <span>{w.pricing.billing.yearly}</span>
+                </label>
+              </fieldset>
+              <p className="mt-2 text-sm font-medium text-brand-800">{w.pricing.yearlyNote}</p>
+              <ul className="mt-8 grid gap-4 md:grid-cols-3">
+                {PLANS.map((plan) => {
+                  const perYear = plan.rupeesPerMonth * 11;
+                  const perMonthApprox = Math.round(perYear / 12);
+                  return (
+                    <li key={plan.id} className={cx(CARD, "flex flex-col gap-3", plan.id === "clinic" && "border-brand-200 ring-1 ring-brand-200")}>
+                      <h3 className="text-lg font-semibold">{w.pricing.names[plan.id]}</h3>
+                      <div>
+                        <p data-period="monthly" className="flex items-baseline gap-1.5">
+                          <span className="text-4xl font-bold tracking-tight" data-numeric>
+                            ₹{rupees.format(plan.rupeesPerMonth)}
+                          </span>
+                          <span className="text-slate-700">{w.pricing.perMonth}</span>
+                        </p>
+                        <p data-period="yearly">
+                          <span className="flex items-baseline gap-1.5">
+                            <span className="text-4xl font-bold tracking-tight" data-numeric>
+                              ₹{rupees.format(perYear)}
+                            </span>
+                            <span className="text-slate-700">{w.pricing.perYear}</span>
+                          </span>
+                          <span className="mt-0.5 block text-sm text-slate-700" data-numeric>
+                            {w.pricing.approxPerMonth.replace("{amount}", rupees.format(perMonthApprox))}
+                          </span>
+                        </p>
+                        <span className="mt-1 block caption-2 text-slate-600">{w.pricing.gstIncluded}</span>
+                      </div>
+                      <p className="w-fit">
+                        <StatusBadge tone="done">{w.pricing.trial}</StatusBadge>
+                      </p>
+                      <p className="text-pretty text-slate-700">{w.pricing.includes[plan.id]}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
             <p className="mt-6 max-w-3xl text-pretty text-slate-700">{w.pricing.noCommission}</p>
           </div>
         </section>
