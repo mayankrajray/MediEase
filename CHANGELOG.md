@@ -6,6 +6,12 @@ first production release.
 
 ## [Unreleased]
 
+### Security
+- #96: `pip-audit` ignores pillow `CVE-2026-137940` (no fixed release yet; 13.0.0 is the latest),
+  time-boxed in the Makefile and CI with the reason in `docs/SECURITY_AND_COMPLIANCE.md`. Removed
+  when a patched Pillow ships. Patient images reaching Pillow are already size-capped,
+  bomb-guarded and ClamAV-scanned.
+
 ### Added
 - #90: printed prescriptions carry the official MediEase emblem in the footer (layout 4), in place
   of the placeholder mark. Prescriptions issued before keep their layout and reprint as issued.
