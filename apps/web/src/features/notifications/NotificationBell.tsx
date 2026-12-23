@@ -210,7 +210,7 @@ function NotificationDrawer({
                   )}
                 >
                   {/* Unread is said in words below; the dot is a second cue. */}
-                  {unread && <span aria-hidden="true" className="absolute left-3.5 top-[1.15rem] size-2 rounded-full bg-brand-700" />}
+                  {unread && <span aria-hidden="true" className="absolute left-3.5 top-[1.15rem] size-2 rounded-full bg-primary" />}
                   <span className={cx("text-slate-900", unread ? "font-semibold" : undefined)}>
                     {unread && <span className="sr-only">Unread: </span>}
                     {item.title}

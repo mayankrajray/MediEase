@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { BRAND_FONT } from "@/app/fonts";
 import { SessionProvider } from "@/features/auth/SessionProvider";
 import { RegisterServiceWorker } from "@/features/pwa/RegisterServiceWorker";
+import { ThemeScript } from "@/features/theme/ThemeScript";
+import { ThemeSync } from "@/features/theme/ThemeSync";
 import { PWA_METADATA, PWA_VIEWPORT } from "@/lib/pwa/manifest";
 import { OpsShell } from "@/features/shell/OpsShell";
 
@@ -14,6 +16,9 @@ export const viewport = PWA_VIEWPORT;
 export default function OpsLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <div className={BRAND_FONT}>
+      {/* M10-P2a (issue #98): dark before the first paint, then kept in step. */}
+      <ThemeScript />
+      <ThemeSync />
       <SessionProvider>
         <OpsShell>{children}</OpsShell>
       </SessionProvider>

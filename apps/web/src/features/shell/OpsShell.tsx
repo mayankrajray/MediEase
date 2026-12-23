@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Building2, ClipboardCheck, MessageSquare } from "lucide-react";
+import { Activity, Building2, ClipboardCheck, MessageSquare, SunMoon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
@@ -18,6 +18,8 @@ const OPS_LINKS: readonly (ShellLink & { readonly role: OpsRole | null })[] = [
   // M9-P4 (FR-OPS-03): each clinic's activity in counts.
   { href: "/ops/usage", label: "Clinic usage", role: "OPS_ADMIN", icon: Activity },
   { href: "/ops/messaging-costs", label: "Messaging costs", role: "OPS_ADMIN", icon: MessageSquare },
+  // M10-P2a (issue #98): light, dark or the device's setting.
+  { href: "/ops/appearance", label: "Appearance", role: null, icon: SunMoon },
 ];
 
 /**

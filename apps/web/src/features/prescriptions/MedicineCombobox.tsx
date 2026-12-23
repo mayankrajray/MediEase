@@ -134,7 +134,7 @@ export function MedicineCombobox({
         role="listbox"
         aria-label="Suggestions from your favourites and this clinic's prescriptions"
         hidden={!shown}
-        className="absolute z-20 mt-1 max-h-64 w-full min-w-0 overflow-y-auto rounded-lg border border-line bg-white py-1 shadow-lg sm:min-w-64"
+        className="absolute z-20 mt-1 max-h-64 w-full min-w-0 overflow-y-auto rounded-lg border border-line bg-surface py-1 shadow-lg sm:min-w-64"
       >
         {items.map((s, i) => (
           <li

@@ -62,7 +62,7 @@ export function DateStrip({
                 onClick={() => pick(d)}
                 className={`${TILE} ${
                   selected
-                    ? "border-brand-700 bg-brand-700 text-white"
+                    ? "border-brand-700 bg-primary text-white"
                     : none
                       ? "border-dashed border-slate-300 bg-surface text-slate-600 hover:border-slate-400"
                       : "border-line bg-surface text-slate-900 hover:border-brand-300 hover:bg-brand-50"
@@ -105,7 +105,7 @@ export function DateStrip({
           onChange={(event) => {
             if (event.target.value !== "") pick(event.target.value);
           }}
-          className={`mt-1.5 min-h-11 w-full cursor-pointer rounded-lg border bg-white px-3 text-base text-slate-900 transition-colors hover:border-slate-600 focus-visible:border-brand-700 sm:max-w-xs ${
+          className={`mt-1.5 min-h-11 w-full cursor-pointer rounded-lg border bg-surface px-3 text-base text-slate-900 transition-colors hover:border-slate-600 focus-visible:border-brand-700 sm:max-w-xs ${
             tiles.includes(date) ? "border-slate-400" : "border-brand-700 ring-1 ring-brand-700"
           }`}
         />

@@ -134,7 +134,7 @@ export function Chat({
   }
 
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-white shadow-card">
+    <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
       <h2 className="sr-only">{s.conversation}</h2>
       <ol aria-label={s.conversation} aria-live="polite" className="min-h-48 space-y-3 bg-canvas/60 p-3 sm:p-4">
         {lines.length === 0 && (
@@ -152,17 +152,17 @@ export function Chat({
             <li key={index} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}>
               <span
                 aria-hidden="true"
-                className={`grid size-8 shrink-0 place-items-center rounded-full ${mine ? "bg-brand-700 text-white" : referral ? "bg-warning-soft text-warning" : "bg-white text-brand-700 ring-1 ring-line"}`}
+                className={`grid size-8 shrink-0 place-items-center rounded-full ${mine ? "bg-primary text-white" : referral ? "bg-warning-soft text-warning" : "bg-surface text-brand-700 ring-1 ring-line"}`}
               >
                 {mine ? <UserRound className="size-4" /> : referral ? <TriangleAlert className="size-4" /> : <Bot className="size-4" />}
               </span>
               <div
                 className={`min-w-0 max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-xs sm:max-w-[75%] ${
                   mine
-                    ? "rounded-br-md bg-brand-700 text-white"
+                    ? "rounded-br-md bg-primary text-white"
                     : referral
                       ? "rounded-bl-md border border-warning-line bg-warning-soft text-slate-900"
-                      : "rounded-bl-md border border-line bg-white text-slate-900"
+                      : "rounded-bl-md border border-line bg-surface text-slate-900"
                 }`}
               >
                 <span className={`block text-xs font-semibold ${mine ? "text-brand-50" : "text-slate-600"}`}>{mine ? s.you : s.bot}</span>
@@ -173,10 +173,10 @@ export function Chat({
         })}
         {busy === "send" && (
           <li aria-hidden="true" className="flex items-end gap-2">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-brand-700 ring-1 ring-line">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface text-brand-700 ring-1 ring-line">
               <Bot className="size-4" />
             </span>
-            <span className="inline-flex gap-1 rounded-2xl rounded-bl-md border border-line bg-white px-4 py-3.5">
+            <span className="inline-flex gap-1 rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3.5">
               {/* Class delays, not a style attribute: the CSP allows no inline styles. */}
               {["[animation-delay:0ms]", "[animation-delay:150ms]", "[animation-delay:300ms]"].map((delay) => (
                 <span key={delay} className={`size-1.5 animate-pulse rounded-full bg-slate-400 motion-reduce:animate-none ${delay}`} />
@@ -210,7 +210,7 @@ export function Chat({
         </div>
       )}
 
-      <form onSubmit={(event) => void submit(event)} className="space-y-2 border-t border-line bg-white p-3 sm:p-4">
+      <form onSubmit={(event) => void submit(event)} className="space-y-2 border-t border-line bg-surface p-3 sm:p-4">
         <label htmlFor="assistant-message" className={LABEL}>
           {s.message}
         </label>

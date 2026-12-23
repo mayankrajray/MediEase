@@ -59,7 +59,7 @@ export function ReviewQueue() {
               setError(null);
               setQueue(q.key);
             }}
-            className={`min-h-10 rounded-lg border px-3 font-medium ${queue === q.key ? "border-brand-700 bg-brand-50 text-brand-900" : "border-slate-400 bg-white"}`}
+            className={`min-h-10 rounded-lg border px-3 font-medium ${queue === q.key ? "border-brand-700 bg-brand-50 text-brand-900" : "border-slate-400 bg-surface"}`}
           >
             {q.label}
           </button>

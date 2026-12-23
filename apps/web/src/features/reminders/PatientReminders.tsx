@@ -158,7 +158,7 @@ function ReminderRow({
   const visit = reminder.kind === "APPOINTMENT";
 
   return (
-    <m.li {...LIST_ITEM} className="space-y-2 rounded-card border border-line bg-white p-3">
+    <m.li {...LIST_ITEM} className="space-y-2 rounded-card border border-line bg-surface p-3">
       <ReminderChip reminder={reminder} timeZone={timeZone} />
       <p className="text-slate-800">
         {visit ? "Visit on" : "Follow-up on"} {formatDay(reminder.follow_up_date)}
@@ -236,7 +236,7 @@ function AddReminder({
   return (
     <form
       aria-label="Add follow-up reminder"
-      className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-white p-3"
+      className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface p-3"
       onSubmit={(event) => {
         event.preventDefault();
         onAdd(doctorId, date);

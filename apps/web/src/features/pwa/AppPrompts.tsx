@@ -70,7 +70,7 @@ export function AppPrompts({ language }: Readonly<{ language: PwaLanguage }>) {
         </div>
       )}
       {offer !== "none" && (
-        <section aria-labelledby={titleId} className="relative mb-4 rounded-card border border-line bg-white p-4 pr-12 shadow-card">
+        <section aria-labelledby={titleId} className="relative mb-4 rounded-card border border-line bg-surface p-4 pr-12 shadow-card">
           <h2 id={titleId} className="font-semibold text-slate-900">
             {offer === "install" ? w.install.title : w.ios.title}
           </h2>

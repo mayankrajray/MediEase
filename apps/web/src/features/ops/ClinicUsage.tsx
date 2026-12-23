@@ -327,7 +327,7 @@ function WeekBars({ row, usage }: { row: UsageRow; usage: Usage }) {
               <span
                 className={cx(
                   "block w-3 rounded-t-sm",
-                  n === 0 ? "h-px bg-slate-300" : current ? "bg-brand-700" : "bg-brand-500",
+                  n === 0 ? "h-px bg-slate-300" : current ? "bg-primary" : "bg-brand-500",
                 )}
                 style={n === 0 ? undefined : { height: `${Math.max(3, Math.round((n / most) * (labelled ? 30 : 40)))}px` }}
               />

@@ -74,7 +74,7 @@ export function PaymentsPanel({ bill, onChange }: Readonly<{ bill: Bill; onChang
   }
 
   return (
-    <section aria-labelledby="payments-heading" className="space-y-3 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
+    <section aria-labelledby="payments-heading" className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
       <h2 id="payments-heading" className="flex items-center gap-2 text-lg font-bold text-slate-900">
         <Wallet aria-hidden="true" className="size-5 text-brand-700" />
         Payments

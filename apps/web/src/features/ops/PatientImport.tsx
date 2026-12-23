@@ -171,7 +171,7 @@ export function PatientImport({ clinicId }: { clinicId: string }) {
                   aria-describedby={`${id}-help${problem !== undefined ? ` ${id}-problem` : ""}`}
                   aria-invalid={problem !== undefined}
                   onChange={(event) => choose(event.target.files?.[0] ?? null)}
-                  className="block w-full text-sm text-slate-800 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border file:border-slate-400 file:bg-white file:px-3 file:py-2 file:font-medium file:text-slate-900 hover:file:bg-slate-50"
+                  className="block w-full text-sm text-slate-800 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border file:border-slate-400 file:bg-surface file:px-3 file:py-2 file:font-medium file:text-slate-900 hover:file:bg-slate-50"
                 />
                 <p id={`${id}-help`} className="text-sm text-slate-700">
                   Saved as CSV UTF-8 from Excel or Google Sheets, up to 2 MB and {MAX_IMPORT_ROWS.toLocaleString("en-IN")} rows.

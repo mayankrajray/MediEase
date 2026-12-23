@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
 import { Logo } from "@/components/ui/Logo";
 import { MotionProvider } from "@/components/ui/Motion";
+import { ThemeToggle } from "@/features/theme/ThemeToggle";
 
 import { SignOutButton } from "./SignOutButton";
 
@@ -62,7 +63,7 @@ export function Shell({
       <div className="min-h-screen bg-canvas lg:flex">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded focus:bg-white focus:p-2"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded focus:bg-surface focus:p-2"
         >
           Skip to content
         </a>
@@ -95,9 +96,13 @@ export function Shell({
                 {identity}
               </div>
 
-              <div className="order-2 hidden items-center gap-3 sm:flex lg:order-3">
-                <span className="max-w-48 truncate text-sm font-medium text-slate-800">{person}</span>
-                <SignOutButton />
+              <div className="order-2 flex items-center gap-3 lg:order-3">
+                {/* M10-P2a (issue #98): the light/dark switch, on phones too. */}
+                <ThemeToggle />
+                <span className="hidden max-w-48 truncate text-sm font-medium text-slate-800 sm:inline">{person}</span>
+                <span className="hidden sm:inline-flex">
+                  <SignOutButton />
+                </span>
               </div>
 
               {tools !== undefined && (

@@ -134,7 +134,7 @@ export function LinkPanel({ rxId }: Readonly<{ rxId: string }>) {
       {qr !== undefined && (
         // A data: URL made here; next/image has nothing to optimise.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={qr} width={192} height={192} alt="QR code of the patient's prescription link" className="shrink-0 rounded-lg border border-line bg-white p-1 shadow-card" />
+        <img src={qr} width={192} height={192} alt="QR code of the patient's prescription link" className="shrink-0 rounded-lg border border-line bg-surface p-1 shadow-card" />
       )}
       <div className="min-w-0 flex-1 basis-56 space-y-2">
         <p className="text-slate-800">The patient scans this, or you send the link. Opening it asks for the last 4 digits of their phone.</p>

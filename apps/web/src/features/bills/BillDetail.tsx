@@ -76,7 +76,7 @@ export function BillDetail({ billId, extra }: Readonly<{ billId: string; extra?:
           <ArrowLeft aria-hidden="true" className="size-4" />
           All bills
         </Link>
-        <div className="flex flex-wrap items-start justify-between gap-3 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
           <div className="flex min-w-0 items-start gap-3">
             <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
               <ReceiptText className="size-5" />
@@ -118,7 +118,7 @@ function Totals({ bill }: Readonly<{ bill: Bill }>) {
     ...(bill.refunded_paise > 0 ? ([["Refunded", formatPaise(bill.refunded_paise)]] as [string, string][]) : []),
   ];
   return (
-    <dl className="ml-auto grid w-full max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 rounded-card border border-line bg-white p-4 tabular-nums shadow-card">
+    <dl className="ml-auto grid w-full max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 rounded-card border border-line bg-surface p-4 tabular-nums shadow-card">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-slate-700">{k}</dt>
@@ -259,7 +259,7 @@ function DraftEditor({ bill, onChange, say }: Readonly<{ bill: Bill; onChange: (
           const e = errors[row.key] ?? {};
           const id = `${bill.id}-${n + 1}`;
           return (
-            <div key={row.key} className="space-y-3 rounded-card border border-line bg-white p-3 shadow-card sm:p-4">
+            <div key={row.key} className="space-y-3 rounded-card border border-line bg-surface p-3 shadow-card sm:p-4">
               <div className="grid gap-2 sm:grid-cols-[2fr_2fr_1fr_1fr]">
                 <SelectField
                   id={`${id}-service`}
@@ -471,7 +471,7 @@ function IssuedBill({ bill, onChange, say }: Readonly<{ bill: Bill; onChange: (b
           </h2>
           <ul className="space-y-2">
             {bill.credit_notes.map((note) => (
-              <li key={note.id} className="rounded-card border border-line border-l-4 border-l-rose-300 bg-white p-3 shadow-card">
+              <li key={note.id} className="rounded-card border border-line border-l-4 border-l-rose-300 bg-surface p-3 shadow-card">
                 <p className="font-medium">
                   {note.number} · {note.bill_date} · {formatPaise(note.total_paise)}
                 </p>
@@ -485,7 +485,7 @@ function IssuedBill({ bill, onChange, say }: Readonly<{ bill: Bill; onChange: (b
       )}
 
       {bill.status === "ISSUED" && open.length > 0 && (
-        <section aria-labelledby="credit-heading" className="space-y-3 rounded-card border border-line bg-white p-4 shadow-card sm:p-5">
+        <section aria-labelledby="credit-heading" className="space-y-3 rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
           <h2 id="credit-heading" className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <Undo2 aria-hidden="true" className="size-5 text-brand-700" />
             Correct this bill

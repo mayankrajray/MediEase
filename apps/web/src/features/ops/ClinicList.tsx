@@ -58,7 +58,7 @@ export function ClinicList() {
         <h1 id="clinics-heading" className="text-2xl font-bold tracking-tight">
           Clinics
         </h1>
-        <Link href="/ops/clinics/new" className="rounded-lg bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800">
+        <Link href="/ops/clinics/new" className="rounded-lg bg-primary px-4 py-2 font-semibold text-white hover:bg-primary-hover">
           Create clinic
         </Link>
       </div>

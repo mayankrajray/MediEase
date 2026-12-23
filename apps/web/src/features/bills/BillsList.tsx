@@ -97,7 +97,7 @@ export function BillsList() {
         }
       />
       {picking && (
-        <div className="space-y-3 rounded-card border border-brand-200 bg-white p-4 shadow-card">
+        <div className="space-y-3 rounded-card border border-brand-200 bg-surface p-4 shadow-card">
           <p className="flex items-center gap-2 font-semibold text-slate-900">
             <UserRound aria-hidden="true" className="size-4 text-brand-700" />
             Who is the bill for?

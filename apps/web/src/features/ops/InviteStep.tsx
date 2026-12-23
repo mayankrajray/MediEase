@@ -125,7 +125,7 @@ export function InviteStep({
           <button
             type="button"
             onClick={onFinish}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2 font-medium text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none"
           >
             Finish
           </button>
@@ -173,7 +173,7 @@ export function InviteStep({
             id="invite-role"
             value={role}
             onChange={(event) => setRole(event.target.value as Role)}
-            className="rounded-lg border border-slate-400 bg-white px-3 py-2"
+            className="rounded-lg border border-slate-400 bg-surface px-3 py-2"
           >
             {ROLES.map((value) => (
               <option key={value} value={value}>
@@ -230,7 +230,7 @@ export function InviteStep({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2 font-medium text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none"
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-slate-400 motion-reduce:transition-none"
         >
           {submitting ? "Inviting…" : "Create invitation"}
         </button>

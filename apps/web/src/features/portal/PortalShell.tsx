@@ -149,7 +149,7 @@ export function PortalShell({ children }: Readonly<{ children: ReactNode }>) {
   const frame = (
     <div lang={language} className="min-h-screen bg-canvas pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
       {/* No backdrop-filter here: it would make the header the containing block of the fixed tab bar. */}
-      <header className="sticky top-0 z-20 border-b border-line bg-white">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-1.5">
           <Link href="/portal" prefetch={false} className="flex min-h-11 items-center gap-2 text-lg font-bold text-slate-900">
             <Logo />
@@ -163,7 +163,7 @@ export function PortalShell({ children }: Readonly<{ children: ReactNode }>) {
                 aria-label={s.switchLanguageLabel}
                 onClick={() => void switchLanguage()}
                 disabled={switching}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-semibold text-slate-900 transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50 disabled:opacity-60 motion-reduce:transition-none"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold text-slate-900 transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50 disabled:opacity-60 motion-reduce:transition-none"
               >
                 <Languages aria-hidden="true" className="size-4 text-brand-700" />
                 {s.switchLanguage}
@@ -174,7 +174,7 @@ export function PortalShell({ children }: Readonly<{ children: ReactNode }>) {
         {portal !== null && (
           <nav
             aria-label={s.nav.label}
-            className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(23_43_53/0.06)] md:static md:border-t md:pb-0 md:shadow-none"
+            className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(23_43_53/0.06)] md:static md:border-t md:pb-0 md:shadow-none"
           >
             {/* Five tabs at 320 px: an icon over a short word, each tab as wide as its word. */}
             <ul className="mx-auto flex max-w-3xl md:gap-1 md:px-2">
@@ -193,7 +193,7 @@ export function PortalShell({ children }: Readonly<{ children: ReactNode }>) {
                       }`}
                     >
                       {current && (
-                        <span aria-hidden="true" className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-brand-700 md:inset-x-2 md:bottom-0 md:top-auto md:rounded-b-none md:rounded-t-full" />
+                        <span aria-hidden="true" className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-primary md:inset-x-2 md:bottom-0 md:top-auto md:rounded-b-none md:rounded-t-full" />
                       )}
                       <span
                         aria-hidden="true"
@@ -257,7 +257,7 @@ export function PortalCard({
   return (
     <section
       aria-labelledby={id}
-      className={`min-w-0 space-y-3 rounded-card border bg-white p-4 shadow-card sm:p-5 ${highlight ? "border-brand-200 ring-1 ring-brand-100" : "border-line"}`}
+      className={`min-w-0 space-y-3 rounded-card border bg-surface p-4 shadow-card sm:p-5 ${highlight ? "border-brand-200 ring-1 ring-brand-100" : "border-line"}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 id={id} className="flex min-w-0 items-center gap-2.5 text-lg font-bold text-slate-900">

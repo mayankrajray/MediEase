@@ -49,7 +49,7 @@ export function GoogleButton({
         href={googleStartHref(intent, next, email)}
         className={cx(
           // Full width on a phone (an easy target); from tablet width a compact button in the middle.
-          "mx-auto flex w-full cursor-pointer select-none items-center justify-center rounded-lg bg-white px-5 font-medium sm:w-fit",
+          "mx-auto flex w-full cursor-pointer select-none items-center justify-center rounded-lg bg-surface px-5 font-medium sm:w-fit",
           "transition-all duration-200 ease-brand motion-reduce:transition-none",
           soft ? "me-google-soft" : "min-h-10 gap-3 border border-[#747775] py-2 text-base text-[#1f1f1f] shadow-xs hover:bg-[#f8f9fa] active:bg-[#f1f3f4]",
         )}

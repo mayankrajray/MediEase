@@ -26,7 +26,7 @@ export function Tooltip({
           <RadixTooltip.Content
             side={side}
             sideOffset={6}
-            className="z-50 max-w-xs rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-white shadow-pop"
+            className="z-50 max-w-xs rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-slate-50 shadow-pop"
           >
             {content}
             <RadixTooltip.Arrow className="fill-slate-900" />
