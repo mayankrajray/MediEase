@@ -35,7 +35,7 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 | P1 | Landing pricing: new prices and the monthly/yearly toggle | ▶ 22 Dec 2026 (issue #94, `m10/94-pricing`) |
 | P2a | Theming foundation: dark tokens in `@theme`, the Sun/Moon header toggle, an Appearance setting, FOUC guard | ▶ 23 Dec 2026 (issue #98, `m10/98-dark-foundation`) |
 | P2b | Shared shell: collapsible sidebar (desktop) and the "demo" wording removed | ▶ 23 Dec 2026 (issue #100, `m10/100-ops-shell`, stacked on #98) |
-| P2c | Ops console visual redesign (grouped nav, footer profile card) per `mediease_ops_redesign.html`; nav count badges and global clinic search are separate items | ▶ 24 Dec 2026 (issue #102, `m10/102-ops-redesign`) |
+| P2c | Ops console rebuilt to `mediease_ops_redesign.html`: every screen, real data, seeded locally | ▶ 24 Dec 2026 (issue #102, `m10/102-ops-redesign`) |
 | P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | todo |
 | P4 | Patient portal (mobile, 200 KB budget) | todo |
 | P5 | Clinic screens (front desk, doctor, owner) | todo |
@@ -139,92 +139,132 @@ of `mediease_ops_redesign.html`; the mockup's nav count badges and global clinic
 new features and get their own items.
 
 
-## M10-P2c — Ops console redesign (issue #102)
 
-**Approved by the developer, 24 Dec 2026, with the recommended choices:** D1 (a) Appearance in
-its own *Settings* group; D2 (a) the role line from the ops roles; D3 Create clinic kept in the
-header.
+## M10-P2c — Ops console rebuilt to the mockup (issue #102)
 
-**Requirement:** DESIGN.md, FR-UX-04, NFR-10 (accessibility), NFR-02 (portal budget, see
-Constraints). **Scope:** the ops console's frame only: `OpsShell` and the parts of the shared
-`Shell` it needs. **Source:** `.exports/mediease_redesign_all_portals/mediease_ops_redesign.html`
-(local, not committed). Issue #102, branch `m10/102-ops-redesign`, one PR.
+**Requirement:** DESIGN.md, FR-UX-04, FR-OPS-03, NFR-10 (accessibility), NFR-02 (portal budget).
+**Source of truth:** `.exports/mediease_redesign_all_portals/mediease_ops_redesign.html` (local,
+not committed). Branch `m10/102-ops-redesign`, PR #103.
 
-**What the mockup has, and where each part goes**
+**Developer direction (24 Dec 2026), replacing the first, frame-only plan:** build every ops
+screen exactly as the mockup draws it, a complete rebuild, not a restyle. Every number comes from
+the real API; where the local database has nothing to show, the local seed creates it. No "demo"
+wording anywhere. Two earlier decisions stand where the mockup differs: the sidebar hide/show
+control is in the sidebar (P2b), and the console works in light and dark (P2a).
 
-| Mockup part | In P2c? | Note |
-|---|---|---|
-| Grouped sidebar nav: *Clinics* (Clinics, Applications), *Telemetry* (Clinic usage, Messaging costs) | Yes | Uses the existing `group` support in `Shell`; no new mechanism |
-| "Home" link renamed "Clinics" | Yes | `/ops` is the clinics list; the label says what is there |
-| Sidebar footer: initials avatar, name, role line, Sign out | Yes | Replaces the header's name and Sign out on desktop for ops |
-| Brand bar of the sidebar | Already done | P2b's logo + hide button; the mockup's header hamburger is not adopted (P2b decided the toggle sits in the sidebar) |
-| Header "Create clinic" button | Yes (small) | Links to the existing `/ops/clinics/new`; OPS_ADMIN only, as the page is |
-| Nav count badges (clinics, applications waiting) | **No** | Needs counts the ops API does not return to the shell; own item |
-| Global "Jump to clinic" search | **No** | New feature (search endpoint + UI); own item |
-| Home KPI tiles, status/plan filters on the clinics list | **No** | Changes to the `/ops` page, not the frame; a later "ops screens" item |
-| Footer "Updated … IST" timestamp | **No** | The mockup's demo data; nothing real to show yet |
+### Screens, part by part, and their data
 
-**Design**
-1. **Nav groups** in `OPS_LINKS` (`OpsShell.tsx`): `group: "Clinics"` for Clinics and
-   Applications, `group: "Telemetry"` for Clinic usage and Messaging costs, and a third group
-   for Appearance (see decision D1). Role filtering is unchanged: a group whose links a role
-   cannot open disappears with them, so a reviewer sees *Clinics* only.
-2. **Profile footer** as a new optional `Shell` prop, `footer?: ReactNode`, rendered at the bottom
-   of the sidebar (`mt-auto`, top border). `OpsShell` passes an `OpsProfile` card: initials
-   (from `shownName`, e.g. "MO"), the name, the role line (decision D2), and `SignOutButton`.
-   The clinic workspace passes nothing, so clinic screens do not change in P2c (P5 can adopt it).
-3. **Header for ops on desktop:** with the footer present, the header no longer repeats the
-   name and Sign out from `lg` up (they are in the footer). Below `lg` the sidebar is hidden, so
-   the header and the Menu drawer keep showing them, as today.
-4. **Collapsed rail (P2b):** the footer shrinks to the avatar alone; the name and role go to the
-   rail's name bubble on hover/focus, and Sign out becomes an icon button with the bubble
-   "Sign out". Same no-flash CSS approach as P2b.
-5. **Create clinic** in the header's tools slot for OPS_ADMIN: a primary button "Create clinic"
-   with the plus icon, to `/ops/clinics/new`; hidden on that page itself.
-6. **Light and dark** both, with the existing tokens.
+**1. Frame (sidebar and header)**
+- Sidebar as drawn: a 64 px brand bar (the teal emblem tile and "MediEase", with P2b's hide
+  button), nav groups *Clinics* (Clinics, Applications) and *Telemetry* (Clinic usage, Messaging
+  costs), plus *Settings* (Appearance, decision D1). Count badges: Clinics = number of clinics
+  (`GET /ops/clinics`), Applications = applications waiting (`GET /ops/applications?queue=waiting`).
+  Reviewers see only their links, as today.
+- Footer: initials avatar, name, role line from the ops roles (D2), the full-width Sign out, and
+  "Updated <date, time IST>": when the console last loaded its figures (`generated_at` of
+  `GET /ops/clinic-usage`).
+- Header: "MediEase Platform" and the *Ops console* pill; the "Jump to clinic by name or slug"
+  search (filters the Clinics list as you type, from any page it opens Clinics with the query);
+  *Create clinic* (OPS_ADMIN, D3).
+- Collapsed rail and phone drawer keep P2b's behaviour.
 
-**Constraints**
-- **Portal budget.** `/portal/account` is 204,790 bytes against 204,800. Tailwind writes every
-  utility class into one global stylesheet that the portal loads too, so P2c styles anything new
-  in `features/shell/sidebar.css` (loaded with the shell only) rather than with new utilities.
-  CI's Stack job checks this; the PR does not merge while any portal page is over.
-- Server and client render the same markup; collapsed/open differences stay in CSS.
-- No API or contract change; no new dependency.
+**2. Clinics (`/ops`)**
+- Four KPI tiles: *Active clinics* "N of M" (usage `summary.active_clinics` / `clinics`);
+  *Visits (last 4 wks)* with "N Rx · N bills →" (usage `summary.totals`), opens Clinic usage;
+  *Applications waiting* (count, "No applications waiting →"), opens Applications; *WhatsApp
+  delivery* "N not sent" with "Switched off on N clinics", opens Messaging costs.
+- Master and detail (7 / 5 columns). Left: heading, "Newest first · select any clinic…", the
+  status segmented filter (All / Active / Suspended) and the plan select; one card per clinic:
+  name, status badge, slug, a 4-week visits sparkline, plan pill, visits (4w), Rx, last active,
+  delivery badge. Right, sticky: the selected clinic's inspector: name, status, slug, *Full usage
+  →*; *Started* and *People*; *Subscription plan* select with *Save plan* (enabled when changed);
+  the 4-week visits bar snapshot; the WhatsApp delivery line; *Onboarding steps* (clinic created,
+  doctors added, staff invited, patients imported, Yes / No); *Import patients* and *Suspend…* or
+  *Reactivate*.
+- Data: `GET /ops/clinics` (status, plan, onboarding) joined with `GET /ops/clinic-usage`
+  (weeks, staff, last active, health) by clinic id. Plan prices in the select are the current
+  ones (Solo ₹2,000, Clinic ₹3,500, Clinic Plus ₹5,000 per month, P1); the mockup's older figures
+  are not used.
 
-**Decisions for the developer**
-- **D1. Where does Appearance go?** (a) its own group *Settings* at the end of the nav
-  (recommended: nav stays the one place for pages), or (b) a link in the footer card.
-- **D2. The role line** under the name: (a) from the ops roles, "Ops admin", "Reviewer", or
-  "Ops admin · Reviewer" (recommended: true and specific), or (b) a fixed "Platform operator".
-- **D3. Create clinic in the header:** keep it (recommended) or leave it to the clinics page.
+**3. Import patients and Suspend (dialogs)**
+- *Import patients* opens as the mockup's dialog over Clinics (breadcrumb "Clinics > name", CSV
+  file, *Check file*, the columns list, *Download a blank template*), running the existing import
+  (check, then import). `/ops/clinics/{id}/import` keeps working as a page for direct links.
+- *Suspend* as the mockup's dialog: the consequences note, the reason select, the note (required
+  for Other), *Go back* / *Suspend the clinic*; the existing API and audit.
 
-**Acceptance criteria**
-1. Signed in as `ops@mediease.example`, the sidebar shows *Clinics* (Clinics, Applications) and
-   *Telemetry* (Clinic usage, Messaging costs) and the D1 placement of Appearance; each link
-   opens the same page as before and is marked current there.
-2. A reviewer-only account sees only the links its role can open, and no empty group heading.
-3. The sidebar footer shows the initials, "MediEase Ops", the D2 role line and Sign out; Sign
-   out ends the session and lands on `/sign-in`. From `lg` up the header shows neither.
-4. Collapsed, the rail shows the avatar and a Sign out icon; both name themselves in the bubble
-   on hover and keyboard focus, and Sign out still works.
-5. Below `lg`, the header and the Menu drawer show the name and Sign out as today; no horizontal
-   scroll at 360 px.
-6. OPS_ADMIN sees *Create clinic* in the header, which opens `/ops/clinics/new`; a reviewer does
-   not see it.
-7. Clinic screens (owner, doctor, front desk) are unchanged.
-8. `axe` clean on `/ops` at 1366 px and 360 px, light and dark, open and collapsed.
-9. Every `/portal/*` page stays under 200 KB (CI's Stack job).
+**4. Applications (`/ops/applications`)**
+- Heading, subtitle, *Create clinic directly*; tabs *Waiting*, *Under review*, *Decided* with
+  counts (`GET /ops/applications?queue=…`); the list in the mockup's card style, or its empty state
+  ("No applications here." with the queue named). Opening one keeps the existing review page,
+  restyled to match.
 
-**Tests**
-- Unit (`features/shell`): `OpsShell` groups and role filtering, the footer card's initials and
-  role line, `Shell` without `footer` unchanged, Sign out from the footer.
-- e2e: an ops journey at 1366 px (groups, footer Sign out, collapse and bubble) and at 360 px
-  (drawer), with `axe`; the existing workspace journeys keep passing.
+**5. Clinic usage (`/ops/usage`)**
+- Heading and "Updated …" subtitle; *4 / 8 / 12 weeks* (the API's `weeks`), *Refresh*,
+  *Download CSV*.
+- Five KPI tiles (active clinics, patients registered, visits, prescriptions, bills, for the
+  window); the *Visits by week across clinics* grouped bar chart with a legend and the *Peak week*
+  chip; the table (clinic, last active, people, visits sparkline and total, prescriptions,
+  delivery, *Details*); *Details* expands the clinic's week-by-week table (on MediEase since,
+  owners, doctors, front desk, the weeks and an *All time* row) with its own CSV.
+- The chart is drawn as SVG by our own component, not Chart.js: no new dependency for one chart,
+  and it follows the theme tokens in dark mode.
 
-**Files (expected):** `features/shell/OpsShell.tsx`, `Shell.tsx` (the `footer` prop),
-a new `features/shell/OpsProfile.tsx`, `sidebar.css`, `RailTooltip.tsx` (bubble for the footer's
-controls), tests beside them, a new `e2e/ops-console.spec.ts`, and this document, TASKS.md and
-CHANGELOG.md.
+**6. Messaging costs (`/ops/messaging-costs`)**
+- Heading, subtitle, the *Month* picker; three tiles (*Billable total (excl. GST)*, *Delivered
+  messages*, *WhatsApp paused* "N clinics" with the not-sent count); the per-clinic table when the
+  month has messages, else the mockup's empty state naming the month.
 
-**Order of work:** (1) groups and the "Clinics" label; (2) the `footer` prop and the ops profile
-card, header changes; (3) collapsed-rail footer; (4) Create clinic; (5) tests, docs, CI.
+**7. Create clinic (`/ops/clinics/new`)**
+- *Back to Clinics*, heading, the three step pills (Clinic, Doctors, Owner invitation); the form
+  (8 columns) beside the *Live onboarding preview* (4 columns: name, public link, sample patient
+  ID, time zone), updating as you type; *Cancel* / *Create clinic and continue*. Steps 2 and 3 use
+  the same frame and controls (the mockup draws step 1 only).
+
+### API and data changes
+- `GET /ops/clinic-usage`: per clinic, `health.not_sent` over the requested window (the mockup's
+  "not sent in last 4 wks"; `not_sent_7d` stays), and the summary's total of it. Contract,
+  generated types, API tests. Counts only, no patient data (spec ops-clinic-usage).
+- "WhatsApp switched off on N clinics" = clinics with messages not sent in the window (sending is
+  switched off platform-wide by `MESSAGING_PROVIDER=disabled`; there is no per-clinic switch).
+- Local seed (`make seed`, `APP_ENV=local` only, synthetic): enough history for every state the
+  screens show: four or more clinics with visits, prescriptions and bills across the last 12
+  weeks, one suspended clinic, messages not sent, priced WhatsApp messages in the current month,
+  and applications in Waiting, Under review and Decided. Idempotent per clinic, like today.
+
+### How it is styled (and why the portal is safe)
+- The screens are written with Tailwind utilities, as the mockup is, in a stylesheet of their own:
+  `features/ops/ops.css` references the global theme (`@reference`) and generates utilities only
+  from the ops and shell sources; the global stylesheet skips those folders (`@source not`). The
+  (ops) layout imports it. Verified on 24 Dec 2026 with Tailwind 4.3.3: an ops-only class is
+  absent from the global sheet and present in the ops sheet, with `dark:` and `hover:` variants.
+- Colours are the theme tokens the mockup's palette maps to (ink = slate-900, borderLight = line,
+  inset = surface-muted, tealBrand = brand-700, mintSoft = brand-100, …), so dark mode follows.
+- CI's Stack job keeps every `/portal/*` page under 200 KB.
+
+### Acceptance criteria
+1. Each screen above matches the mockup at 1366 px: layout, order, sizes, colours, copy (minus
+   "demo"), states (selected card, active tab, enabled *Save plan*, expanded *Details*).
+2. Every figure comes from the API; with `make seed` locally, every tile, chart, card and table
+   shows non-empty data, and the empty states show for empty queues and months.
+3. Actions work end to end: search, filters, select a clinic, save a plan, import patients,
+   suspend and reactivate (audited), open an application, change the usage window, both CSVs,
+   pick a month, create a clinic with the live preview.
+4. Roles: a reviewer sees only Clinics and Applications; plan, import, suspend, usage, messaging
+   and Create clinic need OPS_ADMIN, as the API already enforces.
+5. Light and dark; open and collapsed sidebar; 360 px with the drawer and no sideways scroll.
+6. `axe` clean on every ops screen; keyboard reachable; dialogs trap focus and close on Escape.
+7. Clinic screens unchanged; every `/portal/*` page under 200 KB.
+
+### Tests
+- API: the usage window's not-sent count (unit and integration, tenancy untouched: ops only).
+- Web unit: each screen's data mapping (KPIs, cards, inspector, chart series, peak week, tabs,
+  tiles), filters and search, dialogs, role gating.
+- e2e: one ops journey per screen at 1366 px with `axe` in light and dark, and 360 px.
+
+### Order of work (one commit or more per step, pushed as each lands)
+1. The ops stylesheet and the frame (sidebar badges and footer timestamp, header search).
+2. Seed data and the usage API's window count.
+3. Clinics: KPIs, list, inspector; then the Import and Suspend dialogs.
+4. Clinic usage. 5. Applications. 6. Messaging costs. 7. Create clinic.
+8. e2e, docs (DATA_MODEL/API/RUNBOOK where touched, CHANGELOG), CI green.
