@@ -108,6 +108,13 @@ async function createClinicStep() {
   await screen.findByRole("heading", { name: /Step 2 of 3/ });
 }
 
+/** M10-P2c: one of the three step pills (0 Clinic, 1 Doctors, 2 Owner invitation). */
+function stepPill(index: number): HTMLElement {
+  const step = within(screen.getByRole("list", { name: "Progress" })).getAllByRole("listitem")[index];
+  if (step === undefined) throw new Error("no steps");
+  return step;
+}
+
 describe("Create clinic wizard", () => {
   it("R4, D2: sends the patient code prefix in capitals when given, and null when left empty", async () => {
     const api = mockApi({
@@ -161,7 +168,7 @@ describe("Create clinic wizard", () => {
 
     // Step 1: the URL name is suggested from the clinic name.
     expect(await screen.findByRole("heading", { name: "Create clinic" })).toBeInTheDocument();
-    expect(screen.getByText(/1\. Clinic/)).toHaveAttribute("aria-current", "step");
+    expect(stepPill(0)).toHaveAttribute("aria-current", "step");
     type(/^Clinic name/, "Sample Clinic Three");
     expect(screen.getByLabelText(/^Clinic URL name/)).toHaveValue("sample-clinic-three");
     type(/^Specialties/, "General Medicine, Paediatrics");
@@ -172,8 +179,8 @@ describe("Create clinic wizard", () => {
     await act(async () => {}); // the focus moves in an effect after the step renders
     expect(step2).toHaveFocus();
     expect(await screen.findByText("12 min")).toBeInTheDocument();
-    expect(screen.getByText(/1\. Clinic/)).toHaveTextContent("(done)");
-    expect(screen.getByText(/2\. Doctors/)).toHaveAttribute("aria-current", "step");
+    expect(stepPill(0)).toHaveTextContent("(done)");
+    expect(stepPill(1)).toHaveAttribute("aria-current", "step");
     const created = api.calls.find((c) => c.method === "POST" && c.path === "/api/v1/ops/clinics");
     expect(created?.body).toEqual({
       name: "Sample Clinic Three",
@@ -249,7 +256,7 @@ describe("Create clinic wizard", () => {
     await waitFor(() => expect(slug).toHaveFocus());
     expect(slug).toHaveAttribute("aria-invalid", "true");
     expect(slug).toHaveAccessibleDescription(/already taken/);
-    expect(screen.getByText(/1\. Clinic/)).toHaveAttribute("aria-current", "step");
+    expect(stepPill(0)).toHaveAttribute("aria-current", "step");
   });
 
   it("field problems from the API land next to their fields", async () => {

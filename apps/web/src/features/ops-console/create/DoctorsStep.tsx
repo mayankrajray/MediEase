@@ -10,7 +10,7 @@ import type { PostResponse } from "@/lib/api/client";
 import { fieldErrors } from "@/lib/api/field-errors";
 import { sessionPost } from "@/lib/auth/refresh";
 
-import { emptyToNull } from "./fields";
+import { emptyToNull } from "@/features/ops/fields";
 
 const PATH = "/api/v1/ops/clinics/{clinic_id}/doctors" as const;
 
