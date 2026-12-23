@@ -97,7 +97,10 @@ test("AC1, AC2: a solo doctor applies, confirms by email and ops sees it waiting
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/ops$/);
-  const waiting = page.getByRole("region", { name: /applications? waiting/ });
+  // M10-P2c: the console's home counts what is waiting; the tile opens the queue.
+  await page.getByRole("link", { name: /Applications waiting/ }).click();
+  await expect(page).toHaveURL(/\/ops\/applications$/);
+  const waiting = page.getByRole("list", { name: "Waiting applications" });
   await expect(waiting).toContainText(reference);
   await expect(waiting).toContainText(clinic);
   await expect(waiting).not.toContainText(email);
