@@ -38,9 +38,15 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from mediease_api.adapters.db.engine import build_engine
 from mediease_api.application.billing.fees import add_default_services
-from mediease_api.bootstrap import SeedDependencies, build_seed_dependencies
+from mediease_api.bootstrap import (
+    SeedDependencies,
+    build_blob_storage,
+    build_seed_dependencies,
+)
 from mediease_api.config.settings import AppEnv, load_settings
+from mediease_api.delivery.cli.seed_ops import OpsSeedReport, seed_ops_history
 from mediease_api.domain.appointments.appointment import Appointment
 from mediease_api.domain.appointments.queue import transition
 from mediease_api.domain.appointments.status import AppointmentStatus
@@ -165,6 +171,11 @@ _CLINICS: tuple[_ClinicSpec, ...] = (
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--password", default=DEFAULT_DEMO_PASSWORD, help="demo password")
+    parser.add_argument(
+        "--without-ops-history",
+        action="store_true",
+        help="skip the ops console's clinics, messages and applications (seed_ops.py)",
+    )
     args = parser.parse_args(argv)
 
     settings = load_settings()
@@ -194,6 +205,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         overdue_added = _seed_overdue_follow_up(deps, uow)
         uow.commit()
 
+    # M10-P2c (issue #102): the ops console's history (seed_ops.py), once each.
+    ops_report = (
+        OpsSeedReport(clinics=(), messages=0, applications=0)
+        if args.without_ops_history
+        else seed_ops_history(
+            deps,
+            engine=build_engine(settings),
+            storage=build_blob_storage(settings),
+            ops=users[_OPS.email],
+            password=args.password,
+        )
+    )
+
     for spec in created:
         emails = ", ".join(person.email for person in spec.members)
         print(f"seed: created '{spec.slug}' with users: {emails}")
@@ -205,6 +229,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"seed: gave {schedules_added} doctors a Monday-Saturday 10:00-13:00 schedule")
     if overdue_added:
         print("seed: added one overdue follow-up (issued 10 days ago, due 3 days ago)")
+    for slug in ops_report.clinics:
+        print(f"seed: imported '{slug}' with up to 12 weeks of history (ops console)")
+    if ops_report.messages:
+        print(f"seed: added {ops_report.messages} WhatsApp messages (not sent, or priced)")
+    if ops_report.applications:
+        print(f"seed: added {ops_report.applications} clinic applications (each queue)")
     if created:
         print(f"seed: ops user: {_OPS.email}")
         print("seed: sign in with any of them and the demo password (see docs/RUNBOOK.md §1)")

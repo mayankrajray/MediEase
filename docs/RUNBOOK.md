@@ -95,7 +95,16 @@ M5-P6: Deepa Nair also gets one overdue follow-up, once (while no follow-up is p
 row to try *Book follow-up* on. Ops see the month's messaging costs at `/ops/messaging-costs`.
 
 `doctor@sample-clinic.example` therefore belongs to two clinics: signing in as them shows the clinic
-chooser and switcher in the web app. The seed refuses to run unless `APP_ENV=local` and is
+chooser and switcher in the web app.
+
+M10-P2c (issue #102): `make seed` also gives the ops console its history (`seed_ops.py`, once
+each): four invented clinics imported through the clinic importer with up to twelve weeks of
+visits, prescriptions and bills (`sunrise-care-clinic` on Clinic Plus, `neem-tree-clinic` on
+Clinic, `lotus-family-clinic` on Solo, `riverbend-health-clinic` suspended), each with
+`owner@`, `doctor@` and (except Solo) `desk@<slug>.example` and the demo password; WhatsApp
+messages held back because messaging is switched off, and delivered, priced ones this month; and
+one clinic application in each review queue (Waiting, Under review, Decided). Sign in as
+`ops@mediease.example` to see them. `--without-ops-history` skips this part. The seed refuses to run unless `APP_ENV=local` and is
 idempotent **per clinic**: a clinic that exists is left alone, so a database seeded before
 `sample-clinic-two` existed only gains the new clinic (`make seed` again adds
 `sample-family-clinic` to an older database).
