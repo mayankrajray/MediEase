@@ -36,8 +36,8 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 | P2a | Theming foundation: dark tokens in `@theme`, the Sun/Moon header toggle, an Appearance setting, FOUC guard | ▶ 23 Dec 2026 (issue #98, `m10/98-dark-foundation`) |
 | P2b | Shared shell: collapsible sidebar (desktop) and the "demo" wording removed | ▶ 23 Dec 2026 (issue #100, `m10/100-ops-shell`, stacked on #98) |
 | P2c | Ops console rebuilt to `mediease_ops_redesign.html`: every screen, real data, seeded locally | ✅ merged 24 Dec 2026 (issue #102, PR #103) |
-| P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ▶ 24 Dec 2026 (issue #104, `m10/104-unified-sign-in`) |
-| P4 | Patient portal (mobile, 200 KB budget) | todo |
+| P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ✅ merged 24 Dec 2026 (issue #104, PR #105) |
+| P4 | Patient portal rebuilt to `mediease_patient_redesign.html`, dark mode, real data seeded locally (300 KB budget) | ▶ 24 Dec 2026 (issue #106, `m10/106-patient-portal`) |
 | P5 | Clinic screens (front desk, doctor, owner) | todo |
 
 Per-phase detail is added here when the developer describes each phase.
@@ -378,3 +378,108 @@ switch (`language-cookie.ts`).
 4. `/portal/sign-in` forward; the API and web links to it; the landing links.
 5. The other staff and patient pages in the card.
 6. e2e, docs (CHANGELOG, TASKS), CI green.
+
+## M10-P4 — Patient portal rebuilt to the mockup (issue #106)
+
+**Requirement:** DESIGN.md; FR-PRT-03, 04, 05, 07 (the portal screens); billing R52 (the portal's
+bills); NFR-02 (patient page weight, amended below); NFR-10 (accessibility). **Source of truth:**
+`.exports/mediease_redesign_all_portals/mediease_patient_redesign.html` (local, not committed).
+Screenshots of the mockup beside today's portal: `.exports/screens/portal/{1440,360}/`
+(`shoot-portal.sh`). Branch `m10/106-patient-portal`.
+
+**Developer decisions (24 Dec 2026):**
+1. Phones keep today's bottom tab bar; from 768 px the mockup's left sidebar replaces the top tabs.
+2. The local seed gets a linked patient account with visits, prescriptions, bills, reminders and
+   notifications, as P2c did for ops.
+3. The bills list shows how each bill was paid: the method's name only (Cash, UPI, Card).
+4. The booking request form and the notifications stay pages of their own (restyled), not the
+   mockup's dialog and side sheet.
+5. Patient pages get dark mode, like the clinic and ops screens.
+6. Manrope from 768 px only, never preloaded; the system font on phones (as on the patient tab).
+7. The real logo; none of the mockup's sample data ("Demo Tablet T", "5 verified doctors").
+8. **NFR-02 amended:** every patient page under 300 KB on a first visit, loading in under 2 s on
+   4G (was 200 KB on 3G). Indian 4G runs at about 18-20 Mbps and 5G at about 150-200 Mbps, where
+   300 KB takes about 0.5 s; the limit stays in CI so an accidental increase still fails.
+
+### Screens, part by part, and their data
+**Frame (from 768 px):** the mockup's 256 px white sidebar: the logo; groups *My care* (Home,
+Appointments, Medicines, Prescriptions & bills), *Discover & help* (Find a doctor, Assistant) and
+*Settings* (Account); at its foot the initials, the name, "Patient · <code>" (the first linked
+record's code) and Sign out. The header: "MediEase for patients" and the *Patient* pill, the
+language switch, *Find a doctor*, the light/dark switch and the bell with its unread count
+(`/portal/notifications/summary`). Count badges: Appointments = upcoming appointments,
+Prescriptions & bills = prescriptions not yet opened, when the API already says so; otherwise no
+badge (no counts invented). Below 768 px: today's header and bottom tab bar, restyled.
+
+**Home:** "Hello, <name>" and the first linked clinic with the patient code; three quick-action
+tiles (Find a doctor, Latest prescription, Ask the assistant); *Next appointment* (or the empty
+state with Find a doctor); *Latest prescription* with its clinic, doctor, date and first medicine,
+and its bill's state when linked; *Your clinic* (name, address, phone, *Call clinic*, "Linked …
+since"); the install card (today's prompt, in the mockup's style). Today's "Confirm your email" and
+"Have an invitation?" cards stay, in the same style. An account with no linked records sees the
+empty states.
+
+**Appointments:** title, the clinic's phone, *Book appointment* (to Find a doctor); *Past
+appointments (N)* with day, token, session, doctor and status; *Reminders (N)* with their delivery
+state. Upcoming ones on top when there are any.
+
+**Medicines:** the *Today | Courses* tabs over today's medicine plan and dose marks (unchanged
+behaviour, M6b-P3); the "only you can see this" line and *Contact your clinic*.
+
+**Prescriptions & bills:** a list of prescriptions and of bills (number, date, total, *Paid* /
+*Due ₹…* / *Cancelled*, the payment methods, *PDF*) beside a reader for the chosen prescription
+(clinic, doctor and registration, date, medicines, advice tiles, next visit, *Download PDF*).
+On a phone the list, then the reader on its own page as today (`/portal/prescriptions/[id]`).
+
+**Find a doctor, Assistant, Account, Notifications, Request:** today's screens in the mockup's
+cards, type and colours (the emergency notice, the search, the doctor cards; the assistant's
+context and prompts beside the chat; the profile, times of day and linked clinics with *Unlink*;
+the light/dark choice on Account).
+
+### API and data changes
+- `GET /api/v1/portal/bills` gains `payment_modes`: the distinct methods of the bill's payments
+  that are not voided (`CASH`, `UPI`, `CARD`), in the order first used; refunds left out. Contract
+  minor bump, generated types, unit and integration tests (tenancy and portal scope unchanged).
+- Local seed (`make seed`, `APP_ENV=local` only, synthetic): a verified patient account
+  (`patient@sample-clinic.example`, the demo password) linked to a seeded patient, with past
+  visits (completed and missed), an upcoming appointment, two issued prescriptions with a medicine
+  plan, bills paid by Cash and UPI and one with a balance due, reminders and notifications.
+  Idempotent; RUNBOOK §1 lists the account.
+
+### Dark mode on patient pages
+The portal's layouts add `ThemeScript` (no flash) and `ThemeSync`; the header switch and the
+Account page's choice use `useTheme`, as the clinic and ops screens do. The dark tokens already
+reach patient pages through the shared stylesheet. Printed prescriptions stay light. The
+signed-out pages (sign-in, the prescription link, the clinic pages) follow the saved choice too.
+
+### How it is styled
+As P2c did for ops: the portal's own stylesheet (`features/portal/portal.css`), loaded by the
+portal's layouts only, with the mockup's palette mapped to the theme tokens so dark mode follows.
+
+### Acceptance criteria
+1. Each screen matches the mockup at 1440 px (sidebar layout) and keeps the bottom tabs at 360 px,
+   apart from the exceptions above, in light and dark.
+2. Every figure comes from the API; with `make seed` the seeded patient sees non-empty Home,
+   Appointments, Medicines, Prescriptions & bills and Notifications; a new account sees the empty
+   states.
+3. Bills show *Paid*, *Due* or *Cancelled* and their payment methods; the receipt PDF still opens.
+4. Everything that works today still works: booking requests, dose marks, linking and unlinking,
+   the assistant, language, notifications, the install prompt.
+5. `axe` clean at 1366 and 360 px in light and dark; keyboard reachable; no sideways scroll.
+6. Every patient page under 300 KB on a first visit at 360 px (CI).
+
+### Tests
+- API: `payment_modes` (several methods, a voided payment, a refund, no payment), portal scope.
+- Seed: the patient account and its records, idempotent (integration).
+- Web unit: the sidebar and its badges, each screen's mapping, bill states and methods, the theme
+  switch.
+- e2e: one journey per screen with the seeded patient at 1366 and 360 px, light and dark, `axe`,
+  and the weights.
+
+### Order of work (one commit or more per step)
+1. NFR-02 at 300 KB: the PRD, ARCHITECTURE, AGENTS, apps/web/CLAUDE.md, the e2e limits.
+2. Seed the linked patient; `payment_modes` in the API and contract.
+3. The portal stylesheet, the frame (sidebar from 768 px, header) and dark mode.
+4. Home. 5. Appointments. 6. Medicines. 7. Prescriptions & bills.
+8. Find a doctor, Assistant, Account, Notifications, Request.
+9. e2e, screenshots at 1440 and 360 for review, docs (CHANGELOG, TASKS), CI green.
