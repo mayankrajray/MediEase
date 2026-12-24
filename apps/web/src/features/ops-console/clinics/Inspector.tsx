@@ -167,7 +167,7 @@ export function Inspector({ card, labels, weeks }: { card: ClinicCard; labels: r
                 return (
                   <div key={step.key} className="flex items-center justify-between rounded-lg border border-line bg-surface-muted/70 px-2.5 py-1.5 text-xs">
                     <span className="text-slate-600">{step.label}</span>
-                    <span className={cx("font-bold", done ? "text-brand-900" : "text-slate-500")}>{done ? "Yes" : "No"}</span>
+                    <span className={cx("font-bold", done ? "text-brand-900" : "text-slate-600")}>{done ? "Yes" : "No"}</span>
                   </div>
                 );
               })}
