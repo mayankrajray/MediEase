@@ -343,8 +343,8 @@ export interface paths {
          *     ID token (signature, iss, aud, exp, nonce, email_verified) and redirects to next with
          *     the staff cookies (an existing active staff user: linked by sub, or on first use by
          *     Google's verified email; never created; ops users refused) or the portal cookies (a
-         *     patient account, created on first use). Failures redirect to /sign-in or
-         *     /portal/sign-in with reason google_failed, google_cancelled, google_no_account,
+         *     patient account, created on first use). Failures redirect to /sign-in (staff) or
+         *     /sign-in?role=patient (M10-P3) with reason google_failed, google_cancelled, google_no_account,
          *     account_disabled or too_many_attempts. me_oidc is always cleared.
          */
         readonly get: operations["completeGoogleSignIn"];
@@ -7680,7 +7680,7 @@ export interface components {
         };
         /**
          * @description A redirect: to Google (or the callback with the fake provider), to next after a
-         *     sign-in, or to /sign-in or /portal/sign-in with a reason. Sets or clears me_oidc and,
+         *     sign-in, or to /sign-in or /sign-in?role=patient with a reason. Sets or clears me_oidc and,
          *     after a sign-in, the staff or the portal session cookies.
          */
         readonly GoogleRedirect: {

@@ -19,6 +19,17 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #104 (M10-P3): one sign-in page for clinic staff and patients, built to the developer's design
+  (`mediease_unified_signin_redesign.html`). A *Clinic staff | Patient* switch under the logo; the
+  patient tab is `/sign-in?role=patient` (the old `/portal/sign-in` forwards there with `next` and
+  `reason`), still with its own form, session and checks (ADR-0015). From 768 px a carousel of four
+  drawings, *MediEase* first, with arrows, dots and a pause button; phones show the form only.
+  *Forgot password?* opens a dialog for the tab's kind of account. Hindi on the patient tab; the
+  staff tab stays English. The landing's header link is now *Sign in*, and its patient links open
+  the patient tab. The other sign-in pages (forgot and reset password, invitation, clinic chooser,
+  patient sign-up and email verification) use the same card. The patient tab is under 200 KB on a
+  phone (NFR-02): 13-17 KB WebP drawings loaded only from 768 px, and the brand font only from
+  768 px and never preloaded. Contract 0.55.1 (descriptions only).
 - #102 (M10-P2c): the ops console rebuilt to the developer's design (`mediease_ops_redesign.html`),
   every figure from the API. The frame: grouped nav with count badges, a profile foot with when
   the figures were made, a header with the clinic search and *Create clinic*. Clinics: four KPI

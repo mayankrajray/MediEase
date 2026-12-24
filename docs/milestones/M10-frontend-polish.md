@@ -345,6 +345,14 @@ To keep the patient tab under 200 KB:
 CI measures `/sign-in?role=patient` and the moved `/portal/*` pages at 360 px, like every patient
 page.
 
+**Built (24 Dec 2026):** the patient tab is rendered by the portal's sign-in page through a proxy
+rewrite, so it carries only the portal's layout and its own form. At 360 px it is 198,883 bytes
+locally; `/portal/account` is 204,130 (`main`: 204,257). Two things pushed shared portal pages past
+200 KB in CI and were undone: the tab's words in `portalStrings` (now `lib/i18n/sign-in.ts`), and a
+lazy-loaded Forgot password dialog, which made Turbopack regroup the chunks every portal page
+shares (the dialog is now imported directly). The portal's shell no longer imports the language
+switch (`language-cookie.ts`).
+
 ### Acceptance criteria
 1. Both tabs, the dialog and the other pages match the mockup at 1440 and 360 px, apart from the
    exceptions listed above.
