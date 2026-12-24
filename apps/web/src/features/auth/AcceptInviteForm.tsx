@@ -127,7 +127,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
 
   if (load.status === "loading") {
     return (
-      <section className="space-y-4 p-6 sm:p-8">
+      <section className="me-auth-section space-y-4">
         <p role="status" className="text-slate-700">
           Checking your invitation…
         </p>
@@ -142,15 +142,15 @@ export function AcceptInviteForm({ token }: { token: string }) {
     // 404 unknown, 410 expired or already used: the API says which, in words.
     const gone = load.error instanceof ApiError && (load.error.status === 404 || load.error.status === 410);
     return (
-      <section aria-labelledby="invite-heading" className="space-y-5 p-6 sm:p-8">
-        <h1 id="invite-heading" className="heading-5">
+      <section aria-labelledby="invite-heading" className="me-auth-section space-y-5">
+        <h1 id="invite-heading" className="me-auth-title">
           Invitation
         </h1>
         <ErrorNotice error={load.error} {...(isRetryable(load.error) ? { onRetry: retryLoad } : {})} />
         {gone && (
-          <p className="text-pretty text-slate-700">
+          <p className="me-auth-lead">
             Ask your clinic for a new invitation, or{" "}
-            <Link href="/sign-in" className="font-semibold text-brand-800 underline underline-offset-2">
+            <Link href="/sign-in" className="me-signin-link">
               sign in
             </Link>{" "}
             if you have already joined.
@@ -167,12 +167,12 @@ export function AcceptInviteForm({ token }: { token: string }) {
       ? `Too many attempts. Try again in ${formatWait(error.retryAfterSeconds)}.`
       : undefined;
   return (
-    <section aria-labelledby="invite-heading" className="space-y-6 p-6 sm:p-8">
-      <div className="space-y-1">
-        <h1 id="invite-heading" className="heading-5">
+    <section aria-labelledby="invite-heading" className="me-auth-section space-y-5">
+      <div>
+        <h1 id="invite-heading" className="me-auth-title">
           Join {invite.clinic_name}
         </h1>
-        <p className="text-pretty text-slate-700">
+        <p className="me-auth-lead">
           {invite.full_name}, you have been invited as <strong className="text-slate-900">{ROLE_LABELS[invite.role]}</strong>.
         </p>
       </div>
@@ -243,7 +243,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
           </>
         )}
         {/* Dark like staff sign-in, whose frame this page shares (auth-frame.css). */}
-        <Button type="submit" variant="primary" size="lg" className="me-btn-dark w-full" loading={submitting}>
+        <Button type="submit" variant="primary" size="lg" className="me-btn-dark me-btn-tall w-full" loading={submitting}>
           {submitting ? "Joining…" : invite.has_password ? "Join" : "Set password and join"}
         </Button>
       </form>

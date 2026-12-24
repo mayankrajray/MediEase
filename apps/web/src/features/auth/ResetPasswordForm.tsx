@@ -98,8 +98,8 @@ export function ResetPasswordForm({
     error instanceof ApiError && (error.code === AUTH_TOKEN_INVALID || error.code === AUTH_TOKEN_EXPIRED);
 
   return (
-    <section aria-labelledby="reset-heading" className="space-y-6 p-6 sm:p-8">
-      <h1 id="reset-heading" className="heading-5">
+    <section aria-labelledby="reset-heading" className="me-auth-section space-y-5">
+      <h1 id="reset-heading" className="me-auth-title">
         {words.heading}
       </h1>
       {error !== null && (
@@ -111,8 +111,8 @@ export function ResetPasswordForm({
         />
       )}
       {linkGone ? (
-        <p>
-          <Link href={forgotPath} className="font-semibold text-brand-800 underline underline-offset-2">
+        <p className="me-signin-foot text-center">
+          <Link href={forgotPath} className="me-signin-link">
             {words.newLink}
           </Link>
         </p>
@@ -151,8 +151,8 @@ export function ResetPasswordForm({
             metLabel={form.met}
             unmetLabel={form.unmet}
           />
-          {/* Staff pages share staff sign-in's frame and its dark button (auth-frame.css); patient pages stay teal. */}
-          <Button type="submit" variant="primary" size="lg" className={kind === "staff" ? "me-btn-dark w-full" : "w-full"} loading={submitting}>
+          {/* The sign-in frame's ink button (auth-frame.css), for staff and patients (M10-P3). */}
+          <Button type="submit" variant="primary" size="lg" className="me-btn-dark me-btn-tall w-full" loading={submitting}>
             {submitting ? words.saving : words.save}
           </Button>
         </form>

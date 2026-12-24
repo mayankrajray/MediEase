@@ -42,8 +42,8 @@ export function VerifyEmail({ token, language = "en" }: { token: string; languag
   }
 
   return (
-    <section aria-labelledby="verify-heading" className="space-y-6 p-6 sm:p-8">
-      <h1 id="verify-heading" className="heading-5">
+    <section aria-labelledby="verify-heading" className="me-auth-section space-y-5">
+      <h1 id="verify-heading" className="me-auth-title">
         {words.heading}
       </h1>
       {state === "done" ? (
@@ -58,7 +58,7 @@ export function VerifyEmail({ token, language = "en" }: { token: string; languag
         </p>
       ) : (
         <>
-          <p className="text-pretty text-slate-700">{words.help}</p>
+          <p className="me-auth-lead !mt-1.5">{words.help}</p>
           {error !== null && (
             <ErrorNotice
               id="verify-error"
@@ -67,13 +67,13 @@ export function VerifyEmail({ token, language = "en" }: { token: string; languag
               {...(isRetryable(error) ? { onRetry: () => void verify() } : {})}
             />
           )}
-          <Button variant="primary" size="lg" className="w-full" onClick={() => void verify()} loading={state === "sending"}>
+          <Button variant="primary" size="lg" className="me-btn-dark me-btn-tall w-full" onClick={() => void verify()} loading={state === "sending"}>
             {state === "sending" ? words.confirming : words.confirm}
           </Button>
         </>
       )}
-      <p className="text-center text-sm text-slate-700">
-        <Link href="/portal" className="font-semibold text-brand-800 underline underline-offset-2">
+      <p className="me-signin-foot text-center">
+        <Link href="/portal" className="me-signin-link">
           {words.goAccount}
         </Link>
       </p>

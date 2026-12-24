@@ -12,6 +12,7 @@ import { isRetryable } from "@/features/auth/messages";
 import { ApiError, apiPost } from "@/lib/api/client";
 import { patientSignInHref } from "@/lib/auth/sign-in-paths";
 import { formWords, type PortalLanguage, portalStrings } from "@/lib/i18n/portal";
+import { signInTabWords } from "@/lib/i18n/sign-in";
 
 import { MIN_PASSWORD_LENGTH } from "./messages";
 
@@ -102,12 +103,12 @@ export function PortalSignUpForm({ next, language = "en" }: { next: string; lang
   const signInHref = patientSignInHref({ next });
 
   return (
-    <section aria-labelledby="portal-sign-up-heading" className="space-y-6 p-6 sm:p-8">
-      <div className="space-y-1">
-        <h1 id="portal-sign-up-heading" className="heading-5">
+    <section aria-labelledby="portal-sign-up-heading" className="me-auth-section space-y-5">
+      <div>
+        <h1 id="portal-sign-up-heading" className="me-auth-title">
           {s.signUp.heading}
         </h1>
-        <p className="text-pretty text-slate-700">{s.signUp.intro}</p>
+        <p className="me-auth-lead">{s.signUp.intro}</p>
       </div>
 
       {error !== null && (
@@ -166,16 +167,18 @@ export function PortalSignUpForm({ next, language = "en" }: { next: string; lang
           metLabel={f.met}
           unmetLabel={f.unmet}
         />
-        <Button type="submit" variant="primary" size="lg" className="w-full" loading={submitting}>
+        <Button type="submit" variant="primary" size="lg" className="me-btn-dark me-btn-tall w-full" loading={submitting}>
           {submitting ? s.signUp.submitting : s.signUp.submit}
         </Button>
       </form>
 
-      <GoogleButton intent="patient" next={next} email={email} />
+      <div>
+        <GoogleButton intent="patient" next={next} email={email} soft label={signInTabWords(language).google} />
+      </div>
 
-      <p className="text-center text-sm text-slate-700">
+      <p className="me-signin-foot text-center">
         {s.signUp.haveAccount}{" "}
-        <Link href={signInHref} className="font-semibold text-brand-800 underline underline-offset-2">
+        <Link href={signInHref} className="me-signin-link">
           {s.signUp.signIn}
         </Link>
       </p>
