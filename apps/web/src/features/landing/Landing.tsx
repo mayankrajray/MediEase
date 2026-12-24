@@ -20,6 +20,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
 import { Emblem, Logo } from "@/components/ui/Logo";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { PATIENT_SIGN_IN_PATH } from "@/lib/auth/sign-in-paths";
 import { PLANS, landingWords, type LandingWords } from "@/lib/i18n/landing";
 import type { PortalLanguage } from "@/lib/i18n/portal";
 
@@ -206,7 +207,7 @@ export function Landing({ language }: Readonly<{ language: PortalLanguage }>) {
                 <Link prefetch={false} href={`/find${q}`} data-analytics="find" className={cx(buttonClasses("primary", "lg"), CTA, SQUASH)}>
                   {w.patients.find}
                 </Link>
-                <Link prefetch={false} href="/portal/sign-in" data-analytics="patient_sign_in" className={cx(OUTLINE, SQUASH)}>
+                <Link prefetch={false} href={PATIENT_SIGN_IN_PATH} data-analytics="patient_sign_in" className={cx(OUTLINE, SQUASH)}>
                   {w.patients.signIn}
                 </Link>
               </div>
@@ -611,7 +612,7 @@ function Footer({ w, q }: { w: LandingWords; q: string }) {
               </Link>
             </li>
             <li>
-              <Link prefetch={false} href="/portal/sign-in" className={LINK}>
+              <Link prefetch={false} href={PATIENT_SIGN_IN_PATH} className={LINK}>
                 {f.patientSignIn}
               </Link>
             </li>

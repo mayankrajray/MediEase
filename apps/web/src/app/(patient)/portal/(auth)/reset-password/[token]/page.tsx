@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 
 import { ResetPasswordForm } from "@/features/auth/ResetPasswordForm";
+import { PATIENT_SIGN_IN_PATH } from "@/lib/auth/sign-in-paths";
 import { PORTAL_LANGUAGE_COOKIE, formWords, parsePortalLanguage, resetWords } from "@/lib/i18n/portal";
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default async function PortalResetPasswordPage({ params }: { params: Prom
     <ResetPasswordForm
       kind="patient"
       token={token}
-      signInPath="/portal/sign-in"
+      signInPath={PATIENT_SIGN_IN_PATH}
       forgotPath="/portal/forgot-password"
       words={resetWords(language)}
       form={formWords(language)}

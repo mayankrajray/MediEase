@@ -38,7 +38,8 @@ import { PORTAL_CSRF_COOKIE } from "@/lib/api/csrf";
 
 import { withSessionRefresh, type RefreshDeps } from "./refresh";
 
-export const PORTAL_SIGN_IN_PATH = "/portal/sign-in";
+// M10-P3: the patient tab of the one sign-in page (src/lib/auth/sign-in-paths.ts).
+export { PATIENT_SIGN_IN_PATH as PORTAL_SIGN_IN_PATH } from "./sign-in-paths";
 export const PORTAL_HOME_PATH = "/portal";
 
 const PORTAL: RefreshDeps = {

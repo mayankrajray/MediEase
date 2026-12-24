@@ -52,10 +52,11 @@ describe("ResetPasswordForm (M6a-P4, ADR-0016 decision 7)", () => {
   it("FR-AUTH-05: saves the new password with the link's token, then returns to sign-in", async () => {
     const api = mockApi({ "POST /api/v1/portal/auth/password-reset/complete": () => noContent() });
     render(
-      <ResetPasswordForm kind="patient" token="tok-1" signInPath="/portal/sign-in" forgotPath="/portal/forgot-password" />,
+      <ResetPasswordForm kind="patient" token="tok-1" signInPath="/sign-in?role=patient" forgotPath="/portal/forgot-password" />,
     );
     fill("a-brand-new-synthetic-pass");
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/portal/sign-in?reason=password_reset"));
+    // M10-P3: the patient tab's address already has a query.
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in?role=patient&reason=password_reset"));
     expect(api.calls[0]?.body).toEqual({ token: "tok-1", password: "a-brand-new-synthetic-pass" });
   });
 
