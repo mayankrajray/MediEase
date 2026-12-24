@@ -296,13 +296,6 @@ export interface PortalStrings {
     readonly forgot: string;
     readonly newHere: string;
     readonly create: string;
-    /** M10-P3: the unified sign-in's patient tab (mediease_unified_signin_redesign.html). */
-    readonly emailPlaceholder: string;
-    readonly passwordPlaceholder: string;
-    readonly google: string;
-    readonly switchLabel: string;
-    readonly staffTab: string;
-    readonly patientTab: string;
   };
   readonly signUp: {
     readonly heading: string;
@@ -606,12 +599,6 @@ const EN: PortalStrings = {
     forgot: "Forgot password?",
     newHere: "New to MediEase?",
     create: "Create an account",
-    emailPlaceholder: "you@example.com",
-    passwordPlaceholder: "Enter your password",
-    google: "Continue with Google",
-    switchLabel: "Account type",
-    staffTab: "Clinic staff",
-    patientTab: "Patient",
   },
   signUp: {
     heading: "Create your health account",
@@ -912,12 +899,6 @@ const HI: PortalStrings = {
     forgot: "पासवर्ड भूल गए?",
     newHere: "MediEase पर नए हैं?",
     create: "खाता बनाएँ",
-    emailPlaceholder: "you@example.com",
-    passwordPlaceholder: "अपना पासवर्ड दर्ज करें",
-    google: "Google से जारी रखें",
-    switchLabel: "खाते का प्रकार",
-    staffTab: "क्लिनिक स्टाफ",
-    patientTab: "मरीज़",
   },
   signUp: {
     heading: "अपना हेल्थ खाता बनाएँ",
@@ -984,14 +965,6 @@ export interface ForgotWords {
   readonly send: string;
   readonly sending: string;
   readonly back: string;
-  /** M10-P3: the sign-in page's dialog (ForgotPasswordDialog). */
-  readonly dialogTitle: string;
-  /** The dialog's line for a patient; the staff tab says its own. */
-  readonly dialogHelp: string;
-  readonly emailAddress: string;
-  readonly sendLink: string;
-  readonly cancel: string;
-  readonly close: string;
 }
 
 export interface ResetWords {
@@ -1023,12 +996,6 @@ export const FORGOT_EN: ForgotWords = {
   send: "Send the link",
   sending: "Sending…",
   back: "Back to sign in",
-  dialogTitle: "Reset password",
-  dialogHelp: "Enter your health account email to reset your password.",
-  emailAddress: "Email address",
-  sendLink: "Send reset link",
-  cancel: "Cancel",
-  close: "Close",
 };
 
 export const RESET_EN: ResetWords = {
@@ -1060,12 +1027,6 @@ const FORGOT_HI: ForgotWords = {
   send: "लिंक भेजें",
   sending: "भेज रहे हैं…",
   back: "साइन इन पर वापस जाएँ",
-  dialogTitle: "पासवर्ड रीसेट करें",
-  dialogHelp: "पासवर्ड बदलने के लिए अपने हेल्थ खाते का ईमेल लिखें।",
-  emailAddress: "ईमेल पता",
-  sendLink: "रीसेट लिंक भेजें",
-  cancel: "रद्द करें",
-  close: "बंद करें",
 };
 
 const RESET_HI: ResetWords = {

@@ -93,7 +93,8 @@ test("M10-P3: the landing's sign-in links open the right tab", async ({ page }) 
 });
 
 test("M10-P3: Forgot password opens a dialog on each tab; Escape closes it and focus returns", async ({ page }) => {
-  await page.goto("/sign-in");
+  // Once hydrated: before that the link is a plain link to the forgot-password page.
+  await page.goto("/sign-in", { waitUntil: "networkidle" });
   await page.getByLabel("Email or phone number").fill("nobody@clinic.example");
   const link = page.getByRole("link", { name: "Forgot password?" });
   await link.click();
@@ -107,7 +108,7 @@ test("M10-P3: Forgot password opens a dialog on each tab; Escape closes it and f
   await expect(link).toBeFocused();
 
   // The patient tab asks the portal; the answer is the same whether or not the account exists.
-  await page.goto("/sign-in?role=patient");
+  await page.goto("/sign-in?role=patient", { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "Forgot password?" }).click();
   const patient = page.getByRole("dialog", { name: "Reset password" });
   await patient.getByLabel("Email address").fill(`nobody.${Date.now()}@example.test`);

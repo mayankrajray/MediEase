@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { ApiError, apiPost } from "@/lib/api/client";
-import { FORGOT_EN, FORM_EN } from "@/lib/i18n/portal";
+import { FORM_EN } from "@/lib/i18n/portal";
+import { STAFF_FORGOT_DIALOG } from "@/lib/i18n/sign-in";
 
 import { readRememberedClinic } from "./clinic-selection";
 import { ErrorNotice } from "./ErrorNotice";
@@ -168,9 +169,8 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
                 kind="staff"
                 href="/forgot-password"
                 label="Forgot password?"
-                help="Enter your clinic email to receive a reset link."
                 email={identifier}
-                words={FORGOT_EN}
+                words={STAFF_FORGOT_DIALOG}
                 form={FORM_EN}
               />
             }

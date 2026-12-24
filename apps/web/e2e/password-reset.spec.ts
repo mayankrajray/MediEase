@@ -63,16 +63,15 @@ test("M6a-P4: a staff member resets a forgotten password, and the old session en
   expect((await member.request.get("/api/v1/me")).status()).toBe(200);
 
   const page = await browser.newPage();
-  await page.goto("/sign-in");
+  // M10-P3: "Forgot password?" on the sign-in page opens a dialog that sends the link (once the
+  // page has hydrated; before that the link opens the forgot-password page).
+  await page.goto("/sign-in", { waitUntil: "networkidle" });
+  await page.getByLabel("Email or phone number").fill(email);
   await page.getByRole("link", { name: "Forgot password?" }).click();
-  await expect(page).toHaveURL(/\/forgot-password$/);
-  // The field can be filled before the page has hydrated, which then clears it (seen once in
-  // M6a-P6 under load): retry until the form's answer shows.
-  await expect(async () => {
-    await page.getByLabel("Email").fill(email);
-    await page.getByRole("button", { name: "Send the link" }).click();
-    await expect(page.getByRole("status")).toHaveText(/If an account uses that email/, { timeout: 2_000 });
-  }).toPass({ timeout: 15_000 });
+  const dialog = page.getByRole("dialog", { name: "Reset password" });
+  await expect(dialog.getByLabel("Email address")).toHaveValue(email);
+  await dialog.getByRole("button", { name: "Send reset link" }).click();
+  await expect(dialog.getByRole("status")).toHaveText(/If an account uses that email/);
 
   const link = linkPath(await waitForEmail(request, email, "Reset your MediEase password"), "/reset-password");
   await page.goto(link);

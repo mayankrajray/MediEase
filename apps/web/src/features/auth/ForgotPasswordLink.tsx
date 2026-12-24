@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
-import type { ForgotWords, FormWords } from "@/lib/i18n/portal";
+import type { FormWords } from "@/lib/i18n/portal";
+import type { ForgotDialogWords } from "@/lib/i18n/sign-in";
 
 import type { AccountKind } from "./useForgotPassword";
 
@@ -21,7 +22,6 @@ export function ForgotPasswordLink({
   kind,
   href,
   label,
-  help,
   email,
   words,
   form,
@@ -29,10 +29,9 @@ export function ForgotPasswordLink({
   kind: AccountKind;
   href: string;
   label: string;
-  help: string;
   /** The sign-in field's value now. */
   email: string;
-  words: ForgotWords;
+  words: ForgotDialogWords;
   form: FormWords;
 }) {
   const [open, setOpen] = useState(false);
@@ -53,7 +52,6 @@ export function ForgotPasswordLink({
       {open && (
         <ForgotPasswordDialog
           kind={kind}
-          help={help}
           initialEmail={email}
           words={words}
           form={form}
