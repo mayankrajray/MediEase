@@ -35,8 +35,8 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 | P1 | Landing pricing: new prices and the monthly/yearly toggle | ▶ 22 Dec 2026 (issue #94, `m10/94-pricing`) |
 | P2a | Theming foundation: dark tokens in `@theme`, the Sun/Moon header toggle, an Appearance setting, FOUC guard | ▶ 23 Dec 2026 (issue #98, `m10/98-dark-foundation`) |
 | P2b | Shared shell: collapsible sidebar (desktop) and the "demo" wording removed | ▶ 23 Dec 2026 (issue #100, `m10/100-ops-shell`, stacked on #98) |
-| P2c | Ops console rebuilt to `mediease_ops_redesign.html`: every screen, real data, seeded locally | ▶ 24 Dec 2026 (issue #102, `m10/102-ops-redesign`) |
-| P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | todo |
+| P2c | Ops console rebuilt to `mediease_ops_redesign.html`: every screen, real data, seeded locally | ✅ merged 24 Dec 2026 (issue #102, PR #103) |
+| P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ▶ 24 Dec 2026 (issue #104, `m10/104-unified-sign-in`) |
 | P4 | Patient portal (mobile, 200 KB budget) | todo |
 | P5 | Clinic screens (front desk, doctor, owner) | todo |
 
@@ -155,7 +155,7 @@ control is in the sidebar (P2b), and the console works in light and dark (P2a).
 ### Screens, part by part, and their data
 
 **1. Frame (sidebar and header)**
-- Sidebar as drawn: a 64 px brand bar (the teal emblem tile and "MediEase", with P2b's hide
+- Sidebar as drawn: a 64 px brand bar (the MediEase logo, not the mockup's placeholder cross, developer 24 Dec 2026; with P2b's hide
   button), nav groups *Clinics* (Clinics, Applications) and *Telemetry* (Clinic usage, Messaging
   costs), plus *Settings* (Appearance, decision D1). Count badges: Clinics = number of clinics
   (`GET /ops/clinics`), Applications = applications waiting (`GET /ops/applications?queue=waiting`).
@@ -268,3 +268,105 @@ control is in the sidebar (P2b), and the console works in light and dark (P2a).
 3. Clinics: KPIs, list, inspector; then the Import and Suspend dialogs.
 4. Clinic usage. 5. Applications. 6. Messaging costs. 7. Create clinic.
 8. e2e, docs (DATA_MODEL/API/RUNBOOK where touched, CHANGELOG), CI green.
+
+## M10-P3 — One sign-in for staff and patients (issue #104)
+
+**Requirement:** M10 decision "one sign-in entry"; FR-AUTH-07, FR-PRT-01 (separate staff and
+patient sessions, ADR-0015, unchanged); FR-LND-01; NFR-02 (patient pages under 200 KB); NFR-10.
+**Source of truth:** `.exports/mediease_redesign_all_portals/mediease_unified_signin_redesign.html`
+(local, not committed). Screenshots of the mockup beside today's pages:
+`.exports/screens/signin/{1440,360}/` (`shoot-signin.sh`). Branch `m10/104-unified-sign-in`.
+
+**Developer decisions (24 Dec 2026):**
+1. One address: `/sign-in` is the staff tab, `/sign-in?role=patient` the patient tab.
+   `/portal/sign-in` forwards there, keeping `next` and `reason`.
+2. The carousel's four drawings from the mockup as small WebP files, only the shown one loaded,
+   "MediEase" first and shown on arrival.
+3. The carousel stays hidden on phones, as today.
+4. *Forgot password?* opens a dialog (the forgot-password pages stay, for direct links).
+   *Apply to join MediEase* and *Create an account* link to the real `/apply` and
+   `/portal/sign-up` forms, not the mockup's two-field dialogs.
+5. Hindi on the patient tab only; the staff tab stays English.
+6. The landing's sign-in links open the right tab.
+7. The patient sign-up, forgot, reset and verify-email pages move into the same card.
+
+Not copied from the mockup: the white-cross tile (the real `Logo`), the `/sign-in?role=staff`
+route label under the form (a designer's note), and arrow keys that move the carousel from
+anywhere on the page (here only while focus is in the carousel).
+
+### The page, part by part
+- **Page and card:** the mockup's mint page (`#EAF4F0` with two soft radial tints), a 960 px card,
+  24 px corners, its shadow; 50/50 from 768 px, the form only below that.
+- **Left panel (from 768 px):** `#F2F9F7`; the drawing in a 330 px, 4:3 rounded box; title (20 px,
+  800) and line (14 px); round arrow buttons either side; dots (7 px, the current one a 24 px ink
+  pill) and a pause/play button. Slides in order: *MediEase*, *Appointments and the queue*,
+  *Digital prescriptions*, *Reminders and follow-ups* (today's copy; Hindi on the patient tab from
+  the mockup). Moves on every 5.5 s; stops while pointed at or focused, when paused, and never
+  moves on its own under `prefers-reduced-motion`. Only the current slide's image is in the page.
+- **Right panel:** the logo (links home); the line under it: staff "For clinic staff · Owner,
+  Doctor, Front desk & Ops", patient "Your appointments and prescriptions, in one place"; the
+  Clinic staff | Patient switch (a segmented control of two links, `aria-current` on the chosen
+  one); the fields as drawn (44 px, 12 px corners, labels 14 px semibold), *Forgot password?*
+  beside the Password label, the eye button inside the field; the ink *Sign in* button
+  (`#172B35`); "or"; the Google button (staff "Sign in with Google", patient "Continue with
+  Google", today's flows); the foot line (staff "Are you new? Apply to join MediEase", patient
+  "New to MediEase? Create an account").
+- **Language pill** above the card's top right, patient tab and patient pages only: today's
+  `me_pt_lang` cookie switch, styled as drawn.
+- **Forgot password dialog:** the mockup's dialog, posting to the staff or the patient endpoint by
+  tab, the email filled in when the sign-in field holds one; Escape and Cancel close it; the answer
+  is the same whether the account exists or not, as today.
+- **Other pages in the card** (no switch): staff forgot and reset password, invitation, clinic
+  chooser; patient sign-up, forgot and reset password, verify email.
+- Light only, as decided in P2a.
+
+### Behaviour that does not change
+Each tab posts to its own backend, keeps its own `next` checks (`safeStaffNextPath`,
+`safePortalNextPath`) and its own `reason` list, and lands where it does today (Today or the
+clinic chooser; the portal). Google sign-in keeps its `intent`. No API behaviour changes; the API's
+links to the patient sign-in (emails, Google failures) point at `/sign-in?role=patient`.
+
+### Landing
+Header "Staff sign in" becomes "Sign in" / "साइन इन" (`/sign-in`), also in the phone menu. The
+*For patients* sign-in button and the footer's *Patient sign in* go to `/sign-in?role=patient`;
+the footer's *Staff sign in* stays.
+
+### The 200 KB budget on the patient tab
+Measured 24 Dec 2026, first visit at 360 px: `/portal/sign-in` 190 KB, staff `/sign-in` 221 KB.
+To keep the patient tab under 200 KB:
+- The page renders only the chosen tab's form, so the patient tab does not carry the staff form.
+  Step 1 measures this; if Next.js still sends both, the forms load with `next/dynamic`.
+- The carousel is loaded only from 768 px, so phones download neither its code nor its drawings.
+- The drawings are 660 px WebP, 13-17 KB each (from about 1 MB PNGs), loaded one at a time.
+- **Open, the font:** the mockup uses Manrope on both tabs. Manrope is 25 KB, and the patient
+  tab at 360 px would come to about 218 KB with it, about 193 KB without it. Proposed: Manrope
+  from 768 px only (not preloaded, so phones never download it), the system font below that, as
+  on every patient page today. Awaiting the developer.
+CI measures `/sign-in?role=patient` and the moved `/portal/*` pages at 360 px, like every patient
+page.
+
+### Acceptance criteria
+1. Both tabs, the dialog and the other pages match the mockup at 1440 and 360 px, apart from the
+   exceptions listed above.
+2. Staff and patient sign-in, Google, forgot password and the reasons work as today on each tab;
+   `/portal/sign-in?next=…&reason=…` arrives at the patient tab with both kept.
+3. The patient tab and the moved patient pages are under 200 KB at 360 px.
+4. `axe` clean at 1366 and 360 px; the switch, carousel controls and dialog work by keyboard; the
+   dialog traps focus and closes on Escape; the carousel can be paused (WCAG 2.2.2).
+5. The landing's links open the right tab, in English and Hindi.
+
+### Tests
+- Web unit: the tab chosen from `?role`, each tab's form, copy and Google intent; the
+  `/portal/sign-in` forward with `next` and `reason`; the carousel (order, MediEase first, one
+  image, pause, reduced motion); the dialog's endpoint per tab; the landing links.
+- API: the patient sign-in links in emails and Google failures.
+- e2e: both tabs at 1366 and 360 px with `axe`; the NFR-02 weights; the journeys that use
+  `/portal/sign-in` keep passing through the forward.
+
+### Order of work (one commit or more per step)
+1. The card, the switch and both forms on `/sign-in`; measure the patient tab's weight.
+2. The carousel with the four WebP drawings.
+3. The forgot-password dialog.
+4. `/portal/sign-in` forward; the API and web links to it; the landing links.
+5. The other staff and patient pages in the card.
+6. e2e, docs (CHANGELOG, TASKS), CI green.
