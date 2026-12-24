@@ -93,13 +93,15 @@ export function ClinicsScreen() {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
+            <div className="min-w-0">
               <h1 id="clinics-heading" className="text-2xl font-bold text-slate-900">
                 Clinics
               </h1>
               <p className="text-sm text-slate-600">Newest first · select any clinic to manage plan, imports, or status.</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Developer, 24 Dec 2026: on desktop the filters keep one line, flush with the cards'
+                right edge, rather than wrapping beside the sub-line (the mockup's one flaw here). */}
+            <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap sm:justify-end">
               <div role="group" aria-label="Status" className="inline-flex rounded-lg border border-line bg-surface-muted p-0.5">
                 {(["ALL", "ACTIVE", "SUSPENDED"] as const).map((value) => (
                   <button

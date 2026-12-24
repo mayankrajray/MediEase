@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 
-import { TextField } from "@/components/ui/Field";
 import { useFocusOnError } from "@/components/useFocusOnError";
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
 import { useSession } from "@/features/auth/SessionProvider";
@@ -12,6 +11,8 @@ import { fieldErrors } from "@/lib/api/field-errors";
 import { sessionPost } from "@/lib/auth/refresh";
 
 import { emptyToNull, parseSpecialties, suggestSlug } from "@/features/ops/fields";
+
+import { OpsField } from "../OpsField";
 
 export type NewClinicResult = PostResponse<"/api/v1/ops/clinics">;
 
@@ -82,10 +83,11 @@ export function ClinicStep({ onCreated, title }: { onCreated: (clinic: NewClinic
         </div>
         {alertError && <ErrorNotice error={error} />}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField
+          <OpsField
             id="clinic-name"
             label="Clinic name"
             required
+            placeholder="e.g. Sunrise Care Clinic"
             value={name}
             maxLength={200}
             error={problems["name"]}
@@ -94,10 +96,11 @@ export function ClinicStep({ onCreated, title }: { onCreated: (clinic: NewClinic
               if (!slugEdited) setSlug(suggestSlug(value));
             }}
           />
-          <TextField
+          <OpsField
             id="clinic-slug"
             label="Clinic URL name"
             required
+            placeholder="e.g. sunrise-care-clinic"
             value={slug}
             maxLength={63}
             hint="Lower-case words joined by hyphens. It appears in public links later, so it cannot be changed."
@@ -109,17 +112,17 @@ export function ClinicStep({ onCreated, title }: { onCreated: (clinic: NewClinic
           />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField
+          <OpsField
             id="clinic-timezone"
             label="Time zone"
             value={timezone}
-            hint="An IANA name such as Asia/Kolkata. Leave empty for Asia/Kolkata."
             error={problems["timezone"]}
             onChange={setTimezone}
           />
-          <TextField
+          <OpsField
             id="clinic-phone"
             label="Clinic phone"
+            placeholder="+91 98765 43210"
             type="tel"
             inputMode="tel"
             maxLength={20}
@@ -128,20 +131,22 @@ export function ClinicStep({ onCreated, title }: { onCreated: (clinic: NewClinic
             onChange={setPhone}
           />
         </div>
-        <TextField
+        <OpsField
           id="clinic-address"
           label="Address"
+          placeholder="Street, landmark, locality"
           maxLength={300}
           value={addressLine}
           error={problems["address_line"]}
           onChange={setAddressLine}
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <TextField id="clinic-city" label="City" maxLength={100} value={city} error={problems["city"]} onChange={setCity} />
-          <TextField id="clinic-state" label="State" maxLength={100} value={state} error={problems["state"]} onChange={setState} />
-          <TextField
+          <OpsField id="clinic-city" label="City" placeholder="Gurugram" maxLength={100} value={city} error={problems["city"]} onChange={setCity} />
+          <OpsField id="clinic-state" label="State" placeholder="Haryana" maxLength={100} value={state} error={problems["state"]} onChange={setState} />
+          <OpsField
             id="clinic-pincode"
             label="Pincode"
+            placeholder="122105"
             inputMode="numeric"
             maxLength={6}
             value={pincode}
@@ -150,20 +155,23 @@ export function ClinicStep({ onCreated, title }: { onCreated: (clinic: NewClinic
           />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField
+          <OpsField
             id="clinic-specialties"
             label="Specialties"
+            placeholder="General Medicine, Paediatrics"
             hint="Separate with commas, for example General Medicine, Paediatrics."
             value={specialties}
             error={problems["specialties"]}
             onChange={setSpecialties}
           />
-          <TextField
+          <OpsField
             id="clinic-code-prefix"
             label="Patient code prefix"
+            placeholder="SC"
+            uppercase
             maxLength={4}
             value={codePrefix}
-            hint="2 to 4 capital letters, as in SC-0001. Leave empty to derive it from the clinic name. It cannot change once the clinic has patients."
+            hint="2 to 4 capital letters, as in SC-0001. Leave empty to derive it from the clinic name."
             error={problems["patient_code_prefix"]}
             onChange={(value) => setCodePrefix(value.toUpperCase())}
           />

@@ -115,7 +115,7 @@ describe("ops console frame (M10-P2c, issue #102)", () => {
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
   });
 
-  it("the header: MediEase Platform, the Ops console pill and Create clinic (D3), not on its own page", async () => {
+  it("the header: MediEase Platform, the Ops console pill and Create clinic (D3)", async () => {
     routes(ops());
 
     await renderOps();
@@ -125,12 +125,12 @@ describe("ops console frame (M10-P2c, issue #102)", () => {
     expect(within(header).getByRole("link", { name: "Create clinic" })).toHaveAttribute("href", "/ops/clinics/new");
   });
 
-  it("Create clinic is not repeated on the Create clinic page", async () => {
+  it("Create clinic stays in the header on its own page, as the mockup draws it", async () => {
     navigation.pathname = "/ops/clinics/new";
     routes(ops());
 
     await renderOps();
-    expect(within(screen.getByRole("banner")).queryByRole("link", { name: "Create clinic" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).getByRole("link", { name: "Create clinic" })).toBeInTheDocument();
   });
 
   it("the clinic search filters Clinics, and from another screen opens Clinics", async () => {

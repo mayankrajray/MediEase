@@ -116,15 +116,15 @@ export function Shell({
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="lg:hidden"
+                  className="shell-menu lg:hidden"
                   aria-haspopup="dialog"
                   aria-expanded={menuOpen}
                   onClick={() => setMenuOpen(true)}
                   icon={<MenuIcon className="size-4" />}
                 >
-                  Menu
+                  <span className="shell-menu-label">Menu</span>
                 </Button>
-                <span className="shrink-0 lg:hidden">
+                <span className="shell-brand-compact shrink-0 lg:hidden">
                   <Brand compact />
                 </span>
                 {identity}
@@ -133,7 +133,9 @@ export function Shell({
               <div className="order-2 flex items-center gap-3 lg:order-3">
                 {actions}
                 {/* M10-P2a (issue #98): the light/dark switch, on phones too. */}
-                <ThemeToggle />
+                <span className="shell-theme contents">
+                  <ThemeToggle />
+                </span>
                 <span className={cx("hidden max-w-48 truncate text-sm font-medium text-slate-800 sm:inline", inFooter)}>{shownName}</span>
                 <span className={cx("hidden sm:inline-flex", inFooter)}>
                   <SignOutButton />
