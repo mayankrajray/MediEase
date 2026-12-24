@@ -13,7 +13,8 @@ import { SignInPasswordField, SignInTextField } from "@/features/auth/SignInFiel
 import { SignInIntro } from "@/features/auth/SignInIntro";
 import { AUTH_LOCKED, isRetryable } from "@/features/auth/messages";
 import { ApiError, apiPost } from "@/lib/api/client";
-import { forgotWords, formWords, type PortalLanguage, portalStrings } from "@/lib/i18n/portal";
+import { formWords, type PortalLanguage, portalStrings } from "@/lib/i18n/portal";
+import { patientForgotDialog, signInTabWords } from "@/lib/i18n/sign-in";
 
 import { PORTAL_SIGN_IN_REASONS, PRT_INVALID_CREDENTIALS, type PortalSignInReason } from "./messages";
 
@@ -40,7 +41,8 @@ export function PortalSignInForm({
 }) {
   const s = portalStrings(language);
   const f = formWords(language);
-  const forgot = forgotWords(language);
+  const forgot = patientForgotDialog(language);
+  const tab = signInTabWords(language);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -105,9 +107,9 @@ export function PortalSignInForm({
         role="patient"
         words={{
           forWhom: s.brandTagline,
-          switchLabel: s.signIn.switchLabel,
-          staffTab: s.signIn.staffTab,
-          patientTab: s.signIn.patientTab,
+          switchLabel: tab.switchLabel,
+          staffTab: tab.staffTab,
+          patientTab: tab.patientTab,
         }}
       />
 
@@ -138,7 +140,7 @@ export function PortalSignInForm({
             error={touched.email ? emailProblem : undefined}
             describedBy={errorId}
             inputRef={emailRef}
-            placeholder={s.signIn.emailPlaceholder}
+            placeholder={tab.emailPlaceholder}
           />
           <SignInPasswordField
             id="portal-password"
@@ -149,7 +151,7 @@ export function PortalSignInForm({
             invalid={invalid}
             describedBy={errorId}
             inputRef={passwordRef}
-            placeholder={s.signIn.passwordPlaceholder}
+            placeholder={tab.passwordPlaceholder}
             showLabel={f.show}
             hideLabel={f.hide}
             labelAside={
@@ -157,7 +159,6 @@ export function PortalSignInForm({
                 kind="patient"
                 href="/portal/forgot-password"
                 label={s.signIn.forgot}
-                help={forgot.dialogHelp}
                 email={email}
                 words={forgot}
                 form={f}
@@ -172,7 +173,7 @@ export function PortalSignInForm({
         </form>
       </div>
 
-      <GoogleButton intent="patient" next={next} email={email} soft label={s.signIn.google} />
+      <GoogleButton intent="patient" next={next} email={email} soft label={tab.google} />
 
       <p className="me-signin-foot mt-6 text-center">
         {s.signIn.newHere}{" "}

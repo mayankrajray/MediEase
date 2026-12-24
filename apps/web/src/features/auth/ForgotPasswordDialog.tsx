@@ -5,7 +5,8 @@ import { useEffect, useId, useRef, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/Button";
-import type { ForgotWords, FormWords } from "@/lib/i18n/portal";
+import type { FormWords } from "@/lib/i18n/portal";
+import type { ForgotDialogWords } from "@/lib/i18n/sign-in";
 
 import { ErrorNotice } from "./ErrorNotice";
 import { isRetryable } from "./messages";
@@ -23,18 +24,15 @@ import { useForgotPassword, type AccountKind } from "./useForgotPassword";
  */
 export function ForgotPasswordDialog({
   kind,
-  help,
   initialEmail,
   words,
   form,
   onClose,
 }: {
   kind: AccountKind;
-  /** The line under the title, for the tab's kind of account. */
-  help: string;
   /** What the sign-in field holds, when it is an email address. */
   initialEmail: string;
-  words: ForgotWords;
+  words: ForgotDialogWords;
   form: FormWords;
   onClose: () => void;
 }) {
@@ -94,10 +92,10 @@ export function ForgotPasswordDialog({
         </span>
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="me-auth-dialog-title">
-            {words.dialogTitle}
+            {words.title}
           </h2>
           <p id={helpId} className="me-auth-dialog-help">
-            {help}
+            {words.help}
           </p>
         </div>
         <button type="button" onClick={onClose} aria-label={words.close} className="me-auth-dialog-close">
@@ -148,7 +146,7 @@ export function ForgotPasswordDialog({
               {words.cancel}
             </button>
             <Button type="submit" variant="primary" className="me-btn-dark" loading={submitting}>
-              {submitting ? words.sending : words.sendLink}
+              {submitting ? words.sending : words.send}
             </Button>
           </div>
         </form>
