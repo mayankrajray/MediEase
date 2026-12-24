@@ -2,22 +2,17 @@
 
 import { CircleCheck } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { looksLikeEmail, TextField } from "@/components/ui/Field";
-import { apiPost } from "@/lib/api/client";
+import { TextField } from "@/components/ui/Field";
 import { FORGOT_EN, FORM_EN, type ForgotWords, type FormWords } from "@/lib/i18n/portal";
 
 import { ErrorNotice } from "./ErrorNotice";
 import { isRetryable } from "./messages";
+import { useForgotPassword, type AccountKind } from "./useForgotPassword";
 
-export type AccountKind = "staff" | "patient";
-
-const REQUEST_PATH = {
-  staff: "/api/v1/auth/password-reset",
-  patient: "/api/v1/portal/auth/password-reset",
-} as const;
+export type { AccountKind } from "./useForgotPassword";
 
 /**
  * "Forgot password?" (M6a-P4, FR-AUTH-05, ADR-0016 decision 7). The API answers the same way
@@ -25,9 +20,9 @@ const REQUEST_PATH = {
  *
  * M7c-P7 (M2): the address is checked when the person leaves the field and before sending (missing
  * or not shaped like an email), with the reason under the field; the confirmation is a success
- * message that keeps the way back to sign-in.
- */
-export function ForgotPasswordForm({
+ * message that keeps the way back to sign-in. M10-P3: the sending is shared with the sign-in
+ * page's dialog (useForgotPassword); this page stays for direct links.
+ */export function ForgotPasswordForm({
   kind,
   signInHref,
   words = FORGOT_EN,
@@ -39,14 +34,10 @@ export function ForgotPasswordForm({
   words?: ForgotWords;
   form?: FormWords;
 }) {
-  const [email, setEmail] = useState("");
-  const [touched, setTouched] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  const { email, setEmail, touched, setTouched, submitting, sent, error, emailRef, emailError, submit } =
+    useForgotPassword(kind, form);
   const alertRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLParagraphElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (error !== null) alertRef.current?.focus();
@@ -54,28 +45,6 @@ export function ForgotPasswordForm({
   useEffect(() => {
     if (sent) doneRef.current?.focus();
   }, [sent]);
-
-  const problem = email.trim() === "" ? form.emailMissing : looksLikeEmail(email) ? undefined : form.emailInvalid;
-  const emailError = touched ? problem : undefined;
-
-  async function submit() {
-    if (submitting) return;
-    setTouched(true);
-    if (problem !== undefined) {
-      emailRef.current?.focus();
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    try {
-      await apiPost(REQUEST_PATH[kind], { email: email.trim() });
-      setSent(true);
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

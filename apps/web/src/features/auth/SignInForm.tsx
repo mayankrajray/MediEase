@@ -6,10 +6,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { ApiError, apiPost } from "@/lib/api/client";
-import { FORM_EN } from "@/lib/i18n/portal";
+import { FORGOT_EN, FORM_EN } from "@/lib/i18n/portal";
 
 import { readRememberedClinic } from "./clinic-selection";
 import { ErrorNotice } from "./ErrorNotice";
+import { ForgotPasswordLink } from "./ForgotPasswordLink";
 import { GoogleButton } from "./GoogleButton";
 import { postSignInPath } from "./landing";
 import { SignInPasswordField, SignInTextField } from "./SignInFields";
@@ -163,9 +164,15 @@ export function SignInForm({ next, reason }: { next: string; reason?: SignInReas
             inputRef={passwordRef}
             placeholder="Enter your password"
             labelAside={
-              <Link href="/forgot-password" className="me-signin-link me-signin-small">
-                Forgot password?
-              </Link>
+              <ForgotPasswordLink
+                kind="staff"
+                href="/forgot-password"
+                label="Forgot password?"
+                help="Enter your clinic email to receive a reset link."
+                email={identifier}
+                words={FORGOT_EN}
+                form={FORM_EN}
+              />
             }
           />
 

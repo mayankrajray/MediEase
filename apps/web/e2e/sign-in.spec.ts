@@ -91,3 +91,26 @@ test("M10-P3: the landing's sign-in links open the right tab", async ({ page }) 
   await expect(page.getByRole("navigation", { name: "MediEase" }).getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
   await expect(page.getByRole("link", { name: /Sign in to the patient app/ })).toHaveAttribute("href", "/sign-in?role=patient");
 });
+
+test("M10-P3: Forgot password opens a dialog on each tab; Escape closes it and focus returns", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email or phone number").fill("nobody@clinic.example");
+  const link = page.getByRole("link", { name: "Forgot password?" });
+  await link.click();
+  const dialog = page.getByRole("dialog", { name: "Reset password" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Email address")).toHaveValue("nobody@clinic.example");
+  await expect(dialog.getByLabel("Email address")).toBeFocused();
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(link).toBeFocused();
+
+  // The patient tab asks the portal; the answer is the same whether or not the account exists.
+  await page.goto("/sign-in?role=patient");
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  const patient = page.getByRole("dialog", { name: "Reset password" });
+  await patient.getByLabel("Email address").fill(`nobody.${Date.now()}@example.test`);
+  await patient.getByRole("button", { name: "Send reset link" }).click();
+  await expect(patient.getByRole("status")).toContainText("If an account uses that email");
+});

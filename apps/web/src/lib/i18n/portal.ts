@@ -984,6 +984,14 @@ export interface ForgotWords {
   readonly send: string;
   readonly sending: string;
   readonly back: string;
+  /** M10-P3: the sign-in page's dialog (ForgotPasswordDialog). */
+  readonly dialogTitle: string;
+  /** The dialog's line for a patient; the staff tab says its own. */
+  readonly dialogHelp: string;
+  readonly emailAddress: string;
+  readonly sendLink: string;
+  readonly cancel: string;
+  readonly close: string;
 }
 
 export interface ResetWords {
@@ -1015,6 +1023,12 @@ export const FORGOT_EN: ForgotWords = {
   send: "Send the link",
   sending: "Sending…",
   back: "Back to sign in",
+  dialogTitle: "Reset password",
+  dialogHelp: "Enter your health account email to reset your password.",
+  emailAddress: "Email address",
+  sendLink: "Send reset link",
+  cancel: "Cancel",
+  close: "Close",
 };
 
 export const RESET_EN: ResetWords = {
@@ -1046,6 +1060,12 @@ const FORGOT_HI: ForgotWords = {
   send: "लिंक भेजें",
   sending: "भेज रहे हैं…",
   back: "साइन इन पर वापस जाएँ",
+  dialogTitle: "पासवर्ड रीसेट करें",
+  dialogHelp: "पासवर्ड बदलने के लिए अपने हेल्थ खाते का ईमेल लिखें।",
+  emailAddress: "ईमेल पता",
+  sendLink: "रीसेट लिंक भेजें",
+  cancel: "रद्द करें",
+  close: "बंद करें",
 };
 
 const RESET_HI: ResetWords = {
