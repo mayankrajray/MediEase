@@ -1,31 +1,32 @@
 "use client";
 
+import { BarController, BarElement, CategoryScale, Chart, Legend, LinearScale, Tooltip } from "chart.js";
+import { useEffect, useRef } from "react";
+
+import { useIsDark } from "@/features/theme/useTheme";
+
 /**
- * M10-P2c (issue #102): *Visits by week across clinics*, the mockup's grouped bar chart, drawn as
- * SVG here rather than with Chart.js: no new dependency for one chart, the theme tokens keep it
- * right in dark mode, and the numbers are in the page for screen readers (a table, visually
- * hidden). Bars are grouped by week, one colour per clinic, with a legend below.
+ * M10-P2c (issue #102): *Visits by week across clinics*, the mockup's grouped bar chart, drawn
+ * with Chart.js as the mockup draws it (developer, 24 Dec 2026): one colour per clinic, rounded
+ * bars, the legend below with round markers, horizontal grid lines only. Only the pieces a bar
+ * chart needs are registered, and only the Clinic usage page loads this. Colours are read from the
+ * theme, so the chart is redrawn when the theme changes. The numbers are also in a visually hidden
+ * table for screen readers.
  */
+Chart.register(BarController, BarElement, CategoryScale, LinearScale, Legend, Tooltip);
 
 export interface Series {
   readonly name: string;
   readonly values: readonly number[];
 }
 
-// The mockup's teal family, as theme colours: brand-700, two lighter teals, then ink; more clinics
-// cycle through softer tones.
-const COLOURS = [
-  "var(--color-brand-700)",
-  "#2a9d8f",
-  "#64b6ac",
-  "var(--color-slate-900)",
-  "var(--color-brand-200)",
-  "var(--color-slate-500)",
-] as const;
-export const colourOf = (i: number): string => COLOURS[i % COLOURS.length] ?? COLOURS[0];
+// The mockup's four colours (#0F766E, #2A9D8F, #64B6AC, #172B35); the first and last follow the
+// theme (brand-700, ink) so they hold in dark mode. More clinics cycle through softer tones.
+const COLOURS = ["--color-brand-700", "#2a9d8f", "#64b6ac", "--color-slate-900", "--color-brand-200", "--color-slate-500"] as const;
 
-const HEIGHT = 288;
-const PAD = { top: 12, right: 12, bottom: 28, left: 36 } as const;
+function colour(value: string, styles: CSSStyleDeclaration): string {
+  return value.startsWith("--") ? styles.getPropertyValue(value).trim() || "#0f766e" : value;
+}
 
 /** Round the axis up to a tidy figure: 1, 2 or 5 times a power of ten. */
 export function niceMax(max: number): number {
@@ -36,65 +37,55 @@ export function niceMax(max: number): number {
 }
 
 export function VisitsChart({ weeks, series, caption }: { weeks: readonly string[]; series: readonly Series[]; caption: string }) {
-  const width = 960;
-  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
-  const plotW = width - PAD.left - PAD.right;
-  const plotH = HEIGHT - PAD.top - PAD.bottom;
-  const group = weeks.length > 0 ? plotW / weeks.length : plotW;
-  const inner = group * 0.72;
-  const bar = series.length > 0 ? Math.min(28, inner / series.length) : 0;
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f));
-  const y = (v: number) => PAD.top + plotH - (v / max) * plotH;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const dark = useIsDark();
+  // The figures, not the arrays: the parent builds new arrays on each render.
+  const data = JSON.stringify({ weeks, series });
+
+  useEffect(() => {
+    const element = canvas.current;
+    // No canvas drawing outside a browser (unit tests run in jsdom).
+    if (element === null || element.getContext("2d") === null) return;
+    const styles = getComputedStyle(document.documentElement);
+    const muted = colour("--color-slate-600", styles);
+    const subtle = colour("--color-slate-500", styles);
+    const grid = colour("--color-line", styles);
+    const { weeks: labels, series: sets } = JSON.parse(data) as { weeks: string[]; series: Series[] };
+    const font = { family: "Manrope, system-ui, sans-serif", size: 12 };
+    const chart = new Chart(element, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: sets.map((s, i) => ({
+          label: s.name,
+          data: [...s.values],
+          backgroundColor: colour(COLOURS[i % COLOURS.length] ?? COLOURS[0], styles),
+          borderRadius: 6,
+        })),
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { color: muted, font: { ...font, weight: 600 }, boxWidth: 12, usePointStyle: true },
+          },
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: muted, font } },
+          y: { beginAtZero: true, grid: { color: grid }, ticks: { color: subtle, font } },
+        },
+      },
+    });
+    return () => chart.destroy();
+  }, [data, dark]);
 
   return (
-    <figure className="space-y-3">
+    <figure>
       <div className="relative h-72 w-full">
-        <svg viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
-          {ticks.map((t) => (
-            <g key={t}>
-              <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeWidth={1} />
-              <text x={PAD.left - 8} y={y(t) + 4} textAnchor="end" fontSize={12} fill="var(--color-slate-500)">
-                {t}
-              </text>
-            </g>
-          ))}
-          {weeks.map((week, w) => {
-            const left = PAD.left + w * group + (group - bar * series.length) / 2;
-            return (
-              <g key={week}>
-                {series.map((s, i) => {
-                  const value = s.values[w] ?? 0;
-                  const top = y(value);
-                  return (
-                    <rect
-                      key={s.name}
-                      x={left + i * bar + 1}
-                      y={top}
-                      width={Math.max(bar - 2, 1)}
-                      height={Math.max(PAD.top + plotH - top, 0)}
-                      rx={Math.min(6, bar / 3)}
-                      fill={colourOf(i)}
-                    >
-                      <title>{`${s.name}, ${week}: ${value} visits`}</title>
-                    </rect>
-                  );
-                })}
-                <text x={PAD.left + w * group + group / 2} y={HEIGHT - 8} textAnchor="middle" fontSize={12} fill="var(--color-slate-600)">
-                  {week}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+        <canvas ref={canvas} aria-hidden="true" />
       </div>
-      <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5" aria-label="Clinics in the chart">
-        {series.map((s, i) => (
-          <li key={s.name} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-            <span aria-hidden="true" className="size-3 rounded-full" style={{ backgroundColor: colourOf(i) }} />
-            {s.name}
-          </li>
-        ))}
-      </ul>
       <table className="sr-only">
         <caption>{caption}</caption>
         <thead>

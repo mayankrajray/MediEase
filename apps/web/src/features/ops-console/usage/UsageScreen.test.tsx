@@ -81,7 +81,8 @@ describe("Clinic usage screen (M10-P2c, issue #102)", () => {
     expect(await screen.findAllByText("230", { selector: "p" })).toHaveLength(3);
     expect(screen.getByText("2 of 3", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByText("Peak week: 14–20 Dec (162 visits)")).toBeInTheDocument();
-    expect(within(screen.getByRole("list", { name: "Clinics in the chart" })).getAllByRole("listitem")).toHaveLength(2);
+    // The chart (a canvas) carries its figures in a hidden table: two clinics had visits.
+    expect(within(screen.getByRole("table", { name: /^Visits by week, / })).getAllByRole("rowheader")).toHaveLength(2);
 
     // ?clinic=c2 from the inspector opens Neem Tree's week by week.
     expect(screen.getByRole("heading", { name: "Neem Tree Clinic, week by week" })).toBeInTheDocument();
