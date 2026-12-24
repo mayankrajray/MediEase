@@ -31,6 +31,8 @@ STAFF, PATIENT = GoogleIntent.STAFF, GoogleIntent.PATIENT
         ("javascript:alert(1)", STAFF, "/today"),
         ("/sign-in", STAFF, "/today"),
         ("/portal/sign-in", PATIENT, "/portal"),
+        # M10-P3: the patient tab of the one sign-in page is a sign-in page too.
+        ("/sign-in?role=patient", PATIENT, "/portal"),
         ("/portal/sign-up?x=1", PATIENT, "/portal"),
         # A staff sign-in never lands in the portal, and a patient never outside it.
         ("/portal", STAFF, "/today"),

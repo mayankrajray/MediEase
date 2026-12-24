@@ -42,9 +42,12 @@ def google(
 
 
 def _reason(resp: TestResponse) -> tuple[str, str]:
+    """The sign-in page (with `?role=patient` for the patient tab, M10-P3) and the reason."""
     assert resp.status_code == 302
     location = urlsplit(resp.headers["Location"])
-    return location.path, parse_qs(location.query)["reason"][0]
+    query = parse_qs(location.query)
+    role = query.get("role", [None])[0]
+    return location.path + (f"?role={role}" if role else ""), query["reason"][0]
 
 
 def _count(uow_factory: UowFactory, sql: str) -> int:
@@ -191,14 +194,14 @@ def test_adr_0015_a_callback_without_its_flow_cookie_or_with_another_state_fails
     started = _start(db_client, "patient", "p@example.test")
     location = started.headers["Location"]
     stranger = db_client.application.test_client()  # no me_oidc cookie
-    assert _reason(stranger.get(location)) == ("/portal/sign-in", "google_failed")
+    assert _reason(stranger.get(location)) == ("/sign-in?role=patient", "google_failed")
 
     path, _, query = location.partition("?")
     params = parse_qs(query)
     forged = f"{path}?{urlencode({'state': 'patient.other', 'code': params['code'][0]})}"
-    assert _reason(db_client.get(forged)) == ("/portal/sign-in", "google_failed")
+    assert _reason(db_client.get(forged)) == ("/sign-in?role=patient", "google_failed")
     # The flow cookie was spent by the failed attempt: replaying the real one fails too.
-    assert _reason(db_client.get(location)) == ("/portal/sign-in", "google_failed")
+    assert _reason(db_client.get(location)) == ("/sign-in?role=patient", "google_failed")
 
 
 def test_a_cancelled_consent_screen_returns_to_the_sign_in_page(db_client: FlaskClient) -> None:
@@ -211,7 +214,7 @@ def test_a_cancelled_consent_screen_returns_to_the_sign_in_page(db_client: Flask
 
 
 def test_no_login_hint_with_the_fake_provider_fails_politely(db_client: FlaskClient) -> None:
-    assert _reason(google(db_client, "patient", None)) == ("/portal/sign-in", "google_failed")
+    assert _reason(google(db_client, "patient", None)) == ("/sign-in?role=patient", "google_failed")
 
 
 def test_an_unknown_intent_goes_back_to_the_staff_sign_in(db_client: FlaskClient) -> None:
