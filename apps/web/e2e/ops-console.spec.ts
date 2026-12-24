@@ -103,7 +103,7 @@ test("M10-P2c: every ops screen as the mockup draws it, with the seeded history,
   // Clinics: the KPIs, the seeded clinics and the selected clinic's inspector.
   await expect(page.getByText("Active clinics", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /Visits \(last 4 wks\)/ })).toBeVisible();
-  await expect(page.getByText("WhatsApp delivery", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /WhatsApp delivery/ })).toBeVisible();
   const list = page.getByRole("list", { name: "Clinic list" });
   await list.getByRole("button", { name: /Sunrise Care Clinic/ }).click();
   const inspector = page.getByRole("complementary", { name: "Selected clinic" });
