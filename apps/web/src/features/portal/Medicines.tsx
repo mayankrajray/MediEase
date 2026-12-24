@@ -50,23 +50,21 @@ export function PortalMedicines() {
   const [view, setView] = useState<"today" | "courses">("today");
   const groupId = useId();
   return (
-    <div className="space-y-5">
-      <PortalTitle>{s.medicines.title}</PortalTitle>
-      <div role="group" aria-labelledby={groupId} className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 shadow-card">
-        <span id={groupId} className="sr-only">
-          {s.medicines.views}
-        </span>
-        {(["today", "courses"] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={view === v}
-            onClick={() => setView(v)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 font-semibold text-slate-700 transition-colors duration-200 ease-brand hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-brand-700 aria-pressed:text-white motion-reduce:transition-none"
-          >
-            {s.medicines[v]}
-          </button>
-        ))}
+    <div className="space-y-5 md:space-y-6">
+      {/* M10-P4 (mediease_patient_redesign.html): who sees the marks under the title, and the
+          compact Today | Courses switch beside it. */}
+      <div className="me-title-row">
+        <PortalTitle sub={s.medicines.doses.private}>{s.medicines.title}</PortalTitle>
+        <div role="group" aria-labelledby={groupId} className="me-seg">
+          <span id={groupId} className="sr-only">
+            {s.medicines.views}
+          </span>
+          {(["today", "courses"] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
+              {s.medicines[v]}
+            </button>
+          ))}
+        </div>
       </div>
       {view === "today" ? <TodayView /> : <CoursesView />}
     </div>
@@ -76,27 +74,23 @@ export function PortalMedicines() {
 function Safety({ phones }: Readonly<{ phones: readonly { readonly clinic: string; readonly phone: string }[] }>) {
   const { s } = usePortal();
   return (
-    <section aria-label={s.medicines.contact} className="flex gap-3 rounded-card border border-info-line bg-info-soft p-4">
-      <Info aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-info" />
-      <div className="min-w-0 flex-1 space-y-3">
-        <p className="text-slate-900">{s.medicines.safety}</p>
-        <ul className="flex flex-wrap gap-2">
-          {phones.map((p) => (
-            <li key={p.phone}>
-              <a
-                href={`tel:${p.phone}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-700 px-4 py-1.5 font-semibold text-white shadow-sm transition-colors duration-200 ease-brand hover:bg-brand-800 motion-reduce:transition-none"
-              >
-                <Phone aria-hidden="true" className="size-4 shrink-0" />
-                <span className="flex flex-col">
-                  {s.medicines.contact}
-                  {phones.length > 1 && <span className="text-sm font-normal">{p.clinic}</span>}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
+    // M10-P4: the mockup's quiet inset at the foot of the plan, the call links at its end.
+    <section aria-label={s.medicines.contact} className="me-note">
+      <p className="flex min-w-0 gap-2">
+        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-600" />
+        <span>{s.medicines.safety}</span>
+      </p>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1">
+        {phones.map((p) => (
+          <li key={p.phone}>
+            <a href={`tel:${p.phone}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-brand-800 hover:underline">
+              <Phone aria-hidden="true" className="size-4 shrink-0" />
+              {s.medicines.contact}
+              {phones.length > 1 && <span className="font-normal text-slate-700"> · {p.clinic}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -226,9 +220,6 @@ function TodayView() {
             </PortalCard>
           )}
         </>
-      )}
-      {plan.has_prescriptions && (
-        <p className="text-sm text-slate-700">{s.medicines.doses.private}</p>
       )}
       <Safety phones={phonesOf(all)} />
     </div>
