@@ -524,3 +524,20 @@
   font-size: 0.875rem;
   color: var(--color-slate-700);
 }
+
+/* ---- Prescriptions & bills (M10-P4): the lists beside the reader from 1024 px (5 | 7). ---- */
+.me-rx-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (min-width: 64rem) {
+  .me-rx-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 1.5rem;
+  }
+  .me-rx-reader {
+    position: sticky;
+    top: 5rem;
+  }
+}

@@ -108,11 +108,27 @@ export function initials(name: string): string {
 
 const WIDE = "(min-width: 48rem)";
 
-function subscribeWide(listener: () => void): () => void {
+function subscribeQuery(query: string, listener: () => void): () => void {
   if (typeof window.matchMedia !== "function") return () => {};
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", listener);
-  return () => query.removeEventListener("change", listener);
+  const list = window.matchMedia(query);
+  list.addEventListener("change", listener);
+  return () => list.removeEventListener("change", listener);
+}
+
+function subscribeWide(listener: () => void): () => void {
+  return subscribeQuery(WIDE, listener);
+}
+
+const LARGE = "(min-width: 64rem)";
+const subscribeLarge = (listener: () => void) => subscribeQuery(LARGE, listener);
+
+/** M10-P4: from 1024 px, where two-column screens (the prescription reader) open. */
+export function useLarge(): boolean {
+  return useSyncExternalStore(
+    subscribeLarge,
+    () => typeof window.matchMedia === "function" && window.matchMedia(LARGE).matches,
+    () => false,
+  );
 }
 
 /**
@@ -121,7 +137,7 @@ function subscribeWide(listener: () => void): () => void {
  * only one is in the page, so assistive technology and tests meet one "Patient app" navigation.
  * Without matchMedia (an old browser, or tests) it is the phone's tabs.
  */
-function useWide(): boolean | null {
+export function useWide(): boolean | null {
   return useSyncExternalStore(
     subscribeWide,
     () => typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches,

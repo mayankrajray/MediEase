@@ -144,6 +144,8 @@ export interface PortalStrings {
   /** M6d-P4 (billing R52): the linked records' bills and their receipts. */
   readonly bills: {
     readonly title: string;
+    /** M10-P4: how a bill was paid (CASH, UPI, CARD), names only. */
+    readonly modes: Readonly<Record<string, string>>;
     readonly due: (amount: string) => string;
     readonly settled: string;
     readonly cancelled: string;
@@ -436,6 +438,7 @@ const EN: PortalStrings = {
   },
   bills: {
     title: "Bills",
+    modes: { CASH: "Cash", UPI: "UPI", CARD: "Card" },
     due: (amount) => `${amount} due`,
     settled: "Paid",
     cancelled: "Cancelled",
@@ -763,6 +766,7 @@ const HI: PortalStrings = {
   },
   bills: {
     title: "बिल",
+    modes: { CASH: "नकद", UPI: "UPI", CARD: "कार्ड" },
     due: (amount) => `${amount} बाकी`,
     settled: "भुगतान हो गया",
     cancelled: "रद्द",
