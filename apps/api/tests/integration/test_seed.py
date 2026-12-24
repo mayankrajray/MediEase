@@ -18,6 +18,9 @@ from mediease_api.domain.shared.phone import PhoneNumber
 from mediease_api.domain.shared.time import local_date
 from tests.conftest import TEST_IP_SALT, TEST_SIGNING_KEY, SetEnv, UowFactory
 
+# The plain seed only: these tests do not need the ops (M10-P2c) or patient app (M10-P4) history.
+PLAIN = ["--without-ops-history", "--without-portal-history"]
+
 
 @pytest.fixture
 def seed_env(set_env: SetEnv, migrated_database_url: str) -> dict[str, str]:
@@ -34,7 +37,7 @@ def seed_env(set_env: SetEnv, migrated_database_url: str) -> dict[str, str]:
 def test_seed_creates_an_active_clinic_with_three_roles_and_an_ops_user(
     seed_env: dict[str, str], uow_factory: UowFactory, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert seed.main(["--password", "local-demo-password", "--without-ops-history"]) == 0
+    assert seed.main(["--password", "local-demo-password", *PLAIN]) == 0
     assert "created 'sample-clinic'" in capsys.readouterr().out
 
     with uow_factory() as uow:
@@ -55,8 +58,8 @@ def test_seed_creates_an_active_clinic_with_three_roles_and_an_ops_user(
 def test_seed_is_idempotent(
     seed_env: dict[str, str], uow_factory: UowFactory, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert seed.main(["--without-ops-history"]) == 0
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
+    assert seed.main(PLAIN) == 0
     out = capsys.readouterr().out
     assert "'sample-clinic' already exists" in out
     assert "'sample-clinic-two' already exists" in out
@@ -65,7 +68,7 @@ def test_seed_is_idempotent(
 def test_seed_creates_a_second_clinic_sharing_the_doctor_so_the_switcher_can_be_tried(
     seed_env: dict[str, str], uow_factory: UowFactory
 ) -> None:
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
 
     with uow_factory() as uow:
         doctor = uow.users.get_by_email(EmailAddress.parse("doctor@sample-clinic.example"))
@@ -87,7 +90,7 @@ def test_fr_org_03_seed_adds_a_clinic_with_a_practising_owner(
     seed_env: dict[str, str], uow_factory: UowFactory
 ) -> None:
     """M6a-P6: an OWNER with a linked doctor profile, a second doctor and a front desk."""
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
 
     with uow_factory() as uow:
         owner = uow.users.get_by_email(EmailAddress.parse("owner@sample-family-clinic.example"))
@@ -110,11 +113,11 @@ def test_seed_adds_only_the_missing_clinic_to_a_database_seeded_before_clinic_tw
     # A local database seeded by the previous version: the first clinic only.
     both = seed._CLINICS
     monkeypatch.setattr(seed, "_CLINICS", both[:1])
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
     monkeypatch.setattr(seed, "_CLINICS", both)
     capsys.readouterr()
 
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
 
     out = capsys.readouterr().out
     assert "'sample-clinic' already exists" in out
@@ -131,8 +134,8 @@ def test_seed_adds_only_the_missing_clinic_to_a_database_seeded_before_clinic_tw
 def test_m5_p6_seed_leaves_one_overdue_follow_up_once(
     seed_env: dict[str, str], uow_factory: UowFactory, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert seed.main(["--without-ops-history"]) == 0
-    assert seed.main(["--without-ops-history"]) == 0  # still one: nothing added while it is pending
+    assert seed.main(PLAIN) == 0
+    assert seed.main(PLAIN) == 0  # still one: nothing added while it is pending
     assert capsys.readouterr().out.count("overdue follow-up") == 1
     with uow_factory() as uow:
         clinic = uow.clinics.get_by_slug(seed.DEMO_SLUG)
@@ -153,7 +156,7 @@ def test_seed_refuses_outside_local(
     seed_env: dict[str, str], set_env: SetEnv, capsys: pytest.CaptureFixture[str]
 ) -> None:
     set_env({**seed_env, "APP_ENV": "test", "DATABASE_URL": "postgresql+psycopg://u:p@h/db"})
-    assert seed.main(["--without-ops-history"]) == 2
+    assert seed.main(PLAIN) == 2
     assert "refused" in capsys.readouterr().err
 
 
@@ -163,7 +166,7 @@ def test_seed_runs_as_a_module_the_way_make_seed_runs_it(
     # `make seed` runs `python -m mediease_api.delivery.cli.seed`; calling main() directly
     # (every other test) would not notice a missing `if __name__ == "__main__"` guard.
     result = subprocess.run(
-        [sys.executable, "-m", "mediease_api.delivery.cli.seed", "--without-ops-history"],
+        [sys.executable, "-m", "mediease_api.delivery.cli.seed", *PLAIN],
         env={**os.environ, **seed_env},
         capture_output=True,
         text=True,
@@ -179,9 +182,9 @@ def test_seed_runs_as_a_module_the_way_make_seed_runs_it(
 def test_seed_adds_six_synthetic_patients_to_the_demo_clinic_once(
     seed_env: dict[str, str], uow_factory: UowFactory, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
     assert "added 6 synthetic patients" in capsys.readouterr().out
-    assert seed.main(["--without-ops-history"]) == 0  # nothing more the second time
+    assert seed.main(PLAIN) == 0  # nothing more the second time
     assert "added" not in capsys.readouterr().out
 
     with uow_factory() as uow:
@@ -212,11 +215,11 @@ def test_seed_gives_patients_to_a_demo_clinic_seeded_before_patients_existed(
 ) -> None:
     everyone = seed._PATIENTS
     monkeypatch.setattr(seed, "_PATIENTS", ())
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
     monkeypatch.setattr(seed, "_PATIENTS", everyone)
     capsys.readouterr()
 
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
 
     assert "added 6 synthetic patients" in capsys.readouterr().out
     with uow_factory() as uow:
@@ -227,11 +230,11 @@ def test_seed_gives_patients_to_a_demo_clinic_seeded_before_patients_existed(
 def test_seed_gives_every_seeded_doctor_a_weekly_schedule_once(
     seed_env: dict[str, str], uow_factory: UowFactory, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
     # Two seeded doctors in sample-clinic and -two (one person), and two in the M6a-P6 family
     # clinic (the practising owner and their colleague).
     assert "gave 4 doctors a Monday-Saturday 10:00-13:00 schedule" in capsys.readouterr().out
-    assert seed.main(["--without-ops-history"]) == 0
+    assert seed.main(PLAIN) == 0
     assert "gave" not in capsys.readouterr().out
 
     with uow_factory() as uow:

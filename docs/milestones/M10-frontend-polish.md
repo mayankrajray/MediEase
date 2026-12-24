@@ -440,11 +440,12 @@ the light/dark choice on Account).
 - `GET /api/v1/portal/bills` gains `payment_modes`: the distinct methods of the bill's payments
   that are not voided (`CASH`, `UPI`, `CARD`), in the order first used; refunds left out. Contract
   minor bump, generated types, unit and integration tests (tenancy and portal scope unchanged).
-- Local seed (`make seed`, `APP_ENV=local` only, synthetic): a verified patient account
-  (`patient@sample-clinic.example`, the demo password) linked to a seeded patient, with past
-  visits (completed and missed), an upcoming appointment, two issued prescriptions with a medicine
-  plan, bills paid by Cash and UPI and one with a balance due, reminders and notifications.
-  Idempotent; RUNBOOK §1 lists the account.
+- Local seed (`make seed`, `APP_ENV=local` only, synthetic; built 24 Dec 2026, `seed_portal.py`):
+  `gulmohar-family-clinic` through the clinic importer, with a verified patient login
+  (`patient@mediease.example`, the demo password) linked to *Neha Kapoor*: five past visits,
+  each prescribed and billed (Cash, UPI, Cash + UPI, Card, and one still due), a follow-up and an
+  upcoming appointment, and her app's notices. The importer writes completed visits only, so
+  the portal shows no missed visit. Idempotent; RUNBOOK §1 lists the account.
 
 ### Dark mode on patient pages
 The portal's layouts add `ThemeScript` (no flash) and `ThemeSync`; the header switch and the
