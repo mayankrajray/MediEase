@@ -22,7 +22,7 @@ test("M1: on a phone the header is the logo and Menu, and the open menu covers t
   expect(box?.height ?? 0, "the menu fills the screen below the bar").toBeGreaterThan(450);
 
   // Every item is inside the screen and is what is painted there (nothing of the hero above it).
-  for (const name of ["For clinics", "For patients", "Pricing", "Staff sign in", "Apply to join MediEase"]) {
+  for (const name of ["For clinics", "For patients", "Pricing", "Sign in", "Apply to join MediEase"]) {
     const link = panel.getByRole("link", { name, exact: true });
     await expect(link).toBeInViewport();
     const b = await link.boundingBox();
@@ -33,7 +33,7 @@ test("M1: on a phone the header is the logo and Menu, and the open menu covers t
     expect(onTop, `${name} is in front`).toBe(true);
   }
   // The items fade in one after another (about 0.7 s); axe must read their final colours, not a
-  // frame of the fade (a slow CI runner caught "Staff sign in" half-transparent).
+  // frame of the fade (a slow CI runner caught the sign-in link half-transparent).
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState === "finished"));
   await expectAccessible(page);
 
@@ -48,7 +48,8 @@ test("M1: on a desktop the header carries the links and Apply, and the page pass
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "MediEase" });
   await expect(nav.getByRole("link", { name: "Apply to join", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Staff sign in" })).toBeVisible();
+  // M10-P3: one sign-in for staff and patients.
+  await expect(nav.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/sign-in");
   await expect(nav.getByText("Menu", { exact: true })).toBeHidden();
   await expectAccessible(page);
 });

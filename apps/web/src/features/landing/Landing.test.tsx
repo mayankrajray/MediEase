@@ -13,7 +13,7 @@ describe("the landing page (M6c-P8, FR-LND-01..03)", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Apply to join MediEase" })[0]).toHaveAttribute("href", "/apply");
     expect(screen.getAllByRole("link", { name: "Find a doctor" })[0]).toHaveAttribute("href", "/find");
-    expect(screen.getByRole("link", { name: /Sign in to the patient app/ })).toHaveAttribute("href", "/portal/sign-in");
+    expect(screen.getByRole("link", { name: /Sign in to the patient app/ })).toHaveAttribute("href", "/sign-in?role=patient");
     const pricing = screen.getByRole("region", { name: "Pricing" });
     expect(within(pricing).getByRole("radio", { name: "Monthly" })).toBeChecked();
     expect(within(pricing).getByRole("radio", { name: "Yearly" })).toBeInTheDocument();

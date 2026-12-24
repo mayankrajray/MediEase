@@ -10,6 +10,7 @@ import { ErrorNotice } from "@/features/auth/ErrorNotice";
 import { GoogleButton } from "@/features/auth/GoogleButton";
 import { isRetryable } from "@/features/auth/messages";
 import { ApiError, apiPost } from "@/lib/api/client";
+import { patientSignInHref } from "@/lib/auth/sign-in-paths";
 import { formWords, type PortalLanguage, portalStrings } from "@/lib/i18n/portal";
 
 import { MIN_PASSWORD_LENGTH } from "./messages";
@@ -98,7 +99,7 @@ export function PortalSignUpForm({ next, language = "en" }: { next: string; lang
     void submit();
   }
 
-  const signInHref = `/portal/sign-in?${new URLSearchParams({ next }).toString()}`;
+  const signInHref = patientSignInHref({ next });
 
   return (
     <section aria-labelledby="portal-sign-up-heading" className="space-y-6 p-6 sm:p-8">

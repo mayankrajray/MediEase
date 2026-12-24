@@ -88,7 +88,7 @@ describe("AcceptInvite (M6b-P1, FR-PRT-06 b)", () => {
     mockApi({ ...me(), [`GET ${INVITE}`]: () => apiError(401, "AUTH_REFRESH_REUSED", "Ended for safety.") });
     await renderPortal(<AcceptInvite token={TOKEN} />);
     await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith("/portal/sign-in?reason=session_ended_for_safety&next=%2Fportal%2Flink%2Fx"),
+      expect(replace).toHaveBeenCalledWith("/sign-in?role=patient&reason=session_ended_for_safety&next=%2Fportal%2Flink%2Fx"),
     );
   });
 });

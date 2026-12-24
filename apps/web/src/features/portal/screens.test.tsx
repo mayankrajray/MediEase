@@ -121,7 +121,7 @@ describe("the portal shell (M6b-P2, R15, R21, R25)", () => {
         <MyAppointments />
       </PortalShell>,
     );
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/portal/sign-in?reason=session_ended_for_safety&next=%2Fportal%2Fappointments"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in?role=patient&reason=session_ended_for_safety&next=%2Fportal%2Fappointments"));
   });
 });
 

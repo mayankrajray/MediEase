@@ -80,7 +80,7 @@ export interface LandingWords {
 const EN: LandingWords = {
   title: "MediEase · Run your clinic simply, let patients find you",
   description: "Appointments, queue, records and prescriptions for small clinics in India, and a directory where patients find verified doctors.",
-  nav: { clinics: "For clinics", patients: "For patients", pricing: "Pricing", signIn: "Staff sign in" },
+  nav: { clinics: "For clinics", patients: "For patients", pricing: "Pricing", signIn: "Sign in" },
   hero: {
     title: "Your clinic, organised. Your patients, informed.",
     body: "MediEase runs appointments, the waiting queue, patient records and printed prescriptions for small clinics, and lets patients find verified doctors and ask for a time.",
@@ -207,7 +207,7 @@ const EN: LandingWords = {
 const HI: LandingWords = {
   title: "MediEase · क्लिनिक आसानी से चलाएँ, मरीज़ आपको ढूँढें",
   description: "भारत के छोटे क्लिनिकों के लिए अपॉइंटमेंट, कतार, रिकॉर्ड और पर्चे, और एक डायरेक्टरी जहाँ मरीज़ जाँचे गए डॉक्टर ढूँढते हैं।",
-  nav: { clinics: "क्लिनिकों के लिए", patients: "मरीज़ों के लिए", pricing: "कीमत", signIn: "स्टाफ़ साइन इन" },
+  nav: { clinics: "क्लिनिकों के लिए", patients: "मरीज़ों के लिए", pricing: "कीमत", signIn: "साइन इन" },
   hero: {
     title: "आपका क्लिनिक, व्यवस्थित। आपके मरीज़, जानकार।",
     body: "MediEase छोटे क्लिनिकों के अपॉइंटमेंट, इंतज़ार की कतार, मरीज़ों के रिकॉर्ड और छपे पर्चे संभालता है, और मरीज़ों को जाँचे गए डॉक्टर ढूँढकर समय माँगने देता है।",

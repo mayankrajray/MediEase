@@ -81,7 +81,8 @@ export function ResetPasswordForm({
     setError(null);
     try {
       await apiPost(COMPLETE_PATH[kind], { token, password });
-      router.replace(`${signInPath}?reason=password_reset`);
+      // M10-P3: the patient tab's address already has a query (`?role=patient`).
+      router.replace(`${signInPath}${signInPath.includes("?") ? "&" : "?"}reason=password_reset`);
     } catch (failure) {
       setError(failure);
       setSubmitting(false);

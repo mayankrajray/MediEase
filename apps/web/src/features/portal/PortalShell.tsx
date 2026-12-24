@@ -9,7 +9,8 @@ import { Logo } from "@/components/ui/Logo";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorNotice, WithoutErrorRef } from "@/features/auth/ErrorNotice";
 import type { components } from "@/lib/api/schema";
-import { PORTAL_SIGN_IN_PATH, portalGet, portalPatch } from "@/lib/auth/portal-session";
+import { portalGet, portalPatch } from "@/lib/auth/portal-session";
+import { patientSignInHref } from "@/lib/auth/sign-in-paths";
 import { parsePortalLanguage, type PortalLanguage, type PortalStrings, portalStrings } from "@/lib/i18n/portal";
 
 import { rememberPortalLanguage } from "./LanguageCookieSwitch";
@@ -79,7 +80,7 @@ export function PortalShell({ children }: Readonly<{ children: ReactNode }>) {
       // Keep the query (M6b-P4): the booking request form's chosen time is in it.
       const here = `${pathname}${typeof window === "undefined" ? "" : window.location.search}`;
       if (pathname !== "/portal") query.set("next", here);
-      router.replace(`${PORTAL_SIGN_IN_PATH}?${query.toString()}`);
+      router.replace(patientSignInHref(Object.fromEntries(query)));
       return true;
     },
     [router, pathname],
