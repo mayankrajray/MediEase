@@ -91,7 +91,7 @@ export function ClinicsScreen() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-7">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <h1 id="clinics-heading" className="text-2xl font-bold text-slate-900">
@@ -189,7 +189,7 @@ export function ClinicsScreen() {
           )}
         </div>
 
-        <aside className="lg:sticky lg:top-21 lg:col-span-5" aria-label="Selected clinic">
+        <aside className="min-w-0 lg:sticky lg:top-21 lg:col-span-5" aria-label="Selected clinic">
           {current !== null && <Inspector card={current} labels={labels} weeks={usage.data.weeks} />}
         </aside>
       </div>

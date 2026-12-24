@@ -103,7 +103,7 @@ export function Inspector({ card, labels, weeks }: { card: ClinicCard; labels: r
               id={`plan-${clinic.id}`}
               value={plan}
               onChange={(event) => setChoice({ id: clinic.id, plan: event.target.value as Plan })}
-              className="flex-1 rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm font-semibold text-slate-900 focus:border-brand-700 focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm font-semibold text-slate-900 focus:border-brand-700 focus:outline-none"
             >
               {PLANS.map((p) => (
                 <option key={p} value={p}>
