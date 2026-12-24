@@ -23,6 +23,18 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #106 (M10-P4): the patient portal rebuilt to the developer's design (`mediease_patient_redesign.html`).
+  From 768 px a sidebar (My care, Discover & help, Settings; the patient and Sign out at its foot)
+  replaces the tabs, and the header carries the language switch, *Find a doctor*, a light/dark
+  switch and the bell; phones keep the bottom tab bar. Home: the clinic and patient code, three
+  quick actions, the next appointment and latest prescription beside the clinic's card.
+  Appointments: upcoming and past beside the reminders. Medicines: the Today | Courses switch
+  beside the title. *Prescriptions & bills*: the lists beside a reader of the chosen prescription,
+  bills with Paid / Due / Cancelled and how they were paid. Account and the assistant in two
+  columns. Dark mode on the signed-in portal. The portal bills API gains `payment_modes`
+  (contract 0.56.0). `make seed` adds a linked patient, `patient@mediease.example`, with five
+  billed visits, a follow-up and an appointment ahead (`seed_portal.py`). Every portal screen is
+  under 213 KB at 360 px.
 - #104 (M10-P3): one sign-in page for clinic staff and patients, built to the developer's design
   (`mediease_unified_signin_redesign.html`). A *Clinic staff | Patient* switch under the logo; the
   patient tab is `/sign-in?role=patient` (the old `/portal/sign-in` forwards there with `next` and

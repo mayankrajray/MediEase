@@ -477,6 +477,12 @@ portal's layouts only, with the mockup's palette mapped to the theme tokens so d
 - e2e: one journey per screen with the seeded patient at 1366 and 360 px, light and dark, `axe`,
   and the weights.
 
+**Built (24 Dec 2026):** steps 1-8 on the branch, each pushed. Not done in this phase: dark mode
+on the signed-out patient pages (sign-in, the prescription link, the clinic pages), whose card
+keeps its own light colours; the sidebar's count badges, since no endpoint gives those counts;
+the mockup's *Paid* chip on the latest prescription, since a prescription carries no link to its
+bill; and a missed visit in the seed, since the importer writes completed visits only.
+
 ### Order of work (one commit or more per step)
 1. NFR-02 at 300 KB: the PRD, ARCHITECTURE, AGENTS, apps/web/CLAUDE.md, the e2e limits.
 2. Seed the linked patient; `payment_modes` in the API and contract.
