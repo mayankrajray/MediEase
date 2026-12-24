@@ -22,7 +22,7 @@ const CREATE_CLINIC_PATH = "/ops/clinics/new";
  * The ops console frame (platform staff only, spec R10) on the shared `Shell` (M6-P2 decision
  * 7A). Clinic staff who land here are sent to Today (M6-P1).
  *
- * M10-P2c (issue #102): built to mediease_ops_redesign.html: the teal emblem tile, nav groups
+ * M10-P2c (issue #102): built to mediease_ops_redesign.html: the shared MediEase logo, nav groups
  * *Clinics* and *Telemetry* with count badges (and *Settings*, decision D1), the profile foot with
  * when the figures were made, and a header with "MediEase Platform", the clinic search and
  * *Create clinic* (OPS_ADMIN, decision D3; on every screen, as the mockup shows it). Its look is
@@ -89,7 +89,6 @@ function OpsFrame({ children }: { children: ReactNode }) {
       navLabel="Ops"
       links={shown}
       person={identity.user.full_name}
-      brand={<EmblemTile />}
       identity={
         <span className="flex min-w-0 items-center gap-2.5">
           <span className="truncate text-sm font-bold text-slate-900">MediEase Platform</span>
@@ -116,21 +115,6 @@ function OpsFrame({ children }: { children: ReactNode }) {
     >
       {children}
     </Shell>
-  );
-}
-
-/** The sidebar's brand as the mockup draws it: a white cross on a teal tile, and the name. */
-function EmblemTile() {
-  return (
-    <Link href={HOME} className="group flex min-w-0 items-center gap-2.5">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary shadow-sm transition-colors group-hover:bg-primary-hover">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="9.5" y="3.5" width="5" height="17" rx="1.6" fill="#FFFFFF" />
-          <rect x="3.5" y="9.5" width="17" height="5" rx="1.6" fill="#FFFFFF" />
-        </svg>
-      </span>
-      <span className="truncate text-[17px] font-extrabold tracking-tight text-slate-900">MediEase</span>
-    </Link>
   );
 }
 

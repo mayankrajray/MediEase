@@ -50,7 +50,6 @@ export function Shell({
   footer,
   actions,
   frameClass,
-  brand,
   children,
 }: {
   navLabel: string;
@@ -73,8 +72,6 @@ export function Shell({
   actions?: ReactNode;
   /** M10-P2c: a class on the frame's root, for a surface's own look (the ops console's `ops-frame`). */
   frameClass?: string;
-  /** M10-P2c: the sidebar's brand (the ops console's emblem tile); the logo when not given. */
-  brand?: ReactNode;
   children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -101,7 +98,9 @@ export function Shell({
         >
           {/* M10-P2b (issue #100): the logo with the hide/show control beside it. */}
           <div className="sidebar-head flex items-center justify-between gap-2 px-5 py-4">
-            <span className="sidebar-brand">{brand ?? <Brand />}</span>
+            <span className="sidebar-brand">
+              <Brand />
+            </span>
             <SidebarToggle />
           </div>
           <NavLinks label={navLabel} links={links} />
