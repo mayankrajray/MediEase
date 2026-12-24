@@ -90,6 +90,14 @@ export interface PortalStrings {
     readonly latestPrescription: string;
     readonly upcomingReminders: string;
     readonly seeAll: string;
+    /** M10-P4 (mediease_patient_redesign.html): the line under the greeting. */
+    readonly clinicCode: (clinic: string, code: string) => string;
+    readonly yourClinic: string;
+    readonly callClinic: string;
+    readonly askAssistant: string;
+    readonly askHelp: string;
+    readonly latestHelp: (doctor: string, date: string) => string;
+    readonly bookHelp: string;
   };
   readonly find: {
     readonly title: string;
@@ -361,6 +369,13 @@ const EN: PortalStrings = {
     noUpcoming: "No upcoming appointments.",
     latestPrescription: "Latest prescription",
     upcomingReminders: "Coming up",
+    clinicCode: (clinic, code) => `${clinic} · Patient code ${code}`,
+    yourClinic: "Your clinic",
+    callClinic: "Call clinic",
+    askAssistant: "Ask the assistant",
+    askHelp: "Questions about your prescription",
+    latestHelp: (doctor, date) => `${doctor} · ${date}`,
+    bookHelp: "Book a time with a verified doctor at your clinic.",
     seeAll: "See all",
   },
   find: {
@@ -677,6 +692,13 @@ const HI: PortalStrings = {
     noUpcoming: "कोई आने वाला अपॉइंटमेंट नहीं।",
     latestPrescription: "नया पर्चा",
     upcomingReminders: "आगे",
+    clinicCode: (clinic, code) => `${clinic} · मरीज़ कोड ${code}`,
+    yourClinic: "आपका क्लिनिक",
+    callClinic: "क्लिनिक को कॉल करें",
+    askAssistant: "सहायक से पूछें",
+    askHelp: "अपने पर्चे के बारे में सवाल",
+    latestHelp: (doctor, date) => `${doctor} · ${date}`,
+    bookHelp: "अपने क्लिनिक के किसी सत्यापित डॉक्टर के साथ समय लें।",
     seeAll: "सब देखें",
   },
   find: {

@@ -311,3 +311,146 @@
     padding: 1.5rem;
   }
 }
+
+/* ---- Home (M10-P4) ---- */
+/* The quick actions: one column on a phone, three from 640 px. */
+.me-tiles {
+  display: grid;
+  gap: 0.875rem;
+}
+@media (min-width: 40rem) {
+  .me-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.me-tile {
+  display: flex;
+  min-height: 4rem;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  padding: 0.875rem 1rem;
+  transition:
+    border-color 200ms,
+    background-color 200ms;
+}
+.me-tile:hover {
+  border-color: color-mix(in oklab, var(--color-brand-700) 50%, transparent);
+}
+.me-tile-lead {
+  border-color: var(--color-brand-200);
+  background: color-mix(in oklab, var(--color-brand-50) 70%, var(--color-surface));
+}
+.me-tile-lead:hover {
+  background: var(--color-brand-50);
+}
+.me-tile-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.5rem;
+  background: var(--color-surface-muted);
+  color: var(--color-slate-900);
+}
+.me-tile:hover .me-tile-icon {
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+.me-tile-lead .me-tile-icon,
+.me-tile-lead:hover .me-tile-icon {
+  background: var(--color-primary);
+  color: #fff;
+}
+.me-tile-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+.me-tile-title {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+.me-tile-lead .me-tile-title {
+  color: var(--color-brand-900);
+}
+.me-tile-help {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--color-slate-700);
+}
+.me-tile-arrow {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--color-slate-600);
+  transition: transform 200ms;
+}
+.me-tile-lead .me-tile-arrow {
+  color: var(--color-brand-700);
+}
+.me-tile:hover .me-tile-arrow {
+  transform: translateX(2px);
+  color: var(--color-brand-700);
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-tile-arrow {
+    transition: none;
+  }
+}
+
+/* Next appointment and the latest prescription beside the clinic, from 1024 px (7 | 5). */
+.me-home-grid,
+.me-home-main,
+.me-home-side {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}
+@media (min-width: 64rem) {
+  .me-home-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 1.5rem;
+  }
+}
+/* An inset row: the empty next appointment, the latest prescription. */
+.me-empty,
+.me-mint {
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--color-surface-muted) 60%, var(--color-surface));
+  padding: 1rem 1.25rem;
+}
+.me-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.me-mint {
+  border-color: var(--color-brand-200);
+  background: color-mix(in oklab, var(--color-brand-50) 60%, var(--color-surface));
+}
+.me-portal-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background: var(--color-primary);
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+}
+.me-portal-button:hover {
+  background: var(--color-primary-hover);
+}
