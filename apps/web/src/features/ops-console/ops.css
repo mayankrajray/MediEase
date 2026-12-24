@@ -22,7 +22,7 @@
 
 /* ---- The frame (Shell with `frameClass="ops-frame"`) ---- */
 
-/* The sidebar's brand bar: 64 px tall, a rule under it, the emblem in a teal tile. */
+/* The sidebar's brand bar: 64 px tall, a rule under it, the MediEase logo. */
 .ops-frame .sidebar-head {
   height: 4rem;
   flex-shrink: 0;
