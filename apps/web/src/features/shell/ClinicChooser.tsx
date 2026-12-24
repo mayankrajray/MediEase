@@ -44,10 +44,10 @@ export function ClinicChooser({ next }: { next: string }) {
 
   return (
     <AuthFrame>
-    <div className="space-y-6 p-6 sm:p-8">
-      <div className="space-y-1">
-        <h1 className="heading-5">Choose a clinic</h1>
-        <p className="text-pretty text-slate-700">
+    <div className="me-auth-section space-y-5">
+      <div>
+        <h1 className="me-auth-title">Choose a clinic</h1>
+        <p className="me-auth-lead">
           {identity.user.full_name}, you belong to more than one clinic. Pick the one you want to work in.
           You can switch at any time from the header.
         </p>

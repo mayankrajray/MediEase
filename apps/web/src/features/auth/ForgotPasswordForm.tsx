@@ -52,8 +52,8 @@ export type { AccountKind } from "./useForgotPassword";
   }
 
   return (
-    <section aria-labelledby="forgot-heading" className="space-y-6 p-6 sm:p-8">
-      <h1 id="forgot-heading" className="heading-5">
+    <section aria-labelledby="forgot-heading" className="me-auth-section space-y-5">
+      <h1 id="forgot-heading" className="me-auth-title">
         {words.heading}
       </h1>
       {sent ? (
@@ -68,7 +68,7 @@ export type { AccountKind } from "./useForgotPassword";
         </p>
       ) : (
         <>
-          <p className="text-pretty text-slate-700">{words.help}</p>
+          <p className="me-auth-lead !mt-1.5">{words.help}</p>
           {error !== null && (
             <ErrorNotice
               id="forgot-error"
@@ -93,15 +93,15 @@ export type { AccountKind } from "./useForgotPassword";
               error={emailError}
               inputRef={emailRef}
             />
-            {/* Staff pages share staff sign-in's frame and its dark button (auth-frame.css); patient pages stay teal. */}
-            <Button type="submit" variant="primary" size="lg" className={kind === "staff" ? "me-btn-dark w-full" : "w-full"} loading={submitting}>
+            {/* The sign-in frame's ink button (auth-frame.css), for staff and patients (M10-P3). */}
+            <Button type="submit" variant="primary" size="lg" className="me-btn-dark me-btn-tall w-full" loading={submitting}>
               {submitting ? words.sending : words.send}
             </Button>
           </form>
         </>
       )}
-      <p className="text-sm text-slate-700">
-        <Link href={signInHref} className="font-semibold text-brand-800 underline underline-offset-2">
+      <p className="me-signin-foot text-center">
+        <Link href={signInHref} className="me-signin-link">
           {words.back}
         </Link>
       </p>

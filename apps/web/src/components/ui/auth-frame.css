@@ -495,3 +495,46 @@
 .me-auth-dialog-cancel:hover {
   background: #f1f5f6;
 }
+/* The other pages in the card (forgot and reset password, invitation, clinic chooser, patient
+   sign-up, email verification), in the sign-in page's style: a centred title and line under the
+   logo, the shared fields (components/ui/Field.tsx) at 44 px with 12 px corners and the teal
+   focus ring, the ink button and a centred foot link. */
+.me-auth-section {
+  margin-top: 1.5rem;
+}
+.me-auth-title {
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.75rem;
+  letter-spacing: -0.02em;
+  color: #172b35;
+  text-wrap: balance;
+}
+.me-auth-lead {
+  margin-top: 0.375rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #4a5f6a;
+  text-wrap: pretty;
+}
+.me-auth-body input:not([type="checkbox"], [type="radio"], .me-signin-input) {
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+  box-shadow: none;
+}
+.me-auth-body input:not([type="checkbox"], [type="radio"], .me-signin-input):focus-visible {
+  border-color: #0f766e;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(15 118 110 / 0.2);
+}
+.me-auth-body input + button[aria-pressed] {
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+}
+.me-auth-body label {
+  color: #172b35;
+}
