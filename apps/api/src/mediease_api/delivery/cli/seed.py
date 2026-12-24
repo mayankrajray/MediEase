@@ -47,6 +47,8 @@ from mediease_api.bootstrap import (
 )
 from mediease_api.config.settings import AppEnv, load_settings
 from mediease_api.delivery.cli.seed_ops import OpsSeedReport, seed_ops_history
+from mediease_api.delivery.cli.seed_portal import PATIENT_EMAIL, seed_portal_history
+from mediease_api.delivery.cli.seed_portal import SLUG as PORTAL_SLUG
 from mediease_api.domain.appointments.appointment import Appointment
 from mediease_api.domain.appointments.queue import transition
 from mediease_api.domain.appointments.status import AppointmentStatus
@@ -176,6 +178,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="skip the ops console's clinics, messages and applications (seed_ops.py)",
     )
+    parser.add_argument(
+        "--without-portal-history",
+        action="store_true",
+        help="skip the patient portal's clinic and linked patient login (seed_portal.py)",
+    )
     args = parser.parse_args(argv)
 
     settings = load_settings()
@@ -218,6 +225,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     )
 
+    # M10-P4 (issue #106): a linked patient login with visits, bills and reminders (seed_portal.py).
+    portal_added = not args.without_portal_history and seed_portal_history(
+        deps, password=args.password
+    )
+
     for spec in created:
         emails = ", ".join(person.email for person in spec.members)
         print(f"seed: created '{spec.slug}' with users: {emails}")
@@ -235,6 +247,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"seed: added {ops_report.messages} WhatsApp messages (not sent, or priced)")
     if ops_report.applications:
         print(f"seed: added {ops_report.applications} clinic applications (each queue)")
+    if portal_added:
+        print(f"seed: imported '{PORTAL_SLUG}' with patient login {PATIENT_EMAIL} (patient app)")
     if created:
         print(f"seed: ops user: {_OPS.email}")
         print("seed: sign in with any of them and the demo password (see docs/RUNBOOK.md §1)")

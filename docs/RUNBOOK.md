@@ -80,6 +80,7 @@ demo password above (local only; `--password` overrides it):
 | `sample-clinic-two` | `owner@sample-clinic-two.example`, and `doctor@sample-clinic.example` again as a second membership |
 | `sample-family-clinic` (M6a-P6) | `owner@sample-family-clinic.example` (a practising owner: Owner with a linked doctor profile, so the Owner / Doctor switch shows), `doctor@` and `desk@sample-family-clinic.example` |
 | (no clinic) | `ops@mediease.example` |
+| `gulmohar-family-clinic` (M10-P4) | patient app: `patient@mediease.example` (Neha Kapoor, at `/sign-in?role=patient`) |
 
 Every seeded doctor gets a Monday–Saturday 10:00–13:00 schedule (15-minute slots, or 40 tokens in token mode), once,
 so `GET /api/v1/sessions?date=<a weekday>` has sessions to show. On `/queue` (M3-P5) the front desk books with *Book*,
@@ -108,6 +109,14 @@ one clinic application in each review queue (Waiting, Under review, Decided). Si
 idempotent **per clinic**: a clinic that exists is left alone, so a database seeded before
 `sample-clinic-two` existed only gains the new clinic (`make seed` again adds
 `sample-family-clinic` to an older database).
+
+M10-P4 (issue #106): `make seed` also gives the patient app a signed-in patient
+(`seed_portal.py`, once): `gulmohar-family-clinic`, imported through the clinic importer, with
+Neha Kapoor's five past visits over six weeks, each prescribed and billed (paid by Cash, UPI,
+Cash and UPI, Card, and the latest still due), a follow-up and an appointment three days ahead,
+and the notices her app would have shown (each prescription ready, the appointment confirmed).
+Sign in on the Patient tab as `patient@mediease.example` with the demo password.
+`--without-portal-history` skips this part.
 
 **`make up` fails with `CFG_INVALID ... JWT_SIGNING_KEY`** (or Compose says
 `set JWT_SIGNING_KEY in .env`): `.env` was created before M1-P2. Set `JWT_SIGNING_KEY` in `.env`
