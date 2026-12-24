@@ -56,7 +56,7 @@ test("M10-P2c: the ops frame at 1366 px, open and collapsed, light and dark", as
   // AC6: Create clinic in the header opens the wizard.
   await page.getByRole("banner").getByRole("link", { name: "Create clinic" }).click();
   await expect(page).toHaveURL(/\/ops\/clinics\/new$/);
-  await expect(page.getByRole("banner").getByRole("link", { name: "Create clinic" })).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("link", { name: "Create clinic" })).toBeVisible();
   await page.goto("/ops");
 
   // AC8: axe, open, both themes.

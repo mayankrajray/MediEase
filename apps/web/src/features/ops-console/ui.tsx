@@ -18,14 +18,14 @@ type ClinicStatus = "ACTIVE" | "SUSPENDED" | "ONBOARDING";
 export function StatusBadge({ status }: { status: ClinicStatus }) {
   if (status === "ACTIVE") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-900">
+      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-900">
         <span aria-hidden="true" className="size-1.5 rounded-full bg-brand-700" />
         Active
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800">
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800">
       <span aria-hidden="true" className="size-1.5 rounded-full bg-slate-500" />
       {status === "SUSPENDED" ? "Suspended" : "Setting up"}
     </span>
@@ -206,10 +206,21 @@ export function OpsToastProvider({ children }: { children: ReactNode }) {
 
 export const useOpsToast = (): ((text: string) => void) => useContext(ToastContext);
 
-/** A page's heading and sub-line, as each ops screen opens. */
-export function OpsHeading({ title, sub, children }: { title: string; sub: ReactNode; children?: ReactNode }) {
+/** A page's heading and sub-line, as each ops screen opens; its controls sit level with the heading
+ * (`center`, Clinics and Applications) or with the sub-line's foot (`end`, Usage and Costs). */
+export function OpsHeading({
+  title,
+  sub,
+  align = "end",
+  children,
+}: {
+  title: string;
+  sub: ReactNode;
+  align?: "center" | "end";
+  children?: ReactNode;
+}) {
   return (
-    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div className={cx("flex flex-col justify-between gap-4 sm:flex-row", align === "center" ? "sm:items-center" : "sm:items-end")}>
       <div>
         <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
         <p className="mt-0.5 text-sm text-slate-600">{sub}</p>

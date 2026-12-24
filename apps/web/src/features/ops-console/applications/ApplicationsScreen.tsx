@@ -58,7 +58,11 @@ export function ApplicationsScreen() {
 
   return (
     <section className="space-y-6" aria-label="Clinic applications">
-      <OpsHeading title="Clinic applications" sub="Review incoming clinic applications and doctor registrations before going live.">
+      <OpsHeading
+        title="Clinic applications"
+        sub="Review incoming clinic applications and doctor registrations before going live."
+        align="center"
+      >
         {isAdmin && (
           <Link
             href="/ops/clinics/new"
@@ -153,7 +157,7 @@ export function ApplicationsScreen() {
                       {a.clinic_name}, {a.city}
                     </p>
                     <p className="text-xs text-slate-600">
-                      {a.doctors} {a.doctors === 1 ? "doctor" : "doctors"} · confirmed {formatDateTime(a.email_verified_at, "Asia/Kolkata")} IST
+                      {a.doctors} {a.doctors === 1 ? "doctor" : "doctors"} · confirmed {formatDateTime(a.email_verified_at, "Asia/Kolkata")}
                     </p>
                   </div>
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800">{STATUS_LABELS[a.status]}</span>
