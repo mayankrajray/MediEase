@@ -420,7 +420,7 @@ step and nothing prunes the table today.
 
 ### 19. Google sign-in and patient accounts (M6a-P3)
 **Locally (no Google client yet, L-09):** `GOOGLE_OIDC_PROVIDER=fake` (the default). Type an
-email on `/sign-in` or `/portal/sign-in`, then press *Continue with Google*: the fake signs that
+email on `/sign-in` or its patient tab `/sign-in?role=patient` (M10-P3; `/portal/sign-in` forwards there), then press the Google button: the fake signs that
 email in as a Google-verified identity. A seeded staff email (`doctor@sample-clinic.example`)
 lands on Today; any other email on the staff page gets "No MediEase staff account uses this
 Google address"; on the portal any email gets a Google patient account. The API refuses to start
@@ -437,7 +437,7 @@ with the authorized redirect URI `PUBLIC_BASE_URL` + `/api/v1/auth/google/callba
 portal and Google sign-in"). Common causes: the 10-minute flow cookie expired (start again), a
 redirect URI that does not match the Google client exactly, or a staff address nobody invited.
 
-**A patient forgot their password:** *Forgot password?* on `/portal/sign-in` (M6a-P4, §20). A
+**A patient forgot their password:** *Forgot password?* on the sign-in page's patient tab opens a dialog that sends the link (M6a-P4, §20; M10-P3); `/portal/forgot-password` does the same. A
 Google-only account is emailed a reminder to use *Continue with Google*.
 
 ---
