@@ -38,8 +38,9 @@ import { PORTAL_CSRF_COOKIE } from "@/lib/api/csrf";
 
 import { withSessionRefresh, type RefreshDeps } from "./refresh";
 
-// M10-P3: the patient tab of the one sign-in page (src/lib/auth/sign-in-paths.ts).
-export { PATIENT_SIGN_IN_PATH as PORTAL_SIGN_IN_PATH } from "./sign-in-paths";
+// M10-P3: the patient tab of the one sign-in page, as in src/lib/auth/sign-in-paths.ts. Written
+// out here, not imported: every portal page loads this module, and each module adds bytes (NFR-02).
+export const PORTAL_SIGN_IN_PATH = "/sign-in?role=patient";
 export const PORTAL_HOME_PATH = "/portal";
 
 const PORTAL: RefreshDeps = {
