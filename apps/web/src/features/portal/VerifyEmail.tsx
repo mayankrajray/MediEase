@@ -58,7 +58,7 @@ export function VerifyEmail({ token, language = "en" }: { token: string; languag
         </p>
       ) : (
         <>
-          <p className="me-auth-lead !mt-1.5">{words.help}</p>
+          <p className="me-auth-lead">{words.help}</p>
           {error !== null && (
             <ErrorNotice
               id="verify-error"

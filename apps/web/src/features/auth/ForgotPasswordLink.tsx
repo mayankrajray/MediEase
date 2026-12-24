@@ -1,22 +1,19 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import type { FormWords } from "@/lib/i18n/portal";
 import type { ForgotDialogWords } from "@/lib/i18n/sign-in";
 
+import { ForgotPasswordDialog } from "./ForgotPasswordDialog";
 import type { AccountKind } from "./useForgotPassword";
-
-// Loaded on the first click, so the dialog adds nothing to the sign-in page's first load (NFR-02).
-const ForgotPasswordDialog = dynamic(() => import("./ForgotPasswordDialog").then((m) => m.ForgotPasswordDialog), {
-  ssr: false,
-});
 
 /**
  * "Forgot password?" beside the sign-in page's Password label (M10-P3). A real link to the
  * forgot-password page, so it works before the page's script has run; once it has, a click opens
- * the dialog instead (ForgotPasswordDialog), with the sign-in field's email filled in.
+ * the dialog instead (ForgotPasswordDialog), with the sign-in field's email filled in. It is
+ * imported, not lazy-loaded: a lazy import made Turbopack regroup the chunks every portal page
+ * shares, and /portal/account went past 200 KB (NFR-02, 24 Dec 2026).
  */
 export function ForgotPasswordLink({
   kind,

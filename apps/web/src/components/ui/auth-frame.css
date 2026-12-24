@@ -537,4 +537,10 @@
 }
 .me-auth-body label {
   color: #172b35;
+}/* A title followed by its line sits close to it, inside a `space-y` section too. */
+.me-auth-title:has(+ .me-auth-lead) {
+  margin-block-end: 0.375rem;
+}
+.me-auth-title + .me-auth-lead {
+  margin-top: 0;
 }
