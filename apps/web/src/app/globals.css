@@ -1,106 +1,12 @@
 @import "tailwindcss";
+/* M10-P2c (issue #102): the design tokens and the dark variant live in theme.css, which the ops
+   console's own stylesheet reads too (it cannot read this file: the @source rule below would
+   hide its sources from it). */
+@import "./theme.css";
 /* M10-P2c (issue #102): the ops console's screens are styled from their own sheet
    (features/ops-console/ops.css, loaded by the (ops) layout only), so their classes stay out of
    the stylesheet every page loads, the patient portal's 200 KB budget included (NFR-02). */
 @source not "../features/ops-console";
-
-/* M7c-P7 design tokens (DESIGN.md): Modern Healthcare SaaS. These CSS variables are the single
-   source of truth for colour, type, radius, elevation and motion.
-
-   - The brand scale is built on the logo's teal #147D72 (primary-700, 5.0:1 on white) and its
-     mint #DDF3EE (primary-100). `brand-*` stays the class name, so every screen moved at once.
-   - The neutral palette (`slate-*`) is retuned to the brand's blue-green greys: text #172B35,
-     borders #E8EEF1, page #F5F9F8. Each shade used for text keeps WCAG 2.1 AA on white and on
-     slate-100 (slate-500 4.6:1 there), and slate-400, the input border, keeps 3:1 (WCAG 1.4.11).
-   - Semantic names (`surface`, `line`, `ink`, `success`, …) are for new and redesigned code.
-   - Manrope is self-hosted (src/app/fonts, OFL), 25 KB, Latin only, as `font-brand` on the clinic,
-     ops, sign-in, apply and landing surfaces (src/app/fonts.ts). Patient pages keep the system
-     stack (`font-sans`) to stay inside their 200 KB budget. Devanagari falls back to Noto Sans
-     Devanagari or the phone's own font. */
-@theme {
-  --font-sans:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari",
-    "Helvetica Neue", Arial, sans-serif;
-
-  --color-brand-50: #f0f9f7;
-  --color-brand-100: #ddf3ee;
-  --color-brand-200: #b8e5dc;
-  --color-brand-300: #86d0c2;
-  --color-brand-400: #4fb3a3;
-  --color-brand-500: #279585;
-  --color-brand-600: #178174;
-  /* Filled buttons and links: #0f766e, a shade under the logo's #147d72, so white text on it is
-     5.5:1 (WCAG AA) everywhere it is used. */
-  --color-brand-700: #0f766e;
-  --color-brand-800: #10645c;
-  --color-brand-900: #0e504a;
-  --color-brand-950: #082f2c;
-
-  --color-slate-50: #f5f9f8;
-  --color-slate-100: #eef3f5;
-  --color-slate-200: #e8eef1;
-  --color-slate-300: #c9d4da;
-  --color-slate-400: #7d8e97;
-  --color-slate-500: #5f7079;
-  --color-slate-600: #55666f;
-  --color-slate-700: #4a5f6a;
-  --color-slate-800: #20363f;
-  --color-slate-900: #172b35;
-  --color-slate-950: #0f1f27;
-
-  /* Semantic names (DESIGN.md §1). */
-  /* A warm off-white page behind white cards. */
-  --color-canvas: #fafaf7;
-  --color-surface: #ffffff;
-  /* A very light teal for alternate landing sections. */
-  --color-tint: #f0fdfa;
-  --color-surface-muted: #f1f5f6;
-  --color-line: #e8eef1;
-  --color-line-strong: #7d8e97;
-  --color-ink: #172b35;
-  --color-ink-secondary: #4a5f6a;
-  --color-ink-muted: #5f7079;
-  --color-attention: #e8a23a;
-  --color-success: #166534;
-  --color-success-soft: #e8f6ee;
-  --color-success-line: #a7ddbe;
-  --color-warning: #7a4e09;
-  --color-warning-soft: #fdf3e1;
-  --color-warning-line: #e8a23a;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
-  --color-danger-line: #f2b8b2;
-  --color-info: #1f5fad;
-  --color-info-soft: #eaf2fc;
-  --color-info-line: #b5cff0;
-
-  /* M10-P2a (issue #98): fills that keep white text at AA in both themes. In light they equal
-     brand-700/800, danger and success; in dark the brand scale turns light (for links, rings and
-     soft fills) and these stay the filled colours. */
-  --color-primary: #0f766e;
-  --color-primary-hover: #10645c;
-  --color-danger-fill: #b42318;
-  --color-success-fill: #166534;
-
-  /* The queue's status dots (StatusBadge). Fills beside words only, never text colour: on white
-     they are 2.1:1 (waiting), 2.8:1 (with doctor) and 2.5:1 (done). The badge itself stays a soft
-     fill with dark text. */
-  --color-status-waiting: #f59e0b;
-  --color-status-active: #0ea5e9;
-  --color-status-done: #10b981;
-
-  --radius-card: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(23 43 53 / 0.05), 0 1px 3px rgb(23 43 53 / 0.06);
-  --shadow-pop: 0 8px 24px rgb(23 43 53 / 0.12);
-  --shadow-modal: 0 16px 48px rgb(23 43 53 / 0.18);
-
-  /* DESIGN.md §4: weighted, decelerating motion. */
-  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* M10-P2a (issue #98): `dark:` utilities follow the `dark` class on <html> (lib/theme/theme.ts),
-   not the device setting directly, so the Appearance choice wins. */
-@custom-variant dark (&:where(.dark, .dark *));
 
 /* M10-P2a (issue #98; DESIGN.md §1a; mediease_dark_mode_design.md §1): the dark theme. Every
    colour class reads these variables, so redefining them under `html.dark` turns each screen dark

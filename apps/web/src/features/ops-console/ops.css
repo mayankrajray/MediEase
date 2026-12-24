@@ -9,9 +9,16 @@
  * Below the utilities: the frame's ops look on the shared Shell (brand bar, nav type, header
  * height, page width), as plain CSS keyed on `.ops-frame`, which OpsShell sets.
  */
-@reference "../../app/globals.css";
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "./";
+@reference "tailwindcss/theme.css";
+@reference "../../app/theme.css";
+/* Only the theme, not globals.css: that file's `@source not` for this folder would come along and
+   hide these sources (found 24 Dec 2026 by comparing screenshots with the mockup). */
+@tailwind utilities source(none);
+/* Every source, not only this folder: this sheet loads after globals.css, so a class in both (say
+   `hidden`) must come here in Tailwind's own order beside every other class the ops pages use
+   (the shell's `lg:flex`), or the later copy wins out of order. Ops pages only, so the patient
+   portal's sheet does not grow. */
+@source "../../";
 
 /* ---- The frame (Shell with `frameClass="ops-frame"`) ---- */
 
@@ -142,5 +149,27 @@
   }
   html.sidebar-collapsed .ops-frame .sidebar-head {
     padding-inline: 0.75rem;
+  }
+}
+/* On a phone the header is the mockup's: the menu as an icon (still named "Menu"), no logo beside
+   it, "MediEase Platform" and a labelled Create clinic. The light/dark switch does not fit at
+   360 px; on an ops phone it is on the Appearance page, in the menu. */
+.ops-frame .shell-menu {
+  padding: 0.5rem;
+}
+.ops-frame .shell-menu-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ops-frame .shell-brand-compact {
+  display: none;
+}
+@media (width < 40rem) {
+  .ops-frame .shell-theme {
+    display: none;
   }
 }
