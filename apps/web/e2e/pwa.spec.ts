@@ -44,7 +44,7 @@ test("M7e-E1: the manifest and its icons are valid and load without a session", 
   }
 
   // The staff and portal pages link the manifest and carry the theme colour (design §7 Q2, B);
-  // the landing page and search leave them out to stay within 200 KB.
+  // the landing page and search leave them out (they had no room under the then 200 KB limit).
   await page.goto("/portal/sign-in");
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#147d72");

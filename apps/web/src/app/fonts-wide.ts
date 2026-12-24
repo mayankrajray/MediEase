@@ -5,7 +5,7 @@ import localFont from "next/font/local";
  * (./fonts.ts) but never preloaded. A module of its own, because Next.js preloads every font
  * declared in a module a route imports. The frame (components/ui/auth-frame.css) uses it from
  * 768 px only, and a browser downloads a font only for text drawn in it, so phones keep the system
- * font and the patient pages' 200 KB budget (NFR-02).
+ * font and the patient pages' 300 KB budget (NFR-02).
  */
 const manropeWide = localFont({
   src: "./fonts/manrope-latin-wght.woff2",

@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { DOCTOR_NAME, googleSignInThenReturn, phone, SLUG } from "./booking-support";
-import { expectAccessible, firstLoadBytes, noHorizontalScroll } from "./portal-support";
+import { expectAccessible, firstLoadBytes, noHorizontalScroll, PATIENT_PAGE_BUDGET } from "./portal-support";
 
 /**
  * M6c-P5..P8 (FR-LND-01..03, FR-DIS-01..08; spec discovery AC1, AC5, AC6): a signed-out visitor at
@@ -11,11 +11,8 @@ import { expectAccessible, firstLoadBytes, noHorizontalScroll } from "./portal-s
  * a plain not-found.
  */
 
-const BUDGET = 200 * 1024;
-// The landing page only (#82, the developer, 27 Nov 2026): 210 KB, for the hero's 2 KB drawing and
-// its layout, which left `/` a few hundred bytes from 200 KB. NFR-02's 200 KB is for the patient
-// prescription page; every other page here keeps 200 KB.
-const LANDING_BUDGET = 210 * 1024;
+// NFR-02 v1.4: one limit for every page here, the landing page included (it had 210 KB, #82).
+const BUDGET = PATIENT_PAGE_BUDGET;
 
 async function light(browser: Browser, page: Page, heading: string | RegExp, budget = BUDGET): Promise<void> {
   await noHorizontalScroll(page);
@@ -40,7 +37,7 @@ test.describe("discovery at 360 px", () => {
     await expect(h1).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index, follow/);
     await expect(page.getByRole("link", { name: "Apply to join MediEase" }).first()).toHaveAttribute("href", "/apply");
-    await light(browser, page, (await h1.textContent()) ?? "", LANDING_BUDGET);
+    await light(browser, page, (await h1.textContent()) ?? "");
     const lcp = await page.evaluate(
       () =>
         new Promise<number>((resolve) => {

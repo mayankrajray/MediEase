@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 import { askFor, clinicClock, lonelySession, type Lonely } from "./booking-support";
-import { expectAccessible, firstLoadBytes, noHorizontalScroll } from "./portal-support";
+import { expectAccessible, firstLoadBytes, noHorizontalScroll, PATIENT_PAGE_BUDGET } from "./portal-support";
 import { DESK, newPatient, openQueue, sessionRunningNow, signInApi, signInAs } from "./queue-support";
 
 /**
@@ -122,11 +122,11 @@ test("AC27: the live link follows the queue as the desk moves it", async ({ page
   await expect(p.page.locator("body")).not.toContainText(before.name);
   await expectAccessible(p.page);
   await noHorizontalScroll(p.page);
-  // NFR-02: a patient-facing page under 200 KB on a first visit.
+  // NFR-02: a patient-facing page under 300 KB on a first visit.
   const bytes = await firstLoadBytes(browser, p.page, new URL(link.url).pathname, async (f) => {
     await expect(f.getByRole("heading", { level: 2, name: /^Your token: / })).toBeVisible();
   });
-  expect(bytes).toBeLessThan(200 * 1024);
+  expect(bytes).toBeLessThan(PATIENT_PAGE_BUDGET);
   const ahead = await aheadOf(p.page);
   expect(ahead).toBeGreaterThanOrEqual(1);
 

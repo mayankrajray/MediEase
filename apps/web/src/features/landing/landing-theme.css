@@ -1,6 +1,6 @@
 /*
  * #82: the landing page's colours and depth, from the developer's redesign. Imported by
- * Landing.tsx only, so no other page (the patient pages' 200 KB budget) loads it.
+ * Landing.tsx only, so no other page (the patient pages' 300 KB budget) loads it.
  *
  * - `.me-hero-bg`: an airy gradient behind the hero: clinical ice-teal from the top left, a gentle
  *   sky blue from the bottom right, over an off-white that fades into the page's canvas, so the

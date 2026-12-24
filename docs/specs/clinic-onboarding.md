@@ -292,7 +292,7 @@ P2 and P3 (contract 0.37.0, 0.38.0):
 All three answer `Cache-Control: no-store`; the public two also `X-Robots-Tag: noindex`.
 
 ## 6. UI notes
-- `/apply` (public, 360 px first, under 200 KB, English only, D2): choose *A clinic* or *A doctor with my
+- `/apply` (public, 360 px first, under 300 KB, English only, D2): choose *A clinic* or *A doctor with my
   own practice*; then the clinic, the owner, the doctors (add up to 10; for each, the certificate
   picker accepting `.pdf,.jpg,.jpeg,.png`), a review step, *Submit*. Errors next to their field
   and summarised at the top; the step keeps what was typed when going back.

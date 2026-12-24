@@ -20,7 +20,7 @@ export const viewport = PWA_VIEWPORT;
  * M10-P3 (issue #104): the same card as staff sign-in (AuthFrame), with the language switch above
  * it. It also renders the sign-in page's patient tab, `/sign-in?role=patient` (src/proxy.ts). The
  * brand font is used from 768 px only and never preloaded (src/app/fonts-wide.ts), so a phone
- * keeps the system font and the 200 KB budget (NFR-02).
+ * keeps the system font and the 300 KB budget (NFR-02).
  */
 export default async function PortalAuthLayout({ children }: Readonly<{ children: ReactNode }>) {
   const language = parsePortalLanguage((await cookies()).get(PORTAL_LANGUAGE_COOKIE)?.value);

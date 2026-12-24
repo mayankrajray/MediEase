@@ -60,7 +60,7 @@ stateDiagram-v2
 - **R3** Hours are derived from the doctors' active weekly blocks: per doctor and for the clinic,
   by weekday, in the clinic's time zone. Leave and exceptions show in availability, not in hours.
 - **R4** The page is in English or Hindi (the portal's language switch and `me_pt_lang`), loads
-  under 200 KB at 360 px and passes the automated accessibility check (NFR-02, NFR-10, NFR-11).
+  under 300 KB at 360 px and passes the automated accessibility check (NFR-02, NFR-10, NFR-11).
 - **R5** The page offers *Share on WhatsApp* and *Copy link*; its Open Graph tags carry the
   clinic's name and address only (FR-PUB-04). It is `noindex` until M6c (FR-DIS-06, L-04).
 

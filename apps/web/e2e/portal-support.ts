@@ -80,6 +80,12 @@ export async function issuedPrescription(
 
 export { SAMPLE };
 
+/**
+ * NFR-02 (PRD v1.4, M10-P4): every patient page under 300 KB on a first visit (was 200 KB). The
+ * one limit every journey checks; raise it only with the PRD.
+ */
+export const PATIENT_PAGE_BUDGET = 300 * 1024;
+
 /** NFR-02: bytes on the wire for a first visit in a fresh browser with this page's session. */
 export async function firstLoadBytes(browser: Browser, page: Page, path: string, ready: (p: Page) => Promise<void>): Promise<number> {
   const fresh = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 360, height: 640 } });

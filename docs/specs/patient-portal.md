@@ -122,7 +122,7 @@ stateDiagram-v2
   message and the Ref.
 - **R22** Times are stored in UTC and shown in each clinic's time zone, which the portal API
   returns with the clinic.
-- **R23** **Budget (NFR-02).** Each portal screen's first load is under 200 KB transferred at
+- **R23** **Budget (NFR-02).** Each portal screen's first load is under 300 KB transferred at
   360 px. No analytics or tracking scripts.
 - **R24** **Accessibility (NFR-10).** WCAG 2.1 AA: labelled controls, visible focus, focus moved
   to errors, status in text as well as colour, targets at least 44 px, `lang` set to the page's
@@ -181,7 +181,7 @@ Developer decisions D1–D9 (design note "Medicine planner: the developer's deci
   never a medicine, dose or instruction.
 - **R42** Every planner word is in the account's language; medicine names, doses and the doctor's
   own text are shown as written.
-- **R43** Each planner screen loads under 200 KB at 360 px and passes the automated accessibility
+- **R43** Each planner screen loads under 300 KB at 360 px and passes the automated accessibility
   check in both languages.
 - **R44** Prescriptions with no current version for a linked record (none issued) give an empty
   plan with "No medicines from your prescriptions yet".
@@ -262,7 +262,7 @@ See API.md "Patient portal" and `contracts/openapi.yaml` 0.29.0. P3b (0.32.0): `
   page as the prescription link and can download the PDF.
 - **AC10 (FR-PRT-04, NFR-11)** Given the switch set to Hindi, then every portal screen is in Hindi,
   and after signing in on another browser it is still Hindi.
-- **AC11 (NFR-02, NFR-10)** Each portal screen at 360 px loads under 200 KB, has no horizontal
+- **AC11 (NFR-02, NFR-10)** Each portal screen at 360 px loads under 300 KB, has no horizontal
   overflow and passes the automated accessibility check in English and Hindi.
 - **AC12 (R20)** Given the patient unlinks a clinic from *Account*, then that clinic disappears
   from every screen at once.
@@ -374,7 +374,7 @@ notices left for M7, and the clarifications written into R55, R58, R63, R65 and 
   `CANCELLED`. Never a name, phone, reason or age, nor anything about other patients.
 - **R71** The public route has an ETag, `Cache-Control: no-store`, `noindex`, and the prescription
   link's rate limits; an expired or invalid token is 410 / 404 with plain words.
-- **R72** `/q/{token}` shows the state in English or Hindi at 360 px, under 200 KB, refreshing
+- **R72** `/q/{token}` shows the state in English or Hindi at 360 px, under 300 KB, refreshing
   every 20 seconds while visible, with the time of the last update.
 
 ### Storage and contract

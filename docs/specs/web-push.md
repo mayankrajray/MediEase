@@ -174,7 +174,7 @@ E1: the install card and the iPhone steps on staff Today and the portal's Home a
 update banner; the offline page. E5: the *Pop-up alerts on this device* card (portal Account, staff
 Settings → Notifications) and a *Pop-up alert* switch per kind. "Pop-up alert" is the word people
 see; "push" stays in code and docs. The portal card loads only when Account renders, so pages
-that link to Account stay within 200 KB.
+that link to Account stay within 300 KB.
 
 ## 7. Events and side effects
 | Trigger | Audit action | Job enqueued | Analytics event |

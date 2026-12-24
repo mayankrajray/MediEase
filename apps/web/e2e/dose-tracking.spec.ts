@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { expectAccessible, firstLoadBytes, issuedLink, noHorizontalScroll, signInWithGoogle } from "./portal-support";
+import { expectAccessible, firstLoadBytes, issuedLink, noHorizontalScroll, PATIENT_PAGE_BUDGET, signInWithGoogle } from "./portal-support";
 
 /**
  * M6b-P3b (patient portal R45-R48, AC19, AC20) at 360 px: the linked patient marks today's morning
  * dose Taken, changes it to Skipped, sees only "contact your clinic" with the call, and finds it in
- * the course's history with counts per state. Weight (< 200 KB), overflow and axe.
+ * the course's history with counts per state. Weight (< 300 KB), overflow and axe.
  */
 
 test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
@@ -54,5 +54,5 @@ test("M6b-P3b: mark a dose, change it, and see it in the history", async ({ page
     await expect(p.getByRole("heading", { level: 1, name: "My medicines" })).toBeVisible();
   });
   console.log(`NFR-02 /portal/medicines (with marks): ${bytes} bytes`);
-  expect(bytes).toBeLessThan(200 * 1024);
+  expect(bytes).toBeLessThan(PATIENT_PAGE_BUDGET);
 });

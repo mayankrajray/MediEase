@@ -7,7 +7,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { issuedLink } from "./portal-support";
+import { issuedLink, PATIENT_PAGE_BUDGET } from "./portal-support";
 
 async function noHorizontalScroll(page: Page) {
   const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
@@ -59,7 +59,7 @@ test("AC2: the sample opens at 360 px after the last-4 check, in English and Hin
   const total = loaded.reduce((sum, t) => sum + t.bytes, 0);
   console.log(`NFR-02 page weight: ${total} bytes in ${loaded.length} responses`, loaded.map((t) => `${t.bytes} ${new URL(t.url).pathname}`).join("; "));
   await fresh.close();
-  expect(total, "NFR-02: under 200 KB for the page and its assets").toBeLessThan(200 * 1024);
+  expect(total, "NFR-02: under 300 KB for the page and its assets").toBeLessThan(PATIENT_PAGE_BUDGET);
 
   await page.getByRole("link", { name: "हिन्दी में देखें" }).click();
   await expect(page.getByRole("heading", { name: "दवाइयाँ" })).toBeVisible();

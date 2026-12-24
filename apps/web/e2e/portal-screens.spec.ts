@@ -1,17 +1,17 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { expectAccessible, firstLoadBytes, issuedLink, noHorizontalScroll } from "./portal-support";
+import { expectAccessible, firstLoadBytes, issuedLink, noHorizontalScroll, PATIENT_PAGE_BUDGET } from "./portal-support";
 
 /**
  * M6b-P2 (FR-PRT-03, 04, 05, 07; NFR-02, 10, 11; spec AC7-AC12) at 360 px: a new account's fresh
  * dashboard; after *Save to my MediEase*, Home, Appointments and Prescriptions; Hindi kept on the
- * account; unlinking. Every screen is checked for weight (< 200 KB), overflow and axe.
+ * account; unlinking. Every screen is checked for weight (< 300 KB), overflow and axe.
  * Google is the fake provider on the local stack, which gives a verified account.
  */
 
 test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
 
-const BUDGET = 200 * 1024;
+const BUDGET = PATIENT_PAGE_BUDGET;
 
 async function checkScreen(page: Page, browser: Browser, heading: string | RegExp) {
   await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
@@ -22,7 +22,7 @@ async function checkScreen(page: Page, browser: Browser, heading: string | RegEx
     await expect(p.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   });
   console.log(`NFR-02 ${path}: ${bytes} bytes`);
-  expect(bytes, `NFR-02: ${path} under 200 KB`).toBeLessThan(BUDGET);
+  expect(bytes, `NFR-02: ${path} under 300 KB`).toBeLessThan(BUDGET);
 }
 
 async function signInWithGoogle(page: Page, email: string) {

@@ -1,6 +1,6 @@
 /*
  * M10-P2b (issue #100): the shared shell's sidebar collapses on desktop. Imported by Shell only, so
- * pages without the shell (the patient pages' 200 KB budget) never load it. `lib/shell/sidebar.ts`
+ * pages without the shell (the patient pages' 300 KB budget) never load it. `lib/shell/sidebar.ts`
  * puts `sidebar-collapsed` on <html>; from lg up that narrows the fixed column (class
  * `app-sidebar`) to a 4rem rail: the emblem, which is the "Show the sidebar" button, and the
  * links as icons.
