@@ -348,7 +348,7 @@ M6d-P4 (spec billing R43-R54; contract 0.46.0):
 | POST | `/api/v1/clinic/bills/{bill_id}/link/reset` | Unlock it after five wrong answers | FR-BIL-04 | Implemented (M6d-P4), `BILLING_MANAGE` |
 | GET | `/api/v1/public/links/{token}/receipt` | The amounts, after the last-4 check (`X-Link-View`) | FR-BIL-04 | Implemented (M6d-P4), public |
 | GET | `/api/v1/public/links/{token}/receipt.pdf` | The clinic's PDF, after the check | FR-BIL-04 | Implemented (M6d-P4), public |
-| GET | `/api/v1/portal/bills` | The linked records' issued bills | FR-BIL-04 | Implemented (M6d-P4), `@patient` |
+| GET | `/api/v1/portal/bills` | The linked records' issued bills; from M10-P4 each with `payment_modes`, how it was paid (`CASH`, `UPI`, `CARD`; names only, voided payments and refunds left out) | FR-BIL-04 | Implemented (M6d-P4; `payment_modes` 0.56.0), `@patient` |
 | GET | `/api/v1/portal/bills/{bill_id}/receipt.pdf` | One bill's receipt | FR-BIL-04 | Implemented (M6d-P4), `@patient` |
 
 `GET /api/v1/public/links/{token}` gains `purpose` (`RX_VIEW` or `RECEIPT`).
