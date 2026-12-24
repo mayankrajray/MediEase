@@ -65,7 +65,8 @@ test("M6b-P2: fresh dashboard, linked records, Hindi on the account, and unlinki
 
   // AC9: the prescription page and its PDF.
   await page.getByRole("navigation", { name: "Patient app" }).getByRole("link", { name: "Prescriptions" }).click();
-  await checkScreen(page, browser, "My prescriptions");
+  // M10-P4: the screen is "Prescriptions & bills" (mediease_patient_redesign.html).
+  await checkScreen(page, browser, "Prescriptions & bills");
   await page.getByRole("region", { name: "Sample Clinic" }).getByRole("link").first().click();
   // The medicine card (M6b-P3 adds the schedule, which names the medicine too).
   await expect(page.getByRole("listitem").filter({ hasText: "Syrup X" }).filter({ hasText: "How much" })).toBeVisible();
