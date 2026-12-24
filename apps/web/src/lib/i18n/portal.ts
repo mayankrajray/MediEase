@@ -296,6 +296,13 @@ export interface PortalStrings {
     readonly forgot: string;
     readonly newHere: string;
     readonly create: string;
+    /** M10-P3: the unified sign-in's patient tab (mediease_unified_signin_redesign.html). */
+    readonly emailPlaceholder: string;
+    readonly passwordPlaceholder: string;
+    readonly google: string;
+    readonly switchLabel: string;
+    readonly staffTab: string;
+    readonly patientTab: string;
   };
   readonly signUp: {
     readonly heading: string;
@@ -599,6 +606,12 @@ const EN: PortalStrings = {
     forgot: "Forgot password?",
     newHere: "New to MediEase?",
     create: "Create an account",
+    emailPlaceholder: "you@example.com",
+    passwordPlaceholder: "Enter your password",
+    google: "Continue with Google",
+    switchLabel: "Account type",
+    staffTab: "Clinic staff",
+    patientTab: "Patient",
   },
   signUp: {
     heading: "Create your health account",
@@ -899,6 +912,12 @@ const HI: PortalStrings = {
     forgot: "पासवर्ड भूल गए?",
     newHere: "MediEase पर नए हैं?",
     create: "खाता बनाएँ",
+    emailPlaceholder: "you@example.com",
+    passwordPlaceholder: "अपना पासवर्ड दर्ज करें",
+    google: "Google से जारी रखें",
+    switchLabel: "खाते का प्रकार",
+    staffTab: "क्लिनिक स्टाफ",
+    patientTab: "मरीज़",
   },
   signUp: {
     heading: "अपना हेल्थ खाता बनाएँ",

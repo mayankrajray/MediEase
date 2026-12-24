@@ -34,7 +34,7 @@ test("M6b-P1: staff invite a patient, a new account links, and a used invite is 
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
   const phone = await context.newPage();
   await phone.goto(invitePath);
-  await expect(phone).toHaveURL(/\/portal\/sign-in\?next=/);
+  await expect(phone).toHaveURL(/\/sign-in\?role=patient&next=/);
   await phone.getByRole("link", { name: "Create an account" }).click();
   await phone.getByLabel("Your name").fill(`${firstName} Patient`);
   await phone.getByLabel("Email").fill(`leela.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`);

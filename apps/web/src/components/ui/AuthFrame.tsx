@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import type { PortalLanguage } from "@/lib/i18n/portal";
+
 import { AuthHighlights } from "./AuthHighlights";
 import { Logo } from "./Logo";
 import "./auth-frame.css";
@@ -10,28 +12,43 @@ import "./auth-frame.css";
  * invitation, choosing a clinic, resetting a password. It is the page's `main`. M7c-P7 (M2): the
  * logo links back to the MediEase home page (a way back from every page).
  *
- * The developer's design (29 Nov 2026): one rounded card on a soft sage page. From tablet width
- * the left half is a mint panel with a doctor and a patient at a desk, and highlights to move
- * between (AuthHighlights); the right half has the MediEase logo over the form. On a phone the
- * drawing would push the form down, so the card is the logo and the form only. The frame's
- * one-off values live in `auth-frame.css`, which only these pages load (NFR-02).
+ * M10-P3 (issue #104, mediease_unified_signin_redesign.html): one 960 px card on a mint page, for
+ * staff and patients alike. From 768 px the left half is the highlights carousel
+ * (AuthHighlights); the right half has the MediEase logo over the page's own content (on the
+ * sign-in page: who it is for, the Clinic staff | Patient switch and the form). On a phone the
+ * card is the logo and the form only. `corner` sits above the card's top right (the patient
+ * pages' language switch); its row is kept on every page so switching tabs does not move the card.
+ * The frame's one-off values live in `auth-frame.css`, which only these pages load (NFR-02).
  */
-export function AuthFrame({ children }: { children: ReactNode }) {
+export function AuthFrame({
+  children,
+  language = "en",
+  corner,
+  className,
+}: {
+  children: ReactNode;
+  /** The carousel's language (the patient pages follow `me_pt_lang`; staff pages are English). */
+  language?: PortalLanguage;
+  corner?: ReactNode;
+  className?: string;
+}) {
   return (
-    <main className="me-auth-page flex min-h-screen w-full items-center justify-center p-4 sm:p-6">
+    <main lang={language} className={["me-auth-page flex min-h-screen w-full flex-col items-center justify-center", className].filter(Boolean).join(" ")}>
+      <div className="me-auth-corner flex w-full items-center justify-end">{corner}</div>
       <div className="me-auth-card grid w-full overflow-hidden md:grid-cols-2">
-        <div className="me-auth-art relative select-none flex-col items-center justify-center text-center">
-          {/* A static, decorative drawing; next/image has nothing to optimise in an SVG. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/sign-in-care.svg" alt="" width={420} height={340} className="mb-5 h-auto w-full" />
-          <AuthHighlights />
+        <div className="me-auth-art relative select-none">
+          <AuthHighlights language={language} />
         </div>
 
-        <div className="me-auth-form flex flex-col items-center justify-center py-6">
-          <Link href="/" className="rounded-lg p-1">
-            <Logo size="md" />
-          </Link>
-          <div className="me-auth-body w-full">{children}</div>
+        <div className="me-auth-form flex flex-col justify-center">
+          <div className="me-auth-body mx-auto w-full">
+            <div className="flex justify-center">
+              <Link href="/" className="me-auth-logo rounded-lg p-1">
+                <Logo size="md" />
+              </Link>
+            </div>
+            {children}
+          </div>
         </div>
       </div>
     </main>

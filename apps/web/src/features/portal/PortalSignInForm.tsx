@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { looksLikeEmail, PasswordField, TextField } from "@/components/ui/Field";
+import { looksLikeEmail } from "@/components/ui/Field";
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
 import { GoogleButton } from "@/features/auth/GoogleButton";
+import { SignInPasswordField, SignInTextField } from "@/features/auth/SignInFields";
+import { SignInIntro } from "@/features/auth/SignInIntro";
 import { AUTH_LOCKED, isRetryable } from "@/features/auth/messages";
 import { ApiError, apiPost } from "@/lib/api/client";
 import { formWords, type PortalLanguage, portalStrings } from "@/lib/i18n/portal";
@@ -22,6 +24,9 @@ import { PORTAL_SIGN_IN_REASONS, PRT_INVALID_CREDENTIALS, type PortalSignInReaso
  * M7c-P7 (M2; DESIGN.md §8a): the email is checked when the person leaves it and both fields
  * before sending, with the reason under the field in the page's language; the password can be
  * shown; a wrong password keeps the email and marks the password.
+ *
+ * M10-P3 (issue #104): the patient tab of the one sign-in page (/sign-in?role=patient), laid out
+ * like the staff tab, in the page's language. Still its own form, endpoint and session.
  */
 export function PortalSignInForm({
   next,
@@ -89,75 +94,81 @@ export function PortalSignInForm({
   const errorId = error !== null ? "portal-sign-in-error" : undefined;
 
   return (
-    <section aria-labelledby="portal-sign-in-heading" className="space-y-6 p-6 sm:p-8">
-      <h1 id="portal-sign-in-heading" className="heading-5">
+    <section aria-labelledby="portal-sign-in-heading">
+      {/* M10-P3: as on the staff tab, the title is for screen readers (the page's h1). */}
+      <h1 id="portal-sign-in-heading" className="sr-only">
         {s.signIn.heading}
       </h1>
+      <SignInIntro
+        role="patient"
+        words={{
+          forWhom: s.brandTagline,
+          switchLabel: s.signIn.switchLabel,
+          staffTab: s.signIn.staffTab,
+          patientTab: s.signIn.patientTab,
+        }}
+      />
 
-      {reason !== undefined && error === null && (
-        <p role="status" className="rounded-xl border border-info-line bg-info-soft p-4 text-pretty text-slate-900">
-          {PORTAL_SIGN_IN_REASONS[reason]}
-        </p>
-      )}
+      <div className="space-y-4">
+        {reason !== undefined && error === null && (
+          <p role="status" className="rounded-xl border border-info-line bg-info-soft p-4 text-pretty text-slate-900">
+            {PORTAL_SIGN_IN_REASONS[reason]}
+          </p>
+        )}
 
-      {error !== null && (
-        <ErrorNotice
-          id="portal-sign-in-error"
-          ref={alertRef}
-          error={error}
-          {...(isRetryable(error) ? { onRetry: () => void submit() } : {})}
-        />
-      )}
+        {error !== null && (
+          <ErrorNotice
+            id="portal-sign-in-error"
+            ref={alertRef}
+            error={error}
+            {...(isRetryable(error) ? { onRetry: () => void submit() } : {})}
+          />
+        )}
 
-      <form onSubmit={onSubmit} className="space-y-5" noValidate>
-        <TextField
-          id="portal-email"
-          label={s.signIn.email}
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          requiredMark={false}
-          value={email}
-          onChange={setEmail}
-          onBlur={() => setTouched((t) => ({ ...t, email: t.email || email !== "" }))}
-          error={touched.email ? emailProblem : undefined}
-          describedBy={errorId}
-          inputRef={emailRef}
-        />
-        <PasswordField
-          id="portal-password"
-          label={s.signIn.password}
-          autoComplete="current-password"
-          required
-          requiredMark={false}
-          value={password}
-          onChange={setPassword}
-          error={touched.password && !invalid ? passwordProblem : undefined}
-          invalid={invalid}
-          describedBy={errorId}
-          inputRef={passwordRef}
-          showLabel={f.show}
-          hideLabel={f.hide}
-        />
-        <Button type="submit" variant="primary" size="lg" className="w-full" loading={submitting}>
-          {submitting ? s.signIn.submitting : s.signIn.submit}
-        </Button>
-      </form>
+        <form onSubmit={onSubmit} className="space-y-4" noValidate>
+          <SignInTextField
+            id="portal-email"
+            label={s.signIn.email}
+            email
+            value={email}
+            onChange={setEmail}
+            onBlur={() => setTouched((t) => ({ ...t, email: t.email || email !== "" }))}
+            error={touched.email ? emailProblem : undefined}
+            describedBy={errorId}
+            inputRef={emailRef}
+            placeholder={s.signIn.emailPlaceholder}
+          />
+          <SignInPasswordField
+            id="portal-password"
+            label={s.signIn.password}
+            value={password}
+            onChange={setPassword}
+            error={touched.password && !invalid ? passwordProblem : undefined}
+            invalid={invalid}
+            describedBy={errorId}
+            inputRef={passwordRef}
+            placeholder={s.signIn.passwordPlaceholder}
+            showLabel={f.show}
+            hideLabel={f.hide}
+            labelAside={
+              <Link href="/portal/forgot-password" className="me-signin-link me-signin-small">
+                {s.signIn.forgot}
+              </Link>
+            }
+          />
+          <div className="pt-1">
+            <Button type="submit" variant="primary" size="lg" className="me-btn-dark me-btn-tall w-full" loading={submitting}>
+              {submitting ? s.signIn.submitting : s.signIn.submit}
+            </Button>
+          </div>
+        </form>
+      </div>
 
-      <p className="text-center text-sm text-slate-700">
-        <Link href="/portal/forgot-password" className="font-semibold text-brand-800 underline underline-offset-2">
-          {s.signIn.forgot}
-        </Link>
-      </p>
+      <GoogleButton intent="patient" next={next} email={email} soft label={s.signIn.google} />
 
-      <GoogleButton intent="patient" next={next} email={email} />
-
-      <p className="text-center text-sm text-slate-700">
+      <p className="me-signin-foot mt-6 text-center">
         {s.signIn.newHere}{" "}
-        <Link href={signUpHref} className="font-semibold text-brand-800 underline underline-offset-2">
+        <Link href={signUpHref} className="me-signin-link">
           {s.signIn.create}
         </Link>
       </p>

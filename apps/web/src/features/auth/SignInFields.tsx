@@ -5,9 +5,9 @@ import { useState, type ReactNode, type Ref } from "react";
 import { ERROR } from "@/components/ui/Field";
 
 /**
- * The staff sign-in page's two fields in the lighter look of the developer's design (29 Nov
- * 2026): a 44 px field, a 13 px grey label, a sage focus ring, and the password's show/hide as an
- * eye inside the field. They keep the shared fields' wiring (components/ui/Field.tsx): the label,
+ * The sign-in page's two fields (M10-P3, mediease_unified_signin_redesign.html; staff and patient
+ * tabs): a 44 px field with 12 px corners, a 14 px semibold label with room beside it for
+ * "Forgot password?", a teal focus ring, and the password's show/hide as an eye inside the field. They keep the shared fields' wiring (components/ui/Field.tsx): the label,
  * the error under the field linked by `aria-describedby`, `aria-invalid`, and a show/hide button
  * named in words ("Show password" / "Hide password", visually hidden) with `aria-pressed`. They
  * live here, not in Field.tsx, so the patient pages, which share Field, do not carry them
@@ -25,6 +25,8 @@ interface Common {
   readonly describedBy?: string | undefined;
   readonly inputRef?: Ref<HTMLInputElement>;
   readonly placeholder?: string;
+  /** M10-P3: beside the label at the right (the password's "Forgot password?"). */
+  readonly labelAside?: ReactNode;
 }
 
 function describedBy(id: string, error: string | undefined, extra: string | undefined): string | undefined {
@@ -32,12 +34,27 @@ function describedBy(id: string, error: string | undefined, extra: string | unde
   return parts.length === 0 ? undefined : parts.join(" ");
 }
 
-function Shell({ id, label, error, children }: { id: string; label: string; error: string | undefined; children: ReactNode }) {
+function Shell({
+  id,
+  label,
+  error,
+  aside,
+  children,
+}: {
+  id: string;
+  label: string;
+  error: string | undefined;
+  aside: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="me-signin-label">
-        {label}
-      </label>
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="me-signin-label">
+          {label}
+        </label>
+        {aside}
+      </div>
       {children}
       {error !== undefined && (
         <p id={`${id}-error`} className={ERROR}>
@@ -51,17 +68,33 @@ function Shell({ id, label, error, children }: { id: string; label: string; erro
   );
 }
 
-export function SignInTextField({ id, label, value, onChange, onBlur, error, describedBy: extra, inputRef, placeholder }: Common) {
+export function SignInTextField({
+  id,
+  label,
+  value,
+  onChange,
+  onBlur,
+  error,
+  describedBy: extra,
+  inputRef,
+  placeholder,
+  labelAside,
+  email = false,
+}: Common & {
+  /** M10-P3: an email field (the patient tab): the email keyboard and autofill. */
+  readonly email?: boolean;
+}) {
   return (
-    <Shell id={id} label={label} error={error}>
+    <Shell id={id} label={label} error={error} aside={labelAside}>
       <input
         id={id}
         name={id}
         ref={inputRef}
-        type="text"
+        type={email ? "email" : "text"}
+        {...(email ? { inputMode: "email" as const } : {})}
         value={value}
         required
-        autoComplete="username"
+        autoComplete={email ? "email" : "username"}
         autoCapitalize="none"
         spellCheck={false}
         placeholder={placeholder}
@@ -85,14 +118,20 @@ export function SignInPasswordField({
   describedBy: extra,
   inputRef,
   placeholder,
+  labelAside,
   invalid = false,
+  showLabel = "Show password",
+  hideLabel = "Hide password",
 }: Common & {
   /** Marked invalid by a form-level error (a wrong password), whose words are elsewhere. */
   readonly invalid?: boolean;
+  /** The show/hide button's words (the patient tab's language). */
+  readonly showLabel?: string;
+  readonly hideLabel?: string;
 }) {
   const [shown, setShown] = useState(false);
   return (
-    <Shell id={id} label={label} error={error}>
+    <Shell id={id} label={label} error={error} aside={labelAside}>
       <div className="relative">
         <input
           id={id}
@@ -118,7 +157,7 @@ export function SignInPasswordField({
           onClick={() => setShown((s) => !s)}
           className="me-signin-eye absolute inset-y-0 right-0 flex min-w-11 cursor-pointer items-center justify-center rounded-r-lg"
         >
-          <span className="sr-only">{shown ? "Hide password" : "Show password"}</span>
+          <span className="sr-only">{shown ? hideLabel : showLabel}</span>
           <svg aria-hidden="true" focusable="false" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
             <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
             {shown ? <path d="M4 4l16 16" /> : <circle cx="12" cy="12" r="3" />}

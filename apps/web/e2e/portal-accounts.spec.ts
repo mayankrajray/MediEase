@@ -21,7 +21,7 @@ test("M6a-P3: a patient signs up by email at 360 px, sees their account and sign
 
   // A signed-out visitor to the portal goes to the portal's own sign-in, not the staff one.
   await page.goto("/portal");
-  await expect(page).toHaveURL(/\/portal\/sign-in$/);
+  await expect(page).toHaveURL(/\/sign-in\?role=patient$/);
   await page.getByRole("link", { name: "Create an account" }).click();
   await expect(page).toHaveURL(/\/portal\/sign-up/);
 
@@ -45,9 +45,9 @@ test("M6a-P3: a patient signs up by email at 360 px, sees their account and sign
 
   await page.goto("/portal/account");
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/portal\/sign-in$/);
+  await expect(page).toHaveURL(/\/sign-in\?role=patient$/);
   await page.goto("/portal");
-  await expect(page).toHaveURL(/\/portal\/sign-in$/);
+  await expect(page).toHaveURL(/\/sign-in\?role=patient$/);
 
   // And back in with the password.
   await page.getByLabel("Email").fill(email);

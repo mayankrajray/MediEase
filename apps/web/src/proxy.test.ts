@@ -112,19 +112,20 @@ describe("proxy (sign-in hint)", () => {
 describe("proxy (patient portal, M6a-P3, ADR-0015)", () => {
   const portal = (url: string, cookie: string) => new NextRequest(url, { headers: { cookie } });
 
-  it("FR-PRT-01: sends a signed-out visitor to the portal's own sign-in, never the staff one", () => {
+  it("FR-PRT-01, M10-P3: sends a signed-out visitor to the patient tab of sign-in, never the staff one", () => {
     const response = proxy(signedOut("http://localhost:3000/portal/appointments?x=1"));
 
     expect(response.status).toBe(307);
     const location = new URL(response.headers.get("location") ?? "");
-    expect(location.pathname).toBe("/portal/sign-in");
+    expect(location.pathname).toBe("/sign-in");
+    expect(location.searchParams.get("role")).toBe("patient");
     expect(location.searchParams.get("next")).toBe("/portal/appointments?x=1");
   });
 
   it("does not remember the portal home", () => {
     const response = proxy(signedOut("http://localhost:3000/portal"));
 
-    expect(response.headers.get("location")).toBe("http://localhost:3000/portal/sign-in");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/sign-in?role=patient");
   });
 
   it("ADR-0015: a staff session hint does not open the portal, nor a portal hint the staff pages", () => {
@@ -136,8 +137,48 @@ describe("proxy (patient portal, M6a-P3, ADR-0015)", () => {
     expect(proxy(portal("http://localhost:3000/portal", "me_pt_csrf=patient")).status).toBe(200);
   });
 
-  it.each(["/portal/sign-in", "/portal/sign-up"])("never redirects %s", (path) => {
-    expect(proxy(signedOut(`http://localhost:3000${path}`)).status).toBe(200);
+  it("never redirects /portal/sign-up", () => {
+    expect(proxy(signedOut("http://localhost:3000/portal/sign-up")).status).toBe(200);
+  });
+});
+
+describe("proxy (one sign-in address, M10-P3)", () => {
+  const rewrittenTo = (response: Response) => response.headers.get("x-middleware-rewrite");
+
+  it("renders /sign-in?role=patient with the portal's sign-in page, keeping the query", () => {
+    const response = proxy(signedOut("http://localhost:3000/sign-in?role=patient&next=%2Fportal%2Fbook&reason=session_ended"));
+
+    expect(response.headers.get("location")).toBeNull();
+    const target = new URL(rewrittenTo(response) ?? "");
+    expect(target.pathname).toBe("/portal/sign-in");
+    expect(target.searchParams.get("next")).toBe("/portal/book");
+    expect(target.searchParams.get("reason")).toBe("session_ended");
+    expect(nonceOf(response.headers.get(CSP_HEADER))).toBeTruthy();
+  });
+
+  it.each(["/sign-in", "/sign-in?role=staff", "/sign-in?role=PATIENT"])("keeps %s on the staff page", (path) => {
+    const response = proxy(signedOut(`http://localhost:3000${path}`));
+
+    expect(response.status).toBe(200);
+    expect(rewrittenTo(response)).toBeNull();
+  });
+
+  it("forwards the old /portal/sign-in to the patient tab, with next and reason", () => {
+    const response = proxy(signedOut("http://localhost:3000/portal/sign-in?next=%2Fportal%2Fbook&reason=session_ended"));
+
+    expect(response.status).toBe(308);
+    const location = new URL(response.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/sign-in");
+    expect(location.searchParams.get("role")).toBe("patient");
+    expect(location.searchParams.get("next")).toBe("/portal/book");
+    expect(location.searchParams.get("reason")).toBe("session_ended");
+  });
+
+  it("forwards /portal/sign-in for a signed-in patient too (the page itself is the same)", () => {
+    const response = proxy(new NextRequest("http://localhost:3000/portal/sign-in", { headers: { cookie: "me_pt_csrf=x" } }));
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("http://localhost:3000/sign-in?role=patient");
   });
 });
 
