@@ -144,7 +144,7 @@ healthy, and exits 0.
 | A scheduled or background action | a job handler in `application/jobs/`, registered with the worker |
 | A table change | model in `adapters/db/models/` + Alembic migration + `docs/DATA_MODEL.md` |
 | A clinic screen | `apps/web/src/app/(clinic)/…` using a module from `features/` |
-| A patient-facing page | `apps/web/src/app/(patient)/…` — mobile-first, no login, < 200 KB |
+| A patient-facing page | `apps/web/src/app/(patient)/…` — mobile-first, no login, < 300 KB |
 | A new error | domain/application error class + `docs/ERRORS.md` entry |
 
 ---

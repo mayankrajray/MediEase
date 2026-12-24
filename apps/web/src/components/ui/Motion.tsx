@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
  * `domAnimation` features loads only what animating, entering and gestures need, and `strict`
  * makes a stray full `motion.*` component an error, so the bundle stays small: use `m.*` inside.
  * `reducedMotion="user"` honours the system setting: with "reduce motion" on, things appear
- * without moving. Never mounted on the patient pages (`/p/…`, NFR-02's 200 KB budget).
+ * without moving. Never mounted on the patient pages (`/p/…`, NFR-02's 300 KB budget).
  */
 export function MotionProvider({ children }: { children: ReactNode }) {
   return (

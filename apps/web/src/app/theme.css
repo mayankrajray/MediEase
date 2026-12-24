@@ -15,7 +15,7 @@
    - Semantic names (`surface`, `line`, `ink`, `success`, …) are for new and redesigned code.
    - Manrope is self-hosted (src/app/fonts, OFL), 25 KB, Latin only, as `font-brand` on the clinic,
      ops, sign-in, apply and landing surfaces (src/app/fonts.ts). Patient pages keep the system
-     stack (`font-sans`) to stay inside their 200 KB budget. Devanagari falls back to Noto Sans
+     stack (`font-sans`) to stay inside their 300 KB budget. Devanagari falls back to Noto Sans
      Devanagari or the phone's own font. */
 @theme {
   --font-sans:

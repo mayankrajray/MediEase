@@ -1,6 +1,6 @@
 /*
  * #82: hover motion for the landing page's links and buttons, from two animation principles.
- * Imported by Landing.tsx only, so no other page (the patient pages' 200 KB budget) loads it.
+ * Imported by Landing.tsx only, so no other page (the patient pages' 300 KB budget) loads it.
  *
  * - Squash and stretch (`.me-squash`): on hover the target squashes wide and short, stretches
  *   tall and narrow, and settles, like something soft being pressed and let go. For the navbar

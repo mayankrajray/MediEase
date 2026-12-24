@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { chooseOnProfile, DOCTOR_NAME, googleSignInThenReturn, lonelySession, patientClock, phone, SLUG } from "./booking-support";
 
-import { expectAccessible, firstLoadBytes, noHorizontalScroll } from "./portal-support";
+import { expectAccessible, firstLoadBytes, noHorizontalScroll, PATIENT_PAGE_BUDGET } from "./portal-support";
 import { DESK, newPatient, openQueue, signInAs } from "./queue-support";
 
 /**
@@ -19,7 +19,7 @@ import { DESK, newPatient, openQueue, signInAs } from "./queue-support";
  * Each request uses a new phone number (5 a day per number).
  */
 
-const BUDGET = 200 * 1024;
+const BUDGET = PATIENT_PAGE_BUDGET;
 
 async function checkScreen(page: Page, browser: Browser, heading: string | RegExp, level: 1 | 2 = 1) {
   await expect(page.getByRole("heading", { level, name: heading })).toBeVisible();
@@ -30,7 +30,7 @@ async function checkScreen(page: Page, browser: Browser, heading: string | RegEx
     await expect(p.getByRole("heading", { level, name: heading })).toBeVisible();
   });
   console.log(`NFR-02 ${path}: ${bytes} bytes`);
-  expect(bytes, `NFR-02: ${path} under 200 KB`).toBeLessThan(BUDGET);
+  expect(bytes, `NFR-02: ${path} under 300 KB`).toBeLessThan(BUDGET);
 }
 
 test.describe("the clinic page and a booking request at 360 px", () => {

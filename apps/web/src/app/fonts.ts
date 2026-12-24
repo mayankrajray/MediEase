@@ -6,8 +6,8 @@ import localFont from "next/font/local";
  *
  * It is applied by the layouts of the clinic, ops, sign-in, apply and landing surfaces through
  * `BRAND_FONT`, never by the root layout: a patient page (`(patient)`) does not import it, so it
- * neither preloads nor downloads the font and stays inside its 200 KB budget (NFR-02, measured
- * 9 Nov 2026: the font pushed /portal/medicines to 230 KB). Patient pages use the system font.
+ * neither preloads nor downloads the font (NFR-02; measured 9 Nov 2026, under the then 200 KB
+ * budget: the font pushed /portal/medicines to 230 KB). Patient pages use the system font.
  */
 const manrope = localFont({
   src: "./fonts/manrope-latin-wght.woff2",

@@ -17,7 +17,7 @@ export const TRACKER_STEPS = ["Who is applying", "Clinic", "Owner", "Doctors", "
  * landing page falls back to the patient app's language cookie, which may be Hindi. Only the logo
  * links home; the words beside it are plain text. The link is a plain `<a>`: the landing page
  * has its own layout, so a full load loses nothing, and next/link would add about 3 KB to the
- * form's first load (NFR-02, 200 KB).
+ * form's first load (NFR-02, 300 KB).
  */
 export function ApplyHeader({ current, homeHref = "/" }: { current?: number; homeHref?: string }) {
   return (

@@ -165,7 +165,7 @@ returns the PDF itself (R18), not a URL.
 - After issue (M4): *Print* and the patient link as a QR code and a copy button (D2).
 - Patient page: one card per medicine with headings *When to take*, *How much*, *How to give*,
   *For how long*, *Storage*; advice and "Come back immediately if…" below; clinic phone button.
-  Works at 360 px, < 200 KB, no web fonts except the Devanagari subset when needed.
+  Works at 360 px, < 300 KB, no web fonts except the Devanagari subset when needed.
 
 ## 7. Events and side effects
 | Trigger | Audit | Jobs | Analytics |

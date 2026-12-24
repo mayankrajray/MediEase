@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /**
  * The landing page's motion (M7c-P7, M1; DESIGN.md §4, landing-page-design B7 and B11), in a few
- * hundred bytes and no animation library, so the page stays inside its 200 KB budget.
+ * hundred bytes and no animation library, so the page stays inside its 300 KB budget.
  *
  * - `[data-reveal]` sections rise 32 px and fade in once, as they enter the viewport
  *   (IntersectionObserver). Only sections still below the fold are hidden first, so nothing on

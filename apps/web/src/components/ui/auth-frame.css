@@ -2,7 +2,7 @@
  * The sign-in frame (AuthFrame) for staff and patients: sign-in, forgot and reset password,
  * invitations, the clinic chooser, patient sign-up and email verification. M10-P3 (issue #104):
  * the values of mediease_unified_signin_redesign.html. Imported by AuthFrame.tsx only, so its
- * one-off colours stay out of the stylesheet every page loads (the patient pages' 200 KB budget,
+ * one-off colours stay out of the stylesheet every page loads (the patient pages' 300 KB budget,
  * NFR-02). Unlayered, so these rules win over the Tailwind utilities they sit beside.
  *
  * The mockup's palette: ink #172B35, muted #4A5F6A, subtle #5F7079, page #EAF4F0, panel #F2F9F7,

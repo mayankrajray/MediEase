@@ -4,7 +4,7 @@ The system is documented in the repository's `DESIGN.md` (M7c-P7). Tokens are CS
 `src/app/globals.css` (`@theme`): the brand scale on `#147D72`, the retuned neutrals, semantic
 colours (`surface`, `line`, `ink`, `success`, `warning`, `danger`, `info`), radius, shadows,
 `ease-brand`, and the named text styles (`heading-1` … `caption-5`). The font is Manrope,
-self-hosted, on every surface except patient pages (system font there, 200 KB budget). Browse
+self-hosted, on every surface except patient pages (system font there, 300 KB budget). Browse
 every component at `/design-system`.
 
 | Primitive | Use |
@@ -35,6 +35,6 @@ Rules:
   not re-implementing: Tabs, Toast, Tooltip (Radix). Dialogs and drawers stay on the native
   `<dialog>` (`../Dialog.tsx`, `../Drawer.tsx`, `../ConfirmDialog.tsx`).
 - Motion runs inside `MotionProvider` only (the clinic and ops `Shell`), with `m.*`. Never on
-  patient pages (200 KB budget); there, CSS transitions with `ease-brand`.
+  patient pages (300 KB budget); there, CSS transitions with `ease-brand`.
 - Every interactive target is at least 24 px; status is in words as well as colour (WCAG 2.1 AA).
 - Icons are `lucide-react`, imported one by one, always `aria-hidden` beside words.

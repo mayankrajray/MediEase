@@ -1,18 +1,18 @@
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
-import { expectAccessible, firstLoadBytes, issuedLink, noHorizontalScroll, signInWithGoogle } from "./portal-support";
+import { expectAccessible, firstLoadBytes, issuedLink, noHorizontalScroll, PATIENT_PAGE_BUDGET, signInWithGoogle } from "./portal-support";
 
 /**
  * M6b-P3 (FR-REM-03; patient portal R28-R44, AC13-AC17) at 360 px: the doctor wrote Tab Sample
  * 1-1-0 after food for 5 days, with water, and Syrup Sample SOS. The linked patient sees Morning and
  * Afternoon with "Day 1 of 5", the syrup "As the doctor wrote", the safety line and the call; sets a
  * 07:30 morning reminder that is still there after a reload; the plan in Hindi; the slot times under
- * Account. Every planner screen is checked for weight (< 200 KB), overflow and axe.
+ * Account. Every planner screen is checked for weight (< 300 KB), overflow and axe.
  */
 
 test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
 
-const BUDGET = 200 * 1024;
+const BUDGET = PATIENT_PAGE_BUDGET;
 
 const LINES = [
   {
@@ -49,7 +49,7 @@ async function checkScreen(page: Page, browser: Browser, heading: string) {
     await expect(p.getByRole("heading", { level: 1, name: heading })).toBeVisible();
   });
   console.log(`NFR-02 ${path}: ${bytes} bytes`);
-  expect(bytes, `NFR-02: ${path} under 200 KB`).toBeLessThan(BUDGET);
+  expect(bytes, `NFR-02: ${path} under 300 KB`).toBeLessThan(BUDGET);
 }
 
 test("M6b-P3: the medicine plan lays out the prescription, and a reminder choice is kept", async ({ page, browser, request }) => {

@@ -20,7 +20,7 @@ Loaded in addition to the root `CLAUDE.md` when working in this folder.
   `parseSignInReason` before use.
 
 ## Patient pages (`(patient)`)
-- Mobile-first, readable at 360 px, < 200 KB total transfer, no client-side analytics SDKs.
+- Mobile-first, readable at 360 px, < 300 KB total transfer on a first visit (NFR-02), no client-side analytics SDKs.
 - No clinical text in `<title>`, metadata, Open Graph tags or URLs.
 - English and Hindi strings live in `src/lib/i18n/`; no hard-coded patient-facing copy in components.
 - WCAG 2.1 AA: labels, contrast, focus order, large tap targets.

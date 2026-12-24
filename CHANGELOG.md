@@ -13,6 +13,10 @@ first production release.
   bomb-guarded and ClamAV-scanned.
 
 ### Changed
+- #106 (M10-P4): NFR-02 amended (PRD v1.4, the developer, 24 Dec 2026): every patient page under
+  300 KB on a first visit and under 2 s on 4G, was 200 KB on 3G. Indian 4G and 5G load 300 KB in
+  about half a second. CI checks one limit for every patient page, the landing page included (it
+  had its own 210 KB); the specs, ARCHITECTURE, AGENTS and the web guide say 300 KB.
 - #94 (M10-P1): landing pricing updated to the pilot prices — Solo ₹2,000, Clinic ₹3,500, Clinic
   Plus ₹5,000 per month (GST included) — with a Monthly/Yearly toggle (yearly is 11 months, one
   month free) that switches with no JavaScript. English and Hindi. Prices appear only on the

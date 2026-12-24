@@ -21,7 +21,7 @@ const PORTAL_PUSH: PushApi = {
 
 /**
  * The Account page's "Pop-up alerts on this device" card. Loaded only when the Account page
- * renders (next/dynamic), so pages that merely link to Account stay within 200 KB (NFR-02).
+ * renders (next/dynamic), so pages that merely link to Account stay within 300 KB (NFR-02).
  */
 export function PortalDevicePush({ onSaved }: Readonly<{ onSaved: (text: string) => void }>) {
   const { s, leave } = usePortal();

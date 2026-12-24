@@ -4,8 +4,8 @@
 |---|---|
 | Product | MediEase (working name) |
 | Document owner | Product team (Sitare University Startup Program, Group 1) |
-| Status | v1.3 — M7 split into the assistant and verified uploads, approved by the developer on 27 Oct 2026 (§0.0) |
-| Last updated | 27 October 2026 |
+| Status | v1.4 — NFR-02 at 300 KB on 4G for every patient page, approved by the developer on 24 Dec 2026 (M10-P4) |
+| Last updated | 24 December 2026 |
 | Target segment | Small clinics with 2–5 doctors and staff (solo practitioners supported), India; medical stores later |
 | Related documents | [ARCHITECTURE.md](ARCHITECTURE.md) · [DATA_MODEL.md](DATA_MODEL.md) · [API.md](API.md) · [../SPECS.md](../SPECS.md) · [../TASKS.md](../TASKS.md) · [SECURITY_AND_COMPLIANCE.md](SECURITY_AND_COMPLIANCE.md) |
 
@@ -630,7 +630,7 @@ ADR-0024.
 | ID | Category | Requirement |
 |---|---|---|
 | NFR-01 | Performance | p95 API latency < 300 ms for reads, < 500 ms for writes at pilot scale (≤ 50 clinics, ≤ 500 visits/day total). |
-| NFR-02 | Performance | Clinic dashboard first load < 3 s on a 4G connection; patient prescription page < 2 s on 3G, < 200 KB transferred. |
+| NFR-02 | Performance | Clinic dashboard first load < 3 s on a 4G connection; every patient-facing page (the prescription link, the public clinic and search pages, sign-in and the patient portal) < 2 s on 4G and < 300 KB transferred on a first visit (v1.4: was < 2 s on 3G and < 200 KB). |
 | NFR-03 | Availability | 99.5% monthly during clinic hours (08:00–22:00 IST) for the pilot. |
 | NFR-04 | Durability | Automated daily database backups retained 30 days, point-in-time recovery ≤ 24 h RPO; restore tested monthly. RTO ≤ 4 h. |
 | NFR-05 | Security | TLS 1.2+ everywhere; encryption at rest for database and file storage; secrets only from the environment. |
@@ -819,3 +819,4 @@ consultation time), *Token* (queue number within a session), *Visit* (one consul
 | 1.0 | 15 Sep 2026 | First complete PRD from Phase 1 validation and Phase 2 readiness work |
 | 1.1 | 20 Oct 2026 | C1–C6: patient portal, Google staff sign-in, medicine planner and notifications, AI assistant, consolidated WhatsApp invoice |
 | 1.2 | 22 Oct 2026 | C7–C14: patient discovery and booking requests, verified clinic onboarding, Google patient accounts, role-specific workspaces, notification service, clinic billing, inventory and medical stores, SaaS packaging and landing page; M6 split into M6a–d; unscheduled FRs scheduled; pricing re-tiered (proposed); no SMS OTP (FR-PUB-03), email provider (FR-AUTH-08), practising owner as `OWNER` + linked doctor profile with an Owner / Doctor switch (FR-ORG-03, FR-UX-06), owner Team page (FR-ORG-07), application status, clinic status, verification and listing kept separate (FR-ONB-01..10), discovery-to-booking (FR-DIS-08) |
+| 1.4 | 24 Dec 2026 | NFR-02: every patient page under 300 KB on a first visit and under 2 s on 4G (was 200 KB on 3G). Indian 4G (about 18-20 Mbps) and 5G (about 150-200 Mbps) load 300 KB in about half a second; CI keeps the limit (M10-P4, issue #106) |

@@ -189,7 +189,7 @@ apps/web/src/
 ```
 
 - Server Components fetch data server-side through the API; Client Components handle interaction.
-- The patient pages ship minimal JavaScript (target < 200 KB total transfer, NFR-02).
+- The patient pages ship minimal JavaScript (target < 300 KB total transfer on a first visit, NFR-02 v1.4).
 - The browser never talks to the Flask API directly; all calls go to `/api/*` on the web origin and
   are rewritten to the API (ADR-0006).
 

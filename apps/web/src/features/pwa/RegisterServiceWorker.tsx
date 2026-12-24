@@ -8,7 +8,7 @@ export function nonceFrom(csp: string | null): string | undefined {
 /**
  * M7e-E1 (design §7 Q2, fallback B): a plain async `<script>` for `public/sw-register.js` with this
  * response's nonce, about 1.5 KB and no React. Rendered by the staff and portal layouts only: the
- * landing page, search, clinic pages and the token pages have no room in their 200 KB budget, and
+ * landing page, search, clinic pages and the token pages had no room in their then 200 KB budget, and
  * one registration covers the whole site (scope `/`), so they still get the offline page once
  * the app has been opened anywhere.
  */

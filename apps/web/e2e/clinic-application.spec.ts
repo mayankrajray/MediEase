@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { linkPath, waitForEmail } from "./mailpit";
-import { expectAccessible, firstLoadBytes, noHorizontalScroll } from "./portal-support";
+import { expectAccessible, firstLoadBytes, noHorizontalScroll, PATIENT_PAGE_BUDGET } from "./portal-support";
 import { PASSWORD } from "./queue-support";
 
 /**
@@ -31,11 +31,11 @@ test("AC1, AC2: a solo doctor applies, confirms by email and ops sees it waiting
   await expect(phone.getByText(PROMISE, { exact: false })).toBeVisible();
   await expectAccessible(phone);
   await noHorizontalScroll(phone);
-  // NFR-02 (spec clinic-onboarding §6): the form under 200 KB on a first visit.
+  // NFR-02 (spec clinic-onboarding §6): the form under 300 KB on a first visit.
   const bytes = await firstLoadBytes(browser, phone, "/apply", async (f) => {
     await expect(f.getByRole("heading", { level: 1, name: "Who is applying" })).toBeVisible();
   });
-  expect(bytes).toBeLessThan(200 * 1024);
+  expect(bytes).toBeLessThan(PATIENT_PAGE_BUDGET);
 
   await phone.getByRole("radio", { name: /A doctor with my own practice/ }).check();
   await phone.getByRole("button", { name: "Next" }).click();

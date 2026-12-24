@@ -37,8 +37,8 @@ export function webManifest(): MetadataRoute.Manifest {
 /**
  * The installable app's tags (the manifest link, the iPhone Home Screen tags), for the layouts of
  * the staff and portal pages only, which also register the service worker (design §7 Q2,
- * fallback B). The landing page, search, clinic and token pages leave them out: they have no room
- * in their 200 KB budget (NFR-02).
+ * fallback B). The landing page, search, clinic and token pages leave them out: they had no room
+ * in their then 200 KB budget (NFR-02).
  */
 export const PWA_METADATA: Metadata = {
   manifest: MANIFEST_PATH,
