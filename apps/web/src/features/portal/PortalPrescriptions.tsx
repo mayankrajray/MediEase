@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, ChevronLeft, ChevronRight, Download, FileText, Paperclip, Receipt } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, FileText, Paperclip, Receipt } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
@@ -17,7 +17,7 @@ import { formatPaise } from "@/lib/format/money";
 import { type PortalLanguage, portalDate } from "@/lib/i18n/portal";
 
 import { DEFAULT_ZONE, type PortalPrescription, portalErrorText, usePortalLoad, zonesOf } from "./data";
-import { PORTAL_LINK, PortalCard, PortalTitle, ScreenLoading, usePortal } from "./PortalShell";
+import { PORTAL_LINK, PortalCard, PortalTitle, ScreenLoading, usePortal, useLarge } from "./PortalShell";
 
 /** A download action that reads as a small secondary button (44 px). */
 const DOWNLOAD = `${buttonClasses("secondary", "md")} min-h-11 shrink-0`;
@@ -42,57 +42,87 @@ async function loadList() {
   return { zones: zonesOf(links.data.items), items: items.data.items, bills: bills.items, reports };
 }
 
-/** *My prescriptions* (M6b-P2; spec R19): each linked clinic's current prescriptions, by clinic. */
+/**
+ * *My prescriptions* (M6b-P2; spec R19): each linked clinic's current prescriptions.
+ *
+ * M10-P4 (issue #106, mediease_patient_redesign.html): *Prescriptions & bills*. From 1024 px the
+ * lists (prescriptions, reports, bills) sit beside a reader of the chosen prescription, the latest
+ * first; choosing another changes the reader. On a phone each prescription opens its own page, as
+ * before. Bills say Paid, Due or Cancelled and how they were paid (names only).
+ */
 export function PortalPrescriptions() {
   const { s } = usePortal();
   const loaded = usePortalLoad(loadList);
+  const wide = useLarge();
+  const [chosen, setChosen] = useState<string | null>(null);
 
-  let groups: [string, PortalPrescription[]][] = [];
-  if (loaded.status === "ready") {
-    const byClinic = new Map<string, PortalPrescription[]>();
-    for (const p of loaded.data.items) byClinic.set(p.clinic_id, [...(byClinic.get(p.clinic_id) ?? []), p]);
-    groups = [...byClinic.entries()];
-  }
+  const items = loaded.status === "ready" ? loaded.data.items : [];
+  const current = items.find((p) => p.id === chosen) ?? items[0];
+  // Spec R19: by clinic, each clinic its own list (one clinic's never under another's name).
+  const byClinic = new Map<string, PortalPrescription[]>();
+  for (const p of items) byClinic.set(p.clinic_id, [...(byClinic.get(p.clinic_id) ?? []), p]);
+  const anything =
+    loaded.status === "ready" && (items.length > 0 || loaded.data.bills.length > 0 || loaded.data.reports.length > 0);
 
   return (
-    <div className="space-y-5">
-      <PortalTitle>{s.prescriptions.title}</PortalTitle>
+    <div className="space-y-5 md:space-y-6">
+      <PortalTitle>{s.frame.prescriptionsBills}</PortalTitle>
       {loaded.status === "loading" && <ScreenLoading label={s.loading} />}
       {loaded.status === "failed" && <ErrorNotice error={loaded.error} onRetry={loaded.retry} />}
-      {loaded.status === "ready" && groups.length === 0 && <EmptyState title={s.prescriptions.empty} icon={<FileText className="size-5" />} />}
-      {loaded.status === "ready" &&
-        groups.map(([clinicId, items]) => (
-          <PortalCard key={clinicId} id={`rx-${clinicId}`} title={items[0]?.clinic_name ?? ""} icon={<Building2 />}>
-            <ul className="-mx-2 space-y-1">
-              {items.map((p) => (
-                <li
-                  key={p.id}
-                  className="relative flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors duration-200 ease-brand focus-within:bg-brand-50 hover:bg-slate-50 motion-reduce:transition-none"
-                >
-                  <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
-                    <FileText className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    {/* The doctor names the link; the whole row is its target (the after: layer). */}
-                    <Link
-                      href={`/portal/prescriptions/${p.id}`}
-                      className="block font-semibold text-slate-900 outline-none after:absolute after:inset-0 after:rounded-lg after:content-['] focus-visible:after:ring-2 focus-visible:after:ring-brand-600 [overflow-wrap:anywhere]"
-                    >
-                      {p.doctor_name}
-                    </Link>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700">
-                      {s.prescriptions.issued(portalDate(p.issued_at, loaded.data.zones.get(clinicId) ?? DEFAULT_ZONE, s))}
-                      {p.version > 1 && <StatusBadge tone="active">{s.prescriptions.updated}</StatusBadge>}
-                    </span>
-                  </span>
-                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-slate-500" />
-                </li>
-              ))}
-            </ul>
-          </PortalCard>
-        ))}
-      {loaded.status === "ready" && loaded.data.reports.length > 0 && <PortalReports reports={loaded.data.reports} zones={loaded.data.zones} />}
-      {loaded.status === "ready" && loaded.data.bills.length > 0 && <PortalBills bills={loaded.data.bills} />}
+      {loaded.status === "ready" && !anything && <EmptyState title={s.prescriptions.empty} icon={<FileText className="size-5" />} />}
+      {loaded.status === "ready" && anything && (
+        <div className="me-rx-grid">
+          <div className="me-home-main">
+            {[...byClinic.entries()].map(([clinicId, list]) => (
+              <PortalCard key={clinicId} id={`rx-${clinicId}`} title={list[0]?.clinic_name ?? ""} icon={<FileText />}>
+                <ul className="-mx-2 space-y-1">
+                  {list.map((p) => {
+                    const selected = wide && current?.id === p.id;
+                    return (
+                      <li
+                        key={p.id}
+                        className={`relative flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors duration-200 ease-brand focus-within:bg-brand-50 hover:bg-slate-50 motion-reduce:transition-none ${selected ? "bg-brand-50" : ""}`}
+                      >
+                        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
+                          <FileText className="size-5" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          {/* The doctor names the link; the whole row is its target (the after: layer).
+                              From 1024 px it shows the prescription in the reader instead of leaving. */}
+                          <Link
+                            href={`/portal/prescriptions/${p.id}`}
+                            aria-current={selected ? "true" : undefined}
+                            onClick={(event) => {
+                              if (!wide || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                              event.preventDefault();
+                              setChosen(p.id);
+                            }}
+                            className="block font-semibold text-slate-900 outline-none after:absolute after:inset-0 after:rounded-lg after:content-['] focus-visible:after:ring-2 focus-visible:after:ring-brand-600 [overflow-wrap:anywhere]"
+                          >
+                            {p.doctor_name}
+                          </Link>
+                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700">
+                            {s.prescriptions.issued(portalDate(p.issued_at, loaded.data.zones.get(p.clinic_id) ?? DEFAULT_ZONE, s))}
+                            {p.version > 1 && <StatusBadge tone="active">{s.prescriptions.updated}</StatusBadge>}
+                          </span>
+                        </span>
+                        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-slate-500" />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </PortalCard>
+            ))}
+            {loaded.data.bills.length > 0 && <PortalBills bills={loaded.data.bills} />}
+            {loaded.data.reports.length > 0 && <PortalReports reports={loaded.data.reports} zones={loaded.data.zones} />}
+          </div>
+          {wide && current !== undefined && (
+            <div className="me-rx-reader">
+              <PrescriptionReader key={current.id} rxId={current.id} />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -162,7 +192,7 @@ function PortalBills({ bills }: Readonly<{ bills: readonly PortalBill[] }>) {
   }
 
   return (
-    <PortalCard id="bills" title={s.bills.title} icon={<Receipt />}>
+    <PortalCard id="bills" title={s.appointments.counted(s.bills.title, bills.length)} icon={<Receipt />}>
       {error !== null && <ErrorNotice error={error} />}
       <ul>
         {bills.map((b) => (
@@ -178,6 +208,10 @@ function PortalBills({ bills }: Readonly<{ bills: readonly PortalBill[] }>) {
                 <StatusBadge tone={b.cancelled ? "neutral" : b.balance_paise > 0 ? "waiting" : "done"}>
                   {b.cancelled ? s.bills.cancelled : b.balance_paise > 0 ? s.bills.due(formatPaise(b.balance_paise)) : s.bills.settled}
                 </StatusBadge>
+                {/* M10-P4: how it was paid, the methods' names only. */}
+                {b.payment_modes.length > 0 && (
+                  <span className="text-slate-700">{b.payment_modes.map((m) => s.bills.modes[m] ?? m).join(" + ")}</span>
+                )}
               </span>
             </span>
             <button type="button" onClick={() => void download(b)} className={DOWNLOAD}>
@@ -193,9 +227,23 @@ function PortalBills({ bills }: Readonly<{ bills: readonly PortalBill[] }>) {
 
 /**
  * One prescription (spec R19, decision 6A): the same page as the prescription link, in the
- * account's language unless `?lang=` asks otherwise, with *Download PDF*.
+ * account's language unless `?lang=` asks otherwise, with *Download PDF*. M10-P4: the page is
+ * the back link over the reader, which *Prescriptions & bills* also shows beside its lists.
  */
 export function PortalPrescription({ rxId, lang }: Readonly<{ rxId: string; lang?: PortalLanguage }>) {
+  const { s } = usePortal();
+  return (
+    <div className="space-y-4">
+      <Link href="/portal/prescriptions" className={PORTAL_LINK}>
+        <ChevronLeft aria-hidden="true" className="size-4" />
+        {s.prescriptions.back}
+      </Link>
+      <PrescriptionReader rxId={rxId} {...(lang === undefined ? {} : { lang })} />
+    </div>
+  );
+}
+
+function PrescriptionReader({ rxId, lang }: Readonly<{ rxId: string; lang?: PortalLanguage }>) {
   const { s, leave } = usePortal();
   const load = useCallback(
     async (): Promise<Page> =>
@@ -230,12 +278,6 @@ export function PortalPrescription({ rxId, lang }: Readonly<{ rxId: string; lang
     }
   }
 
-  const back = (
-    <Link href="/portal/prescriptions" className={PORTAL_LINK}>
-      <ChevronLeft aria-hidden="true" className="size-4" />
-      {s.prescriptions.back}
-    </Link>
-  );
   if (loaded.status === "loading") return <ScreenLoading label={s.loading} />;
   if (loaded.status === "failed") {
     const notFound = loaded.error instanceof ApiError && loaded.error.code === "REQ_NOT_FOUND";
@@ -251,7 +293,6 @@ export function PortalPrescription({ rxId, lang }: Readonly<{ rxId: string; lang
         ) : (
           <ErrorNotice error={loaded.error} onRetry={loaded.retry} />
         )}
-        {back}
       </div>
     );
   }
@@ -260,7 +301,6 @@ export function PortalPrescription({ rxId, lang }: Readonly<{ rxId: string; lang
   const pdfText = portalErrorText(pdfError, s);
   return (
     <div className="space-y-4">
-      {back}
       <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
         <PrescriptionView
           page={page}
