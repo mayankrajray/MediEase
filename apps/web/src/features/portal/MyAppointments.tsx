@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, CalendarDays, ChevronRight, Phone, Radio, Send } from "lucide-react";
+import { BellRing, Building2, CalendarDays, ChevronRight, Phone, Radio, Send } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -15,6 +15,7 @@ import { PORTAL_LINK, PortalCard, PortalTitle, ScreenLoading, usePortal } from "
 import { AppointmentRow, DateTile, ReminderRow } from "./Rows";
 import { bookingWords } from "@/lib/i18n/booking-request";
 import { notificationWords } from "@/lib/i18n/patient-notifications";
+import { formatPhone } from "@/lib/format/phone";
 import { portalDay, portalTime } from "@/lib/i18n/portal";
 
 /** A call link that looks like a small secondary button (44 px on a phone). */
@@ -139,14 +140,47 @@ async function loadAppointments(): Promise<{
  * on that clinic's clock; the clinic's reminders under its appointments (decision 7A). One clinic's
  * records never appear in another's group. Open booking requests (M6b-P4, spec R23) come first,
  * as "Requested", also for clinics the account is not linked to.
+ *
+ * M10-P4 (issue #106, mediease_patient_redesign.html): *Book appointment* beside the title, and
+ * one clinic's name and phone under it; from 1024 px each clinic's appointments (upcoming, then
+ * past, with their counts) beside its reminders. With several clinics each has its own heading.
  */
 export function MyAppointments() {
   const { s } = usePortal();
   const loaded = usePortalLoad(loadAppointments);
 
+  const groups = loaded.status === "ready" ? loaded.data.groups : [];
+  const only = groups.length === 1 ? groups[0] : undefined;
+
   return (
-    <div className="space-y-5">
-      <PortalTitle>{s.appointments.title}</PortalTitle>
+    <div className="space-y-5 md:space-y-6">
+      <div className="me-title-row">
+        <PortalTitle
+          {...(only === undefined
+            ? {}
+            : {
+                sub: (
+                  <>
+                    {only.clinic_name}
+                    {only.phone_e164 !== null && (
+                      <>
+                        {" · "}
+                        {s.appointments.call}{" "}
+                        <a href={`tel:${only.phone_e164}`} className="font-semibold text-brand-800 hover:underline">
+                          {formatPhone(only.phone_e164)}
+                        </a>
+                      </>
+                    )}
+                  </>
+                ),
+              })}
+        >
+          {s.appointments.title}
+        </PortalTitle>
+        <Link href="/portal/find" prefetch={false} className="me-portal-button">
+          {s.appointments.book}
+        </Link>
+      </div>
       {loaded.status === "loading" && <ScreenLoading label={s.loading} />}
       {loaded.status === "failed" && <ErrorNotice error={loaded.error} onRetry={loaded.retry} />}
       {loaded.status === "ready" && loaded.data.requests.length > 0 && <RequestedList requests={loaded.data.requests} onChanged={loaded.retry} />}
@@ -166,7 +200,13 @@ export function MyAppointments() {
           )
         ) : (
           loaded.data.groups.map((g) => (
-            <ClinicGroup key={g.clinic_id} group={g} now={loaded.data.now} reminders={loaded.data.reminders.filter((r) => r.clinic_id === g.clinic_id)} />
+            <ClinicGroup
+              key={g.clinic_id}
+              group={g}
+              now={loaded.data.now}
+              reminders={loaded.data.reminders.filter((r) => r.clinic_id === g.clinic_id)}
+              named={only === undefined}
+            />
           ))
         ))}
     </div>
@@ -220,62 +260,72 @@ function LiveQueueButton({ appointmentId }: Readonly<{ appointmentId: string }>)
   );
 }
 
-function PartHeading({ children }: Readonly<{ children: string }>) {
-  return <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">{children}</h3>;
-}
 
 function ClinicGroup({
   group,
   reminders,
   now,
-}: Readonly<{ group: PortalAppointmentGroup; reminders: readonly PortalReminder[]; now: number }>) {
+  named,
+}: Readonly<{ group: PortalAppointmentGroup; reminders: readonly PortalReminder[]; now: number; named: boolean }>) {
   const { s } = usePortal();
   const upcoming = group.appointments.filter((a) => Date.parse(a.session_ends_at) > now);
   const past = group.appointments.filter((a) => Date.parse(a.session_ends_at) <= now);
   const id = `clinic-${group.clinic_id}`;
+  const rows = (list: typeof upcoming, isPast: boolean) => (
+    <ul>
+      {list.map((a) => (
+        <AppointmentRow key={a.id} a={a} zone={group.timezone} s={s} past={isPast}>
+          {isLiveToday(a, group.timezone, now) && <LiveQueueButton appointmentId={a.id} />}
+        </AppointmentRow>
+      ))}
+    </ul>
+  );
   return (
-    <PortalCard
-      id={id}
-      title={group.clinic_name}
-      icon={<Building2 />}
-      action={
-        group.phone_e164 !== null && (
-          <a href={`tel:${group.phone_e164}`} className={CALL}>
-            <Phone aria-hidden="true" className="size-4" />
-            {s.appointments.call}
-          </a>
-        )
-      }
-    >
-      {[
-        { title: s.appointments.upcoming, rows: upcoming, past: false },
-        { title: s.appointments.past, rows: past, past: true },
-      ].map((part) => (
-        <div key={part.title} className="space-y-2 border-t border-line pt-3">
-          <PartHeading>{part.title}</PartHeading>
-          {part.rows.length === 0 ? (
-            <p className="text-sm text-slate-700">{s.appointments.none}</p>
-          ) : (
-            <ul>
-              {part.rows.map((a) => (
-                <AppointmentRow key={a.id} a={a} zone={group.timezone} s={s} past={part.past}>
-                  {isLiveToday(a, group.timezone, now) && <LiveQueueButton appointmentId={a.id} />}
-                </AppointmentRow>
-              ))}
-            </ul>
+    <section aria-labelledby={named ? id : undefined} className="space-y-3">
+      {named && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id={id} className="flex min-w-0 items-center gap-2 text-lg font-bold text-slate-900">
+            <Building2 aria-hidden="true" className="size-5 shrink-0 text-brand-700" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{group.clinic_name}</span>
+          </h2>
+          {group.phone_e164 !== null && (
+            <a href={`tel:${group.phone_e164}`} className={CALL}>
+              <Phone aria-hidden="true" className="size-4" />
+              {s.appointments.call}
+            </a>
           )}
         </div>
-      ))}
-      {reminders.length > 0 && (
-        <div className="space-y-2 border-t border-line pt-3">
-          <PartHeading>{s.appointments.reminders}</PartHeading>
-          <ul>
-            {reminders.map((r) => (
-              <ReminderRow key={r.id} r={r} zone={group.timezone} s={s} />
-            ))}
-          </ul>
-        </div>
       )}
-    </PortalCard>
+      <div className="me-home-grid">
+        <div className="me-home-main">
+          {upcoming.length > 0 && (
+            <PortalCard id={`${id}-upcoming`} title={s.appointments.counted(s.appointments.upcoming, upcoming.length)} icon={<CalendarDays />} highlight>
+              {rows(upcoming, false)}
+            </PortalCard>
+          )}
+          <PortalCard
+            id={`${id}-past`}
+            title={s.appointments.counted(s.appointments.pastTitle, past.length)}
+            icon={<CalendarDays />}
+            {...(upcoming.length === 0 ? { action: <span className="text-xs text-slate-600">{s.appointments.noneUpcoming}</span> } : {})}
+          >
+            {past.length === 0 ? <p className="text-sm text-slate-700">{s.appointments.none}</p> : rows(past, true)}
+          </PortalCard>
+        </div>
+        <div className="me-home-side">
+          <PortalCard id={`${id}-reminders`} title={s.appointments.counted(s.appointments.reminders, reminders.length)} icon={<BellRing />}>
+            {reminders.length === 0 ? (
+              <p className="text-sm text-slate-700">{s.appointments.none}</p>
+            ) : (
+              <ul>
+                {reminders.map((r) => (
+                  <ReminderRow key={r.id} r={r} zone={group.timezone} s={s} />
+                ))}
+              </ul>
+            )}
+          </PortalCard>
+        </div>
+      </div>
+    </section>
   );
 }

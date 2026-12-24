@@ -110,6 +110,11 @@ export interface PortalStrings {
   };
   readonly appointments: {
     readonly title: string;
+    /** M10-P4: the title row's link, the parts' titles with their counts. */
+    readonly book: string;
+    readonly pastTitle: string;
+    readonly noneUpcoming: string;
+    readonly counted: (title: string, n: number) => string;
     readonly empty: string;
     readonly upcoming: string;
     readonly past: string;
@@ -389,6 +394,10 @@ const EN: PortalStrings = {
   },
   appointments: {
     title: "My appointments",
+    book: "Book appointment",
+    pastTitle: "Past appointments",
+    noneUpcoming: "Upcoming: none",
+    counted: (title, n) => `${title} (${n})`,
     empty: "No appointments yet. Link your clinic's records to see them here.",
     upcoming: "Upcoming",
     past: "Past",
@@ -712,6 +721,10 @@ const HI: PortalStrings = {
   },
   appointments: {
     title: "मेरे अपॉइंटमेंट",
+    book: "अपॉइंटमेंट बुक करें",
+    pastTitle: "पिछले अपॉइंटमेंट",
+    noneUpcoming: "आगे: कोई नहीं",
+    counted: (title, n) => `${title} (${n})`,
     empty: "अभी कोई अपॉइंटमेंट नहीं। उन्हें यहाँ देखने के लिए अपने क्लिनिक के रिकॉर्ड जोड़ें।",
     upcoming: "आने वाले",
     past: "पिछले",
