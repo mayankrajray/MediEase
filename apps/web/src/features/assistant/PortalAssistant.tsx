@@ -47,6 +47,9 @@ export function PortalAssistant() {
       <PortalTitle sub={a.intro}>{a.title}</PortalTitle>
       {loaded.status === "loading" && <ScreenLoading label={s.loading} />}
       {loaded.status === "failed" && <ErrorNotice error={loaded.error} onRetry={loaded.retry} />}
+      {/* M10-P4 (mediease_patient_redesign.html): from 1024 px what to ask about beside the chat. */}
+      <div className="me-assistant-grid">
+      <div className="me-home-main">
       {loaded.status === "ready" && (
         <PortalCard id="assistant-choice" title={a.choose} icon={<FileText />}>
           {items.length === 0 ? (
@@ -76,6 +79,8 @@ export function PortalAssistant() {
         </PortalCard>
       )}
       <UploadPanel onChange={setUpload} />
+      </div>
+      <div className="me-assistant-chat">
       <Chat
         key={fromUpload === null ? valid : `${fromUpload}:${upload?.verification?.selected ?? ""}`}
         s={a}
@@ -93,6 +98,8 @@ export function PortalAssistant() {
           (await portalPost("/api/v1/portal/assistant/confirm", { token, language: s.lang }, { timeoutMs: ASSISTANT_TIMEOUT_MS })).data
         }
       />
+      </div>
+      </div>
     </div>
   );
 }

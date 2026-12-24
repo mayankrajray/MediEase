@@ -83,7 +83,7 @@ export function PortalAccountPage() {
   const shown = links.status === "ready" ? links.data.filter((l) => !hidden.has(l.id)) : [];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 md:space-y-6">
       <PortalTitle>{s.account.title}</PortalTitle>
       <AppPromptsGate language={s.lang} />
       {error !== null && <ErrorNotice error={error} />}
@@ -91,6 +91,10 @@ export function PortalAccountPage() {
         {status}
       </p>
 
+      {/* M10-P4 (mediease_patient_redesign.html): from 1024 px the person, language and times
+          beside the linked clinics and what the account is told. */}
+      <div className="me-account-grid">
+      <div className="me-home-main">
       <PortalCard id="profile-heading" title={account.full_name} icon={<span className="text-sm font-bold">{initials(account.full_name)}</span>} highlight>
         <dl className="grid gap-3 sm:grid-cols-[auto_1fr] sm:gap-x-6">
           <dt className="flex items-center gap-2 text-sm font-semibold text-slate-700">
@@ -134,9 +138,9 @@ export function PortalAccountPage() {
       <SlotTimesCard onSaved={(text) => setStatus(text)} />
 
       <PortalDevicePush onSaved={setStatus} />
+      </div>
 
-      <NotificationSwitches onSaved={(text) => setStatus(text)} />
-
+      <div className="me-home-main">
       <PortalCard id="clinics-heading" title={s.account.clinics} icon={<Building2 />}>
         {links.status === "loading" && <ScreenLoading label={s.loading} />}
         {links.status === "failed" && <ErrorNotice error={links.error} onRetry={links.retry} />}
@@ -194,6 +198,10 @@ export function PortalAccountPage() {
         </ul>
       </PortalCard>
 
+      <NotificationSwitches onSaved={(text) => setStatus(text)} />
+      </div>
+      </div>
+
       <Button size="lg" onClick={() => void signOut()} disabled={busy} icon={<LogOut className="size-5" />} className="w-full">
         {busy ? s.account.signingOut : s.account.signOut}
       </Button>
@@ -235,7 +243,7 @@ function SlotTimesCard({ onSaved }: Readonly<{ onSaved: (text: string) => void }
       <p className="text-sm text-slate-700" id="times-help">
         {s.account.timesHelp}
       </p>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="me-times grid grid-cols-2 gap-3 sm:grid-cols-4">
         {SLOT_KEYS.map((k) => (
           <div key={k}>
             <label htmlFor={`slot-time-${k}`} className={LABEL}>
