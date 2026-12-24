@@ -396,7 +396,7 @@ _MESSAGE = text(
            CASE WHEN :delivered THEN :key END,
            CASE WHEN :delivered THEN :at END,
            CASE WHEN :delivered THEN :at END,
-           CASE WHEN :delivered THEN 785 END,
+           CASE WHEN :delivered THEN 11500 END,
            :at, :at
     FROM clinics c JOIN patients p ON p.clinic_id = c.id
     WHERE c.slug = :slug
