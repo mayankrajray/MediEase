@@ -406,3 +406,92 @@
   width: 18px;
   height: 18px;
 }
+
+/* The sign-in page's Forgot password dialog (ForgotPasswordDialog): the mockup's 448 px dialog,
+   16 px corners, a mint header with the key icon, and Cancel beside the ink button. */
+.me-auth-dialog {
+  margin: auto;
+  width: calc(100% - 2rem);
+  max-width: 28rem;
+  max-height: 90vh;
+  overflow: hidden auto;
+  border: 1px solid #e8eef1;
+  border-radius: 1rem;
+  background: #fff;
+  padding: 0;
+  color: #172b35;
+  box-shadow: 0 25px 50px -12px rgb(23 43 53 / 0.25);
+}
+.me-auth-dialog::backdrop {
+  background: rgb(23 43 53 / 0.3);
+  backdrop-filter: blur(3px);
+}
+.me-auth-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid #e8eef1;
+  background: rgb(242 249 247 / 0.6);
+  padding: 1rem 1.5rem;
+}
+.me-auth-dialog-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid #b9e2d7;
+  border-radius: 0.75rem;
+  background: #f0f9f7;
+  color: #0f766e;
+}
+.me-auth-dialog-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #172b35;
+}
+.me-auth-dialog-help {
+  font-size: 0.75rem;
+  color: #4a5f6a;
+}
+.me-auth-dialog-close {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid #e8eef1;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #4a5f6a;
+  cursor: pointer;
+}
+.me-auth-dialog-close:hover {
+  background: #f1f5f6;
+}
+.me-auth-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  border-top: 1px solid #e8eef1;
+  padding-top: 0.75rem;
+}
+.me-auth-dialog-foot .me-btn-dark {
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.me-auth-dialog-cancel {
+  min-height: 2.5rem;
+  border: 1px solid var(--color-slate-400);
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #172b35;
+  cursor: pointer;
+}
+.me-auth-dialog-cancel:hover {
+  background: #f1f5f6;
+}

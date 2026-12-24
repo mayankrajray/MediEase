@@ -7,12 +7,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { looksLikeEmail } from "@/components/ui/Field";
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
+import { ForgotPasswordLink } from "@/features/auth/ForgotPasswordLink";
 import { GoogleButton } from "@/features/auth/GoogleButton";
 import { SignInPasswordField, SignInTextField } from "@/features/auth/SignInFields";
 import { SignInIntro } from "@/features/auth/SignInIntro";
 import { AUTH_LOCKED, isRetryable } from "@/features/auth/messages";
 import { ApiError, apiPost } from "@/lib/api/client";
-import { formWords, type PortalLanguage, portalStrings } from "@/lib/i18n/portal";
+import { forgotWords, formWords, type PortalLanguage, portalStrings } from "@/lib/i18n/portal";
 
 import { PORTAL_SIGN_IN_REASONS, PRT_INVALID_CREDENTIALS, type PortalSignInReason } from "./messages";
 
@@ -39,6 +40,7 @@ export function PortalSignInForm({
 }) {
   const s = portalStrings(language);
   const f = formWords(language);
+  const forgot = forgotWords(language);
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -151,9 +153,15 @@ export function PortalSignInForm({
             showLabel={f.show}
             hideLabel={f.hide}
             labelAside={
-              <Link href="/portal/forgot-password" className="me-signin-link me-signin-small">
-                {s.signIn.forgot}
-              </Link>
+              <ForgotPasswordLink
+                kind="patient"
+                href="/portal/forgot-password"
+                label={s.signIn.forgot}
+                help={forgot.dialogHelp}
+                email={email}
+                words={forgot}
+                form={f}
+              />
             }
           />
           <div className="pt-1">
