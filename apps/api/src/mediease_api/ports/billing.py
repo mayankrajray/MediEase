@@ -10,7 +10,7 @@ from uuid import UUID
 
 from mediease_api.domain.billing.bill import Bill, BillKind, BillStatus
 from mediease_api.domain.billing.fees import ClinicService, DoctorPrice
-from mediease_api.domain.billing.payment import Payment
+from mediease_api.domain.billing.payment import Payment, PaymentMode
 
 
 class FeeRepository(Protocol):
@@ -130,4 +130,9 @@ class PaymentRepository(Protocol):
 
     def list_on(self, day: date) -> Sequence[Payment]:
         """Every payment and refund of one clinic-local day, voided ones included (P5)."""
+        ...
+
+    def modes_for_bills(self, bill_ids: Collection[UUID]) -> dict[UUID, list[PaymentMode]]:
+        """M10-P4: how each bill was paid, in one query. The distinct methods of its payments that
+        are not voided, in the order first used; refunds left out. A bill with none is absent."""
         ...

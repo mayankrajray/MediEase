@@ -579,6 +579,8 @@ def create_portal_records_blueprint(use_cases: PortalRecordUseCases) -> Blueprin
                 "total_paise": b.total_paise,
                 "balance_paise": b.balance_paise,
                 "cancelled": b.cancelled,
+                # M10-P4: how it was paid (CASH, UPI, CARD), names only.
+                "payment_modes": [m.value for m in b.payment_modes],
             }
             for b in use_cases.list_portal_bills().execute(current_patient())
         )
