@@ -281,7 +281,8 @@ function ClinicGroup({
     </ul>
   );
   return (
-    <section aria-labelledby={named ? id : undefined} className="space-y-3">
+    // The clinic names the region either way; with one clinic its name is under the page title.
+    <section {...(named ? { "aria-labelledby": id } : { "aria-label": group.clinic_name })} className="space-y-3">
       {named && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id={id} className="flex min-w-0 items-center gap-2 text-lg font-bold text-slate-900">
