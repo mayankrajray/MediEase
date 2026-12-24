@@ -52,7 +52,7 @@ export function PortalMedicines() {
   return (
     <div className="space-y-5">
       <PortalTitle>{s.medicines.title}</PortalTitle>
-      <div role="group" aria-labelledby={groupId} className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-white p-1 shadow-card">
+      <div role="group" aria-labelledby={groupId} className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 shadow-card">
         <span id={groupId} className="sr-only">
           {s.medicines.views}
         </span>
@@ -154,7 +154,7 @@ const SLOT_ICON: Readonly<Record<Slot, typeof Sun>> = { MORNING: Sunrise, AFTERN
 
 /** A round 44 px stepper button whose name is its words; the arrow is decoration. */
 const STEP =
-  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-line bg-white px-2 font-medium text-slate-900 shadow-sm transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 disabled:shadow-none motion-reduce:transition-none sm:px-4";
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-line bg-surface px-2 font-medium text-slate-900 shadow-sm transition-colors duration-200 ease-brand hover:border-brand-300 hover:bg-brand-50 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 disabled:shadow-none motion-reduce:transition-none sm:px-4";
 
 function TodayView() {
   const { s } = usePortal();
@@ -176,7 +176,7 @@ function TodayView() {
         <EmptyState title={s.medicines.empty} icon={<Pill className="size-5" />} />
       ) : (
         <>
-          <div className="space-y-2 rounded-card border border-line bg-white p-2 shadow-card">
+          <div className="space-y-2 rounded-card border border-line bg-surface p-2 shadow-card">
             <div role="group" aria-label={s.medicines.today} className="flex items-center justify-between gap-2">
               <button type="button" className={STEP} disabled={offset <= -WINDOW_DAYS} onClick={() => setDay(addDays(plan.date, -1))} aria-label={s.medicines.previousDay}>
                 <ChevronLeft aria-hidden="true" className="size-5" />
@@ -528,7 +528,7 @@ function HistoryPanel({ prescriptionId: first }: Readonly<{ prescriptionId: stri
               type="button"
               aria-pressed={v.prescription_id === h.prescription_id}
               onClick={() => setPrescriptionId(v.prescription_id)}
-              className="min-h-11 rounded-lg border border-line bg-white px-3 font-medium text-slate-800 hover:border-brand-300 aria-pressed:border-brand-700 aria-pressed:bg-brand-700 aria-pressed:text-white"
+              className="min-h-11 rounded-lg border border-line bg-surface px-3 font-medium text-slate-800 hover:border-brand-300 aria-pressed:border-brand-700 aria-pressed:bg-brand-700 aria-pressed:text-white"
             >
               {d.historyHeading(v.version)}
             </button>
