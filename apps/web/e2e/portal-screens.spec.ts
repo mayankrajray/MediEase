@@ -86,7 +86,7 @@ test("M6b-P2: fresh dashboard, linked records, Hindi on the account, and unlinki
   await page.getByRole("navigation", { name: "मरीज़ ऐप" }).getByRole("link", { name: "खाता" }).click();
   await checkScreen(page, browser, "खाता");
   await page.getByRole("button", { name: "साइन आउट" }).click();
-  await expect(page).toHaveURL(/\/portal\/sign-in$/);
+  await expect(page).toHaveURL(/\/sign-in\?role=patient$/);
   await expect(page.getByRole("heading", { name: "अपने हेल्थ खाते में साइन इन करें" })).toBeVisible();
   await expectAccessible(page);
 

@@ -56,7 +56,7 @@ test.describe("the clinic page and a booking request at 360 px", () => {
     expect(requestPath).toContain("/portal/request?");
 
     // Choosing the time asks to sign in, and signing in brings the patient back to the same time.
-    await expect(page).toHaveURL(/\/portal\/sign-in\?.*next=/);
+    await expect(page).toHaveURL(/\/sign-in\?role=patient&.*next=/);
     const email = `ritu.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;
     await googleSignInThenReturn(page, email, /\/portal\/request\?/);
     expect(new URL(page.url()).searchParams.get("session")).toBe(lonely.startsAt);
@@ -86,7 +86,7 @@ test.describe("the clinic page and a booking request at 360 px", () => {
     const other = await browser.newContext({ viewport: { width: 360, height: 740 } });
     const second = await other.newPage();
     await second.goto(requestPath);
-    await expect(second).toHaveURL(/\/portal\/sign-in\?.*next=/);
+    await expect(second).toHaveURL(/\/sign-in\?role=patient&.*next=/);
     await googleSignInThenReturn(second, `kiran.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`, /\/portal\/request\?/);
     const form2 = second.getByRole("region", { name: "Ask for this time" });
     await form2.getByLabel(/Phone number/).fill(phone());

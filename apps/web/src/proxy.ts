@@ -15,6 +15,10 @@
  *    browser may not set and, when configured, adds the browser's address for the API
  *    (src/lib/security/client-address.ts). API paths get only this step: they are rewritten to
  *    the Flask API and return JSON, so they need no nonce and no sign-in redirect.
+ * 4. M10-P3 (issue #104): one sign-in address. `/sign-in?role=patient` is the patient tab: it is
+ *    rendered by the portal's sign-in page (rewritten, so the portal's layout, scripts and budget
+ *    apply, ADR-0015), and an old `/portal/sign-in` link is forwarded to it with its query.
+ *    A rewrite does not run this proxy again, so the forward never loops.
  */
 
 import { type NextRequest, NextResponse } from "next/server";
@@ -28,6 +32,8 @@ export const CSP_HEADER = "Content-Security-Policy";
 
 const SIGN_IN_PATH = "/sign-in";
 const PORTAL_SIGN_IN_PATH = "/portal/sign-in";
+const ROLE_PARAM = "role";
+const PATIENT_ROLE = "patient";
 const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   SIGN_IN_PATH,
   "/status",
@@ -108,7 +114,9 @@ export function proxy(request: NextRequest): NextResponse {
   const hasSessionHint = Boolean(request.cookies.get(hint)?.value);
 
   if (!hasSessionHint && !isPublicPath(pathname)) {
-    const signIn = new URL(portal ? PORTAL_SIGN_IN_PATH : SIGN_IN_PATH, request.url);
+    // M10-P3: straight to the patient tab, not through the old address's forward.
+    const signIn = new URL(SIGN_IN_PATH, request.url);
+    if (portal) signIn.searchParams.set(ROLE_PARAM, PATIENT_ROLE);
     if (pathname !== "/" && pathname !== "/portal") {
       signIn.searchParams.set("next", `${pathname}${search}`);
     }
@@ -117,7 +125,25 @@ export function proxy(request: NextRequest): NextResponse {
     return redirect;
   }
 
+  // M10-P3: the old patient sign-in address keeps working, with `next` and `reason`.
+  if (pathname === PORTAL_SIGN_IN_PATH) {
+    const target = new URL(SIGN_IN_PATH, request.url);
+    target.search = search;
+    target.searchParams.set(ROLE_PARAM, PATIENT_ROLE);
+    const redirect = NextResponse.redirect(target, 308);
+    redirect.headers.set(CSP_HEADER, csp);
+    return redirect;
+  }
+
   requestHeaders.set(CSP_HEADER, csp);
+
+  if (pathname === SIGN_IN_PATH && request.nextUrl.searchParams.get(ROLE_PARAM) === PATIENT_ROLE) {
+    const patientTab = new URL(PORTAL_SIGN_IN_PATH, request.url);
+    patientTab.search = search;
+    const rewrite = NextResponse.rewrite(patientTab, { request: { headers: requestHeaders } });
+    rewrite.headers.set(CSP_HEADER, csp);
+    return rewrite;
+  }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set(CSP_HEADER, csp);

@@ -86,7 +86,7 @@ export async function chooseOnProfile(page: Page, lonely: Lonely): Promise<strin
   const request = page.getByRole("button", { name: "Request this time" });
   await expect(request).toBeEnabled();
   await request.click();
-  await expect(page).toHaveURL(/\/portal\/(sign-in|request)\?/);
+  await expect(page).toHaveURL(/\/(sign-in\?role=patient&|portal\/request\?)/);
   const url = new URL(page.url());
   const next = url.pathname === "/portal/request" ? `${url.pathname}${url.search}` : (url.searchParams.get("next") ?? "");
   expect(new URL(next, url.origin).searchParams.get("session")).toBe(lonely.startsAt);
@@ -96,7 +96,7 @@ export async function chooseOnProfile(page: Page, lonely: Lonely): Promise<strin
 /** A new account asks for the session through the request form; returns its phone number. */
 export async function askFor(page: Page, lonely: Lonely, label: string): Promise<string> {
   await page.goto(requestPath(lonely));
-  await expect(page).toHaveURL(/\/portal\/sign-in\?.*next=/);
+  await expect(page).toHaveURL(/\/sign-in\?role=patient&.*next=/);
   await googleSignInThenReturn(page, `${label}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`, /\/portal\/request\?/);
   const form = page.getByRole("region", { name: "Ask for this time" });
   const number = phone();

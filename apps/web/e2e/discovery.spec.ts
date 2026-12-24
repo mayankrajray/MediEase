@@ -83,7 +83,7 @@ test.describe("discovery at 360 px", () => {
     await expect(request).toBeEnabled();
     await expect(page).toHaveURL(/[?&]session=/);
     await request.click();
-    await expect(page).toHaveURL(/\/portal\/sign-in\?.*next=/);
+    await expect(page).toHaveURL(/\/sign-in\?role=patient&.*next=/);
     const email = `finder.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;
     await googleSignInThenReturn(page, email, /\/portal\/request\?.*via=directory/);
     const form = page.getByRole("region", { name: "Ask for this time" });

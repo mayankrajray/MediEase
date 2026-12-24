@@ -24,18 +24,21 @@ export function GoogleButton({
   next,
   email,
   soft = false,
+  label,
 }: {
   intent: GoogleIntent;
   next: string;
   email?: string;
   /**
-   * The staff sign-in page's look (the developer's design, 29 Nov 2026): a light grey outline,
-   * a soft shadow and "Sign in with Google", between hairlines with a small "or".
+   * The sign-in frame's look (M10-P3, mediease_unified_signin_redesign.html): full width, 44 px,
+   * 12 px corners, after a hairline "or" (components/ui/auth-frame.css).
    */
   soft?: boolean;
+  /** The button's words; by default "Sign in with Google" (`soft`) or "Continue with Google". */
+  label?: string;
 }) {
   return (
-    <div className={soft ? "space-y-6" : "space-y-4"}>
+    <div className={soft ? undefined : "space-y-4"}>
       <p className={cx("flex items-center", soft ? "me-google-or" : "gap-3 text-sm text-slate-700")} aria-hidden="true">
         <span className="h-px flex-1 bg-slate-200" />
         or
@@ -55,7 +58,7 @@ export function GoogleButton({
         )}
       >
         <GoogleMark />
-        {soft ? "Sign in with Google" : "Continue with Google"}
+        {label ?? (soft ? "Sign in with Google" : "Continue with Google")}
       </a>
     </div>
   );

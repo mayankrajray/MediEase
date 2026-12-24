@@ -114,6 +114,28 @@ describe("PortalSignInForm (M6a-P3)", () => {
     render(<PortalSignInForm next="/portal" reason="google_failed" />);
     expect(screen.getByRole("status")).toHaveTextContent("Google sign-in did not work");
   });
+
+  it("M10-P3: is the Patient tab of the one sign-in, with Forgot password beside the label", () => {
+    render(<PortalSignInForm next="/portal/book" />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in to your health account" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Patient" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Clinic staff" })).toHaveAttribute("href", "/sign-in");
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/portal/forgot-password");
+    const google = screen.getByRole("link", { name: "Continue with Google" });
+    expect(new URL(google.getAttribute("href") ?? "", "http://x").searchParams.get("intent")).toBe("patient");
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/portal/sign-up?next=%2Fportal%2Fbook");
+  });
+
+  it("M10-P3: says the tab, the placeholders and Google in Hindi", () => {
+    render(<PortalSignInForm next="/portal" language="hi" />);
+
+    expect(screen.getByRole("navigation", { name: "खाते का प्रकार" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "मरीज़" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByPlaceholderText("अपना पासवर्ड दर्ज करें")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Google से जारी रखें" })).toBeInTheDocument();
+  });
 });
 
 describe("the sign-in pages in Hindi (M6b-P2, spec R21)", () => {
