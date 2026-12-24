@@ -182,29 +182,29 @@ export function UsageScreen() {
                         <tr className="transition-colors hover:bg-canvas/70">
                           <td className="px-4 py-3.5">
                             <div className="flex items-center gap-2">
-                              <span className="font-bold text-slate-900">{row.name}</span>
+                              <span className="whitespace-nowrap font-bold text-slate-900">{row.name}</span>
                               <StatusBadge status={row.status} />
                             </div>
                             <span className="font-mono text-xs text-slate-500">{row.slug}</span>
                           </td>
-                          <td className="px-4 py-3.5">
+                          <td className="whitespace-nowrap px-4 py-3.5">
                             <div className="font-medium text-slate-900">{row.last_active_at ? lastActiveLabel(row.last_active_at, row.timezone) : "Never"}</div>
                             <div className="text-xs text-slate-500">{row.active_this_week ? "Active this week" : "Not active this week"}</div>
                           </td>
-                          <td className="px-4 py-3.5 text-xs text-slate-600">{people(row)}</td>
+                          <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">{people(row)}</td>
                           <td className="px-4 py-3.5">
                             <div className="flex items-center gap-3">
                               <Sparkline values={weekly} labels={usage.weeks.map((w) => weekLabel(w.start))} />
                               <div>
                                 <div className="font-bold text-slate-900">{formatCount(inWeeks(row, "visits"))}</div>
-                                <div className="text-[11px] text-slate-500">{weekly.join(" / ")}</div>
+                                <div className="whitespace-nowrap text-[11px] text-slate-500">{weekly.join(" / ")}</div>
                               </div>
                             </div>
                           </td>
                           <td className="px-4 py-3.5 font-bold text-slate-900">{formatCount(inWeeks(row, "prescriptions"))}</td>
                           <td className="px-4 py-3.5">
                             <DeliveryBadge ok={health.ok} label={health.label} />
-                            <div className="mt-0.5 text-[11px] text-slate-500">{health.note}</div>
+                            <div className="mt-0.5 whitespace-nowrap text-[11px] text-slate-500">{health.note}</div>
                           </td>
                           <td className="px-4 py-3.5 text-right">
                             <button
