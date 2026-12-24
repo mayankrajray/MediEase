@@ -541,3 +541,31 @@
     top: 5rem;
   }
 }
+
+/* ---- Account and the assistant (M10-P4): two columns from 1024 px. ---- */
+.me-account-grid,
+.me-assistant-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (min-width: 64rem) {
+  .me-account-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 1.5rem;
+  }
+  .me-assistant-grid {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 1.5rem;
+  }
+  .me-assistant-chat {
+    position: sticky;
+    top: 5rem;
+  }
+}
+/* In Account's narrower column the four times of day fit two to a row. */
+@media (min-width: 64rem) {
+  .me-account-grid .me-times {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
