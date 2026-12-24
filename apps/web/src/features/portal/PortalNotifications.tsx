@@ -78,7 +78,7 @@ export function PortalNotifications() {
       {loaded.status === "failed" && <ErrorNotice error={loaded.error} onRetry={loaded.retry} />}
       {loaded.status === "ready" && items.length === 0 && <EmptyState title={words.emptyTitle} icon={<Bell className="size-5" />}>{words.empty}</EmptyState>}
       {items.length > 0 && (
-        <ul aria-label={words.title} className="divide-y divide-line overflow-hidden rounded-card border border-line bg-white shadow-card">
+        <ul aria-label={words.title} className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-card">
           {items.map((n) => {
             const unread = isUnread(n);
             return (

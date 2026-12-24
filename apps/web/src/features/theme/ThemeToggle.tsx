@@ -13,10 +13,17 @@ import { useIsDark } from "./useTheme";
  * from the first paint); the label names what a press does. A press stores an explicit choice;
  * the Appearance page offers "System" as well.
  */
-export function ThemeToggle() {
+export function ThemeToggle({
+  toDark = "Switch to dark mode",
+  toLight = "Switch to light mode",
+}: {
+  /** M10-P4: the patient portal passes its own language. */
+  toDark?: string;
+  toLight?: string;
+} = {}) {
   const dark = useIsDark();
   const mask = `${useId()}-moon`;
-  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  const label = dark ? toLight : toDark;
 
   return (
     <button

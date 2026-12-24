@@ -261,7 +261,7 @@ export function PortalPrescription({ rxId, lang }: Readonly<{ rxId: string; lang
   return (
     <div className="space-y-4">
       {back}
-      <div className="overflow-hidden rounded-card border border-line bg-white shadow-card">
+      <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
         <PrescriptionView
           page={page}
           strings={stringsFor(page.language)}

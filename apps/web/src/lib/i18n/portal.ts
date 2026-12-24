@@ -58,6 +58,20 @@ export interface PortalStrings {
     readonly prescriptions: string;
     readonly account: string;
   };
+  /** M10-P4: the sidebar and header from 768 px (mediease_patient_redesign.html). */
+  readonly frame: {
+    readonly title: string;
+    readonly pill: string;
+    readonly myCare: string;
+    readonly discover: string;
+    readonly settings: string;
+    readonly prescriptionsBills: string;
+    readonly findDoctor: string;
+    readonly assistant: string;
+    readonly patientCode: (code: string) => string;
+    readonly toDark: string;
+    readonly toLight: string;
+  };
   readonly loading: string;
   readonly tryAgain: string;
   readonly goHome: string;
@@ -317,6 +331,19 @@ const EN: PortalStrings = {
   switchLanguage: "हिन्दी",
   switchLanguageLabel: "हिन्दी में देखें (view in Hindi)",
   nav: { label: "Patient app", home: "Home", appointments: "Appointments", medicines: "Medicines", prescriptions: "Prescriptions", account: "Account" },
+  frame: {
+    title: "MediEase for patients",
+    pill: "Patient",
+    myCare: "My care",
+    discover: "Discover & help",
+    settings: "Settings",
+    prescriptionsBills: "Prescriptions & bills",
+    findDoctor: "Find a doctor",
+    assistant: "Assistant",
+    patientCode: (code) => `Patient · ${code}`,
+    toDark: "Switch to dark mode",
+    toLight: "Switch to light mode",
+  },
   loading: "Loading…",
   tryAgain: "Try again",
   goHome: "Go to Home",
@@ -620,6 +647,19 @@ const HI: PortalStrings = {
   switchLanguage: "English",
   switchLanguageLabel: "View in English (अंग्रेज़ी में देखें)",
   nav: { label: "मरीज़ ऐप", home: "होम", appointments: "अपॉइंटमेंट", medicines: "दवाइयाँ", prescriptions: "पर्चे", account: "खाता" },
+  frame: {
+    title: "मरीज़ों के लिए MediEase",
+    pill: "मरीज़",
+    myCare: "मेरी देखभाल",
+    discover: "खोजें और मदद",
+    settings: "सेटिंग",
+    prescriptionsBills: "पर्चे और बिल",
+    findDoctor: "डॉक्टर ढूँढें",
+    assistant: "सहायक",
+    patientCode: (code) => `मरीज़ · ${code}`,
+    toDark: "डार्क मोड चालू करें",
+    toLight: "लाइट मोड चालू करें",
+  },
   loading: "लोड हो रहा है…",
   tryAgain: "फिर कोशिश करें",
   goHome: "होम पर जाएँ",

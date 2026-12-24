@@ -57,7 +57,7 @@ function ActionTile({ href, title, help, icon }: Readonly<{ href: string; title:
     <Link
       href={href}
       prefetch={false}
-      className="group flex min-h-16 items-center gap-3 rounded-card border border-line bg-white p-4 shadow-card transition duration-200 ease-brand hover:border-brand-300 hover:shadow-md motion-reduce:transition-none"
+      className="group flex min-h-16 items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-card transition duration-200 ease-brand hover:border-brand-300 hover:shadow-md motion-reduce:transition-none"
     >
       <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700 [&>svg]:size-5">
         {icon}
@@ -122,7 +122,7 @@ function Fresh() {
           {s.home.findDoctor}
         </Link>
       </PortalCard>
-      <details className="group rounded-card border border-line bg-white shadow-card">
+      <details className="group rounded-card border border-line bg-surface shadow-card">
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
           <MailQuestion aria-hidden="true" className="size-5 shrink-0 text-brand-700" />
           <span className="flex-1">{s.home.haveInvitation}</span>
