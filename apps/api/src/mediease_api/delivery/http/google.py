@@ -7,9 +7,9 @@ API calls, so they answer with redirects, never JSON:
   minutes, HttpOnly, path ``/api/v1/auth/google``) and redirects to Google (or, with the fake
   provider, straight back to the callback).
 - ``GET /callback?state=&code=`` (or ``error=``) finishes the sign-in, sets the staff or the
-  portal cookies and redirects to ``next``. Any failure redirects to ``/sign-in`` or
-  ``/portal/sign-in`` with a fixed ``reason`` the web app turns into a message; nothing from the
-  query string is ever reflected.
+  portal cookies and redirects to ``next``. Any failure redirects to ``/sign-in`` (staff) or
+  ``/sign-in?role=patient`` (M10-P3) with a fixed ``reason`` the web app turns into a message;
+  nothing from the query string is ever reflected.
 
 ``next`` is checked here as well as in the web app: a same-origin path only, inside the portal
 for patients and outside it for staff, never a sign-in page.
@@ -44,7 +44,11 @@ FLOW_COOKIE_PATH = "/api/v1/auth/google"
 _FLOW_MAX_AGE = 600
 _MAX_NEXT_LENGTH = 512
 
-_SIGN_IN_PAGE = {GoogleIntent.STAFF: "/sign-in", GoogleIntent.PATIENT: "/portal/sign-in"}
+# M10-P3: one sign-in page; the patient tab is `?role=patient` (the web forwards the old address).
+_SIGN_IN_QUERY: dict[GoogleIntent, dict[str, str]] = {
+    GoogleIntent.STAFF: {},
+    GoogleIntent.PATIENT: {"role": "patient"},
+}
 _LANDING = {GoogleIntent.STAFF: "/today", GoogleIntent.PATIENT: "/portal"}
 _SIGN_IN_PAGES = ("/sign-in", "/portal/sign-in", "/portal/sign-up")
 
@@ -150,4 +154,4 @@ def _redirect(location: str) -> Response:
 
 
 def _failed(intent: GoogleIntent, reason: FailureReason) -> Response:
-    return _redirect(f"{_SIGN_IN_PAGE[intent]}?{urlencode({'reason': reason.value})}")
+    return _redirect(f"/sign-in?{urlencode({**_SIGN_IN_QUERY[intent], 'reason': reason.value})}")

@@ -141,7 +141,9 @@ class SendAuthEmail:
             if kind is AuthEmail.PASSWORD_CHANGED:
                 rendered = email_templates.password_changed(name)
             elif kind is AuthEmail.RESET_GOOGLE_ONLY:
-                rendered = email_templates.reset_google_only(name, f"{self._base}/portal/sign-in")
+                # M10-P3: the patient tab of the one sign-in page.
+                sign_in = f"{self._base}/sign-in?role=patient"
+                rendered = email_templates.reset_google_only(name, sign_in)
             else:
                 link = self._link(uow, kind, owner, account_id, address, now)
                 uow.commit()
