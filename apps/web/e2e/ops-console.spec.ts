@@ -109,7 +109,7 @@ test("M10-P2c: every ops screen as the mockup draws it, with the seeded history,
   const inspector = page.getByRole("complementary", { name: "Selected clinic" });
   await expect(inspector.getByRole("heading", { name: "Sunrise Care Clinic" })).toBeVisible();
   await expect(inspector.getByRole("button", { name: "Save plan" })).toBeDisabled();
-  await page.getByRole("button", { name: "Suspended" }).click();
+  await page.getByRole("button", { name: "Suspended", exact: true }).click();
   await expect(list.getByRole("button", { name: /Riverbend Health Clinic/ })).toBeVisible();
   await expect(inspector.getByRole("button", { name: "Reactivate" })).toBeVisible();
   await page.getByRole("button", { name: "All", exact: true }).click();
