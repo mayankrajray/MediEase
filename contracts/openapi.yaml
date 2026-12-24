@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.55.1
+  version: 0.56.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -10900,7 +10900,7 @@ components:
             type: object
             additionalProperties: false
             required: [id, clinic_id, clinic_name, number, bill_date, total_paise, balance_paise,
-                       cancelled]
+                       cancelled, payment_modes]
             properties:
               id: {type: string, format: uuid}
               clinic_id: {type: string, format: uuid}
@@ -10910,6 +10910,12 @@ components:
               total_paise: {type: integer}
               balance_paise: {type: integer}
               cancelled: {type: boolean}
+              payment_modes:
+                type: array
+                description: >-
+                  M10-P4: how the bill was paid, the methods of its payments that are not voided,
+                  in the order first used; refunds left out. Names only, no amounts or references.
+                items: {type: string, enum: [CASH, UPI, CARD]}
     CollectionTally: {type: object, description: Sums in paise; combined with allOf so no additionalProperties, required: [payments_paise, refunds_paise, net_paise, count], properties: {payments_paise: {type: integer}, refunds_paise: {type: integer}, net_paise: {type: integer}, count: {type: integer}}}
     CollectionDay:
       type: object

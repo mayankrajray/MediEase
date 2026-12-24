@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, date
 from uuid import UUID
 
@@ -87,3 +87,24 @@ class SqlAlchemyPaymentRepository(TenantScopedRepository[PaymentRow]):
             .order_by(PaymentRow.received_at, PaymentRow.id)
         )
         return [_payment(row) for row in self._session.scalars(query)]
+
+    def modes_for_bills(self, bill_ids: Collection[UUID]) -> dict[UUID, list[PaymentMode]]:
+        """M10-P4: the distinct methods of each bill's live payments, in the order first used."""
+        if not bill_ids:
+            return {}
+        query = (
+            self._scoped_select()
+            .where(
+                PaymentRow.bill_id.in_(list(bill_ids)),
+                PaymentRow.kind == PaymentKind.PAYMENT.value,
+                PaymentRow.voided_at.is_(None),
+            )
+            .order_by(PaymentRow.received_at, PaymentRow.id)
+        )
+        modes: dict[UUID, list[PaymentMode]] = {}
+        for row in self._session.scalars(query):
+            used = modes.setdefault(row.bill_id, [])
+            mode = PaymentMode(row.mode)
+            if mode not in used:
+                used.append(mode)
+        return modes

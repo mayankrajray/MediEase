@@ -5503,6 +5503,8 @@ export interface components {
                 readonly total_paise: number;
                 readonly balance_paise: number;
                 readonly cancelled: boolean;
+                /** @description M10-P4: how the bill was paid, the methods of its payments that are not voided, in the order first used; refunds left out. Names only, no amounts or references. */
+                readonly payment_modes: readonly ("CASH" | "UPI" | "CARD")[];
             }[];
         };
         /** @description Sums in paise; combined with allOf so no additionalProperties */

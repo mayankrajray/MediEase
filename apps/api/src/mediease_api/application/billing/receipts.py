@@ -31,6 +31,7 @@ from mediease_api.application.portal.views import PatientPrincipal
 from mediease_api.application.scheduling.schedules import load_clinic
 from mediease_api.domain.audit.actions import AuditAction
 from mediease_api.domain.billing.bill import Bill, BillKind, BillStatus
+from mediease_api.domain.billing.payment import PaymentMode
 from mediease_api.domain.billing.receipt import (
     ReceiptNotReady,
     build_receipt,
@@ -343,6 +344,8 @@ class PortalBill:
     balance_paise: int
     cancelled: bool
     issued_at: datetime
+    # M10-P4: how it was paid, the methods' names only (Cash, UPI, Card).
+    payment_modes: tuple[PaymentMode, ...] = ()
 
 
 class ListPortalBills:
@@ -357,11 +360,15 @@ class ListPortalBills:
         items: list[PortalBill] = []
         with self._uow as uow:
             for e in PortalScope.read(uow, principal.account_id):
-                for b in e.tenant.bills.list(
-                    BillQuery(patient_id=e.patient_id, limit=BILLS_PER_CLINIC * 2)
-                ):
-                    if b.status is BillStatus.DRAFT:
-                        continue
+                issued = [
+                    b
+                    for b in e.tenant.bills.list(
+                        BillQuery(patient_id=e.patient_id, limit=BILLS_PER_CLINIC * 2)
+                    )
+                    if b.status is not BillStatus.DRAFT
+                ]
+                modes = e.tenant.payments.modes_for_bills([b.id for b in issued])
+                for b in issued:
                     assert b.number and b.bill_date and b.issued_at
                     items.append(
                         PortalBill(
@@ -374,6 +381,7 @@ class ListPortalBills:
                             b.balance_paise,
                             b.status is BillStatus.CANCELLED,
                             b.issued_at,
+                            tuple(modes.get(b.id, ())),
                         )
                     )
         return sorted(items, key=lambda b: b.issued_at, reverse=True)
