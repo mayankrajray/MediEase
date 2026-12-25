@@ -21,11 +21,9 @@ async function home(page: Page): Promise<{ nav: string[]; actions: string[] }> {
   const quick = page.getByRole("navigation", { name: "Quick actions" });
   await expect(quick.getByRole("listitem")).toHaveCount(3);
   return {
-    // M6b-P5: the open-request count rides on its link's name and depends on the data; drop it.
-    // M7c-P7 (M3): the visible count (hidden from screen readers) follows the words.
-    nav: (await page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents()).map((t) =>
-      t.replace(/, \d+ waiting(?:\d+|99\+)?$/, ""),
-    ),
+    // The badges depend on the data (M6b-P5; from M10-P5a every count in the sidebar): read
+    // each link's label alone.
+    nav: await page.getByRole("navigation", { name: "Main" }).locator(".nav-label").allTextContents(),
     actions: await quick.getByRole("listitem").allTextContents(),
   };
 }

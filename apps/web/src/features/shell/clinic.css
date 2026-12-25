@@ -1,0 +1,123 @@
+/*
+ * M10-P5a (issue #108): the clinic frame's own look, to mediease_front_desk_redesign.html.
+ * Imported by AppShell only, so the patient pages (NFR-02, 300 KB) never load it; plain CSS, not
+ * Tailwind utilities, which would land in the global sheet those pages share. The frame's shared
+ * look (brand bar, nav, header, profile card) is the shell's, in sidebar.css (`.shell-frame`).
+ */
+
+/* The clinic's name beside the role pill. */
+.clinic-frame-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+
+/* The patient search in the middle: a quiet inset box with the "/" shortcut in it. */
+@media (width >= 64rem) {
+  .clinic-frame .shell-tools {
+    justify-content: center;
+  }
+}
+.clinic-frame .patient-search input {
+  min-height: 0;
+  height: 2.25rem;
+  border-color: var(--color-line);
+  background-color: color-mix(in srgb, var(--color-surface-muted) 80%, transparent);
+  padding-block: 0.375rem;
+  padding-right: 2.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  transition:
+    background-color 200ms var(--ease-brand),
+    border-color 200ms var(--ease-brand);
+}
+.clinic-frame .patient-search input:focus {
+  background-color: var(--color-surface);
+}
+.clinic-frame .patient-search-icon {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.clinic-frame .patient-search-key {
+  position: absolute;
+  top: 50%;
+  right: 0.625rem;
+  display: inline-flex;
+  transform: translateY(-50%);
+  pointer-events: none;
+  border: 1px solid var(--color-line);
+  border-radius: 0.25rem;
+  background-color: var(--color-surface);
+  padding: 0.125rem 0.375rem;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--color-slate-500);
+}
+/* Typing hides the shortcut; the search's own clear button takes its place. */
+.clinic-frame .patient-search input:not(:placeholder-shown) ~ .patient-search-key {
+  display: none;
+}
+
+/* Register patient: the header's one primary button; on a phone the icon alone. */
+.clinic-frame-register {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.5rem;
+  background-color: var(--color-primary);
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(23 43 53 / 0.08);
+  transition: background-color 200ms var(--ease-brand);
+}
+.clinic-frame-register:hover {
+  background-color: var(--color-primary-hover);
+}
+.clinic-frame-register:focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+.clinic-frame-icon {
+  width: 1rem;
+  height: 1rem;
+}
+@media (width < 40rem) {
+  .clinic-frame-register {
+    padding: 0.5rem;
+  }
+  .clinic-frame-register-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* On a phone the drawer stays (decision D5); its button shows the icon alone (still named "Menu")
+   so the clinic's name keeps its room beside Register patient. */
+@media (width < 40rem) {
+  .clinic-frame .shell-menu {
+    padding: 0.5rem;
+  }
+  .clinic-frame .shell-menu-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

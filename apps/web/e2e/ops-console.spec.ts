@@ -71,7 +71,7 @@ test("M10-P2c: the ops frame at 1366 px, open and collapsed, light and dark", as
   await expect(page.locator(".rail-tip")).toHaveText("Sign out");
   await nav.getByRole("link", { name: "Messaging costs" }).hover();
   await expect(page.locator(".rail-tip")).toHaveText("Messaging costs");
-  await foot.locator(".ops-profile-who").hover();
+  await foot.locator(".profile-who").hover();
   await expect(page.locator(".rail-tip")).toContainText("Sample Ops");
   await page.mouse.move(900, 400);
   await inBothThemes(page, () => expectAccessible(page));

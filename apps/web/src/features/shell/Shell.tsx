@@ -26,6 +26,10 @@ export interface ShellLink {
   readonly badge?: number;
   /** M10-P2c: what the badge counts, for screen readers ("waiting" when not given). */
   readonly badgeLabel?: string;
+  /** M10-P5a: the badge's text when it is not the count itself (Dues: "₹4k"). */
+  readonly badgeText?: string;
+  /** M10-P5a: the brand's tint instead of the neutral pill (follow-ups due). */
+  readonly badgeTone?: "brand";
   /** M7c-P7 (M3): a decorative icon before the label. */
   readonly icon?: LucideIcon;
   /** M7c-P7 (M3): consecutive links of one group sit under its heading. */
@@ -82,7 +86,8 @@ export function Shell({
 
   return (
     <MotionProvider>
-      <div className={cx("min-h-screen bg-canvas lg:flex", frameClass)}>
+      {/* M10-P5a: `shell-frame` carries the frame's look (sidebar.css), for ops and clinic alike. */}
+      <div className={cx("shell-frame min-h-screen bg-canvas lg:flex", frameClass)}>
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded focus:bg-surface focus:p-2"
@@ -142,7 +147,7 @@ export function Shell({
               </div>
 
               {tools !== undefined && (
-                <div className="order-3 flex w-full items-center gap-2 lg:order-2 lg:w-auto lg:flex-1">{tools}</div>
+                <div className="shell-tools order-3 flex w-full items-center gap-2 lg:order-2 lg:w-auto lg:flex-1">{tools}</div>
               )}
             </div>
           </header>
@@ -247,13 +252,14 @@ function NavLink({ item, pathname, onNavigate }: { item: ShellLink; pathname: st
         <span className="nav-label min-w-0 flex-1 truncate">{item.label}</span>
         {item.badge !== undefined && item.badge > 0 && (
           <>
-            <span className="sr-only">{`, ${item.badge} ${item.badgeLabel ?? "waiting"}`}</span>
+            <span className="sr-only">{`, ${item.badgeText ?? item.badge} ${item.badgeLabel ?? "waiting"}`}</span>
             {/* The visible count, after the label in the same line; the words above name it. */}
             <span
               aria-hidden="true"
+              data-tone={item.badgeTone}
               className="nav-badge shrink-0 rounded-full bg-amber-100 px-2 text-sm font-semibold tabular-nums text-amber-950 ring-1 ring-inset ring-amber-300"
             >
-              {item.badge > 99 ? "99+" : item.badge}
+              {item.badgeText ?? (item.badge > 99 ? "99+" : item.badge)}
             </span>
           </>
         )}

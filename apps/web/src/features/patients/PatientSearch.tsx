@@ -150,7 +150,7 @@ export function PatientSearch({ debounceMs = SEARCH_DEBOUNCE_MS }: { debounceMs?
   }
 
   return (
-    <div className="relative w-full min-w-0 max-w-md">
+    <div className="patient-search relative w-full min-w-0 max-w-md">
       <label htmlFor={`${listId}-input`} className="sr-only">
         Find a patient
       </label>
@@ -161,7 +161,7 @@ export function PatientSearch({ debounceMs = SEARCH_DEBOUNCE_MS }: { debounceMs?
         role="combobox"
         autoComplete="off"
         spellCheck={false}
-        placeholder="Find a patient: phone, code or name (press /)"
+        placeholder="Find a patient: phone, code or name…"
         aria-expanded={expanded}
         aria-controls={listId}
         aria-autocomplete="list"
@@ -176,7 +176,11 @@ export function PatientSearch({ debounceMs = SEARCH_DEBOUNCE_MS }: { debounceMs?
         onKeyDown={onKeyDown}
         className={`${INPUT} pl-9`}
       />
-      <SearchIcon aria-hidden="true" className="pointer-events-none absolute left-3 top-3 size-4 text-slate-500" />
+      <SearchIcon aria-hidden="true" className="patient-search-icon pointer-events-none absolute left-3 top-3 size-4 text-slate-500" />
+      {/* M10-P5a: the shortcut, shown in the box (the clinic frame's clinic.css styles it). */}
+      <kbd aria-hidden="true" className="patient-search-key hidden">
+        /
+      </kbd>
       {expanded && (
         <div
           // Clicks inside the popup must not blur the input before they land.
