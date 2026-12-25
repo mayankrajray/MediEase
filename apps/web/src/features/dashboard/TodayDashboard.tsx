@@ -1,18 +1,30 @@
 "use client";
 
-import { CalendarDays, Clock, Users } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  CalendarDays,
+  CalendarPlus,
+  Clock,
+  Footprints,
+  ListOrdered,
+  type LucideIcon,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { Button, buttonClasses } from "@/components/ui/Button";
+import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cx } from "@/components/ui/cx";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { m } from "@/components/ui/Motion";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { STAT_STRIP, StatTile } from "@/components/ui/StatTile";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatTile } from "@/components/ui/StatTile";
+import { StatusBadge, TONES, type Tone } from "@/components/ui/StatusBadge";
 import { Tabs } from "@/components/ui/Tabs";
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
 import { useSession } from "@/features/auth/SessionProvider";
@@ -23,9 +35,11 @@ import type { Permission } from "@/features/shell/nav";
 import { QUICK_ACTIONS, type Workspace } from "@/features/shell/workspace";
 import { useWorkspace } from "@/features/shell/WorkspaceProvider";
 import { useTeamApi } from "@/features/team/api";
+import { formatPaise } from "@/lib/format/money";
 import { formatDay } from "@/lib/format/time";
 
 import { NEXT_STATUS, SESSION_STATUS, noShowRate, placeLabel, sessionHours, type Day, type TodaySession } from "./labels";
+import "./today.css";
 import { useToday, type Today } from "./useToday";
 
 /**
@@ -38,6 +52,11 @@ import { useToday, type Today } from "./useToday";
  * counts are one strip instead of five cards; the day's work (next up, sessions) takes the wide
  * column and what needs following up the narrow one, as list rows instead of cards inside cards.
  * No entrance choreography: only a changed number moves. Each section loads and fails on its own.
+ *
+ * M10-P5a (issue #108), to mediease_front_desk_redesign.html for every role: the quick actions as
+ * three cards under the title, the five counts as cards, *Next up* and the sessions (each with
+ * *View queue*) in the wide column; follow-ups and messages, the pending dues (front desk and
+ * owners) and the install card in the narrow one. Styled in today.css (plain CSS).
  */
 export function TodayDashboard() {
   const clinic = useClinic();
@@ -58,7 +77,8 @@ export function TodayDashboard() {
   if (today === undefined) {
     return (
       <>
-        <PageHeader title="Today" description={`${WORKSPACE_LINES[workspace]} · ${clinic.name}`} actions={<QuickActions workspace={workspace} />} />
+        <PageHeader title="Today" description={`${WORKSPACE_LINES[workspace]} · ${clinic.name}`} />
+        <QuickActions workspace={workspace} openSessions={undefined} />
         {error !== undefined ? <ErrorNotice error={error} onRetry={refresh} /> : <TodaySkeleton />}
       </>
     );
@@ -70,13 +90,8 @@ export function TodayDashboard() {
 
   return (
     <>
-      <PageHeader
-        title="Today"
-        description={`${formatDay(today.on_date)} · ${WORKSPACE_LINES[workspace]} · ${scopeLine}`}
-        actions={<QuickActions workspace={workspace} />}
-      />
-      {/* M7e-E1: install the app once, Add to Home Screen on an iPhone, Update when ready. */}
-      <AppPromptsGate language="en" />
+      <PageHeader title="Today" description={`${formatDay(today.on_date)} · ${WORKSPACE_LINES[workspace]} · ${scopeLine}`} />
+      <QuickActions workspace={workspace} openSessions={today.sessions.filter((s) => s.status === "OPEN").length} />
       {error !== undefined && (
         <div className="mb-4">
           <ErrorNotice error={error} onRetry={refresh} message="These numbers could not be refreshed. They show the last update." />
@@ -130,42 +145,37 @@ function Overview({
   const canSchedule = permissions.includes("SCHEDULES_MANAGE");
 
   return (
-    <div className="space-y-4">
-      <ul
-        aria-label="Today's appointments"
-        className={cx(STAT_STRIP, "grid-cols-2 md:grid-cols-5 max-md:[&>li:last-child]:col-span-2")}
-      >
-        <StatTile layout="segment" label="Waiting" value={counts.waiting} hint="Arrived, not yet seen" tone="waiting" href="/queue" />
-        <StatTile layout="segment" label="In consultation" value={counts.in_consultation} hint="With the doctor now" tone="active" href="/queue" />
-        <StatTile layout="segment" label="Not arrived" value={counts.not_arrived} hint="Booked for today" href="/queue" />
-        <StatTile layout="segment" label="Completed" value={counts.completed} hint="Seen today" tone="done" href="/queue" />
-        <StatTile layout="segment" label="No-shows" value={counts.no_show} hint="Did not come" tone="missed" href="/queue" />
+    <div className="today">
+      <ul aria-label="Today's appointments" className="today-kpis">
+        <Kpi label="Waiting" value={counts.waiting} hint="Arrived, not yet seen" tone="waiting" />
+        <Kpi label="In consultation" value={counts.in_consultation} hint="With the doctor now" tone="active" />
+        <Kpi label="Not arrived" value={counts.not_arrived} hint="Booked for today" tone="neutral" />
+        <Kpi label="Completed" value={counts.completed} hint="Seen today" tone="done" />
+        <Kpi label="No-shows" value={counts.no_show} hint="Did not come" tone="missed" />
       </ul>
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <div className="today-columns">
+        <div className="today-main">
           <Card
             title="Next up"
             action={
-              <Link href="/queue" className="rounded text-sm font-semibold text-brand-800 underline-offset-4 hover:underline">
-                Open the queue
+              <Link href="/queue" className="today-more">
+                Open the queue <span aria-hidden="true">→</span>
               </Link>
             }
           >
             {today.next_patients.length === 0 ? (
-              <EmptyState
-                icon={<Users className="size-5" />}
-                title="No one is waiting"
-                action={
-                  canBook ? (
-                    <Link href="/queue?book=1" className={buttonClasses("secondary", "sm")}>
-                      Book an appointment
-                    </Link>
-                  ) : undefined
-                }
-              >
-                Nobody else is booked for the rest of today.
-              </EmptyState>
+              <div className="today-empty">
+                <div>
+                  <p className="today-empty-title">No one is waiting</p>
+                  <p className="today-empty-text">Nobody else is booked for the rest of today.</p>
+                </div>
+                {canBook && (
+                  <Link href="/queue?book=1" className={buttonClasses("primary", "sm")}>
+                    Book an appointment
+                  </Link>
+                )}
+              </div>
             ) : (
               <ol className="-mx-1 divide-y divide-line">
                 {today.next_patients.map((next) => (
@@ -188,72 +198,153 @@ function Overview({
           <SessionsCard today={today} timeZone={timeZone} canSchedule={canSchedule} />
         </div>
 
-        <div className="space-y-4">
+        <div className="today-side">
           {showTeam && <TeamCard />}
-          <Card title="Follow-ups and messages">
-            <ul className="-mx-3 -my-1 space-y-0.5">
-              <StatTile
-                layout="row"
-                label="Follow-ups due"
-                value={today.follow_ups_pending}
-                hint="Past their follow-up date, not yet seen"
-                tone="brand"
-                href="/follow-ups"
-              />
-              {today.bookings_to_move !== null && today.bookings_to_move > 0 && (
-                // M6a-P8 (FR-APT-09): closed by leave or a schedule change; move or cancel each.
-                <StatTile
-                  layout="row"
-                  label="Bookings to move"
-                  value={today.bookings_to_move}
-                  hint="In sessions closed by leave or a schedule change"
-                  tone="danger"
-                  href="/bookings-to-move"
-                />
-              )}
-              {today.booking_requests_open !== null && today.booking_requests_open > 0 && (
-                // M6b-P5 (R45): what patients asked for on the clinic page, waiting for an answer.
-                <StatTile
-                  layout="row"
-                  label="Booking requests waiting"
-                  value={today.booking_requests_open}
-                  hint="Answer before the reply-by time"
-                  tone="waiting"
-                  href="/booking-requests"
-                />
-              )}
-              {today.requests_answered_30d !== null &&
-                today.requests_expired_30d !== null &&
-                today.requests_answered_30d + today.requests_expired_30d > 0 && (
-                  // R46: the share answered before the deadline; owners only.
-                  <StatTile
-                    layout="row"
-                    label="Requests answered in time"
-                    value={`${Math.round((100 * today.requests_answered_30d) / (today.requests_answered_30d + today.requests_expired_30d))}%`}
-                    hint={`Last 30 days · ${today.requests_expired_30d} expired unanswered`}
-                    tone={today.requests_expired_30d > 0 ? "waiting" : "done"}
-                  />
-                )}
-              {today.messages_failed !== null && (
-                <StatTile
-                  layout="row"
-                  label="Messages failed today"
-                  value={today.messages_failed}
-                  hint="A patient's profile shows each message"
-                  tone={today.messages_failed > 0 ? "danger" : "neutral"}
-                />
-              )}
-            </ul>
-          </Card>
+          <FollowUpsCard today={today} />
+          {today.dues !== null && <DuesCard dues={today.dues} />}
+          {/* M7e-E1: install the app once, Add to Home Screen on an iPhone, Update when ready. */}
+          <AppPromptsGate language="en" />
         </div>
       </div>
     </div>
   );
 }
 
-function SessionsCard({ today, timeZone, canSchedule }: { today: Today; timeZone: string; canSchedule: boolean }) {
+/** One of the day's five counts: a card that opens the queue, named by its words ("Waiting 3"). */
+function Kpi({ label, value, hint, tone }: { label: string; value: number; hint: string; tone: Tone }) {
   return (
-    <Card title={today.scope === "DOCTOR" ? "Your sessions" : "Sessions"}>
+    <li>
+      <Link href="/queue" className="today-kpi">
+        <span className="today-kpi-label">
+          <span aria-hidden="true" className={cx("today-dot", TONES[tone].dot)} />
+          {label}
+        </span>
+        <m.span key={value} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="today-kpi-value">
+          {value}
+        </m.span>
+        <span className="today-kpi-hint">{hint}</span>
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * What needs following up: the follow-ups due and today's failed messages as two figures, then any
+ * bookings to move and booking requests waiting (M6a-P8, M6b-P5) and the owner's answer rate (R46).
+ */
+function FollowUpsCard({ today }: { today: Today }) {
+  const answered = today.requests_answered_30d;
+  const expired = today.requests_expired_30d;
+  return (
+    <Card
+      title="Follow-ups and messages"
+      action={
+        today.follow_ups_pending > 0 ? (
+          <Link href="/follow-ups" className="today-more">
+            View {today.follow_ups_pending} <span aria-hidden="true">→</span>
+          </Link>
+        ) : undefined
+      }
+    >
+      <ul className="today-figures">
+        <li>
+          <Link href="/follow-ups" className="today-figure today-figure-brand">
+            <span className="today-figure-label">Follow-ups due</span>
+            <span className="today-figure-value">{today.follow_ups_pending}</span>
+          </Link>
+        </li>
+        {today.messages_failed !== null && (
+          <li>
+            <div className={cx("today-figure", today.messages_failed > 0 && "today-figure-danger")}>
+              <span className="today-figure-label">Messages failed today</span>
+              <span className="today-figure-value">{today.messages_failed}</span>
+            </div>
+          </li>
+        )}
+      </ul>
+      {(today.bookings_to_move !== null && today.bookings_to_move > 0) ||
+      (today.booking_requests_open !== null && today.booking_requests_open > 0) ||
+      (answered !== null && expired !== null && answered + expired > 0) ? (
+        <ul className="-mx-3 mt-3 space-y-0.5">
+          {today.bookings_to_move !== null && today.bookings_to_move > 0 && (
+            // M6a-P8 (FR-APT-09): closed by leave or a schedule change; move or cancel each.
+            <StatTile
+              layout="row"
+              label="Bookings to move"
+              value={today.bookings_to_move}
+              hint="In sessions closed by leave or a schedule change"
+              tone="danger"
+              href="/bookings-to-move"
+            />
+          )}
+          {today.booking_requests_open !== null && today.booking_requests_open > 0 && (
+            // M6b-P5 (R45): what patients asked for on the clinic page, waiting for an answer.
+            <StatTile
+              layout="row"
+              label="Booking requests waiting"
+              value={today.booking_requests_open}
+              hint="Answer before the reply-by time"
+              tone="waiting"
+              href="/booking-requests"
+            />
+          )}
+          {answered !== null && expired !== null && answered + expired > 0 && (
+            // R46: the share answered before the deadline; owners only.
+            <StatTile
+              layout="row"
+              label="Requests answered in time"
+              value={`${Math.round((100 * answered) / (answered + expired))}%`}
+              hint={`Last 30 days · ${expired} expired unanswered`}
+              tone={expired > 0 ? "waiting" : "done"}
+            />
+          )}
+        </ul>
+      ) : null}
+    </Card>
+  );
+}
+
+/** M10-P5a: what patients owe, across how many patients and bills; it opens Dues. */
+function DuesCard({ dues }: { dues: NonNullable<Today["dues"]> }) {
+  const who =
+    dues.total_paise === 0
+      ? "Nobody owes the clinic"
+      : `${dues.patients} ${dues.patients === 1 ? "patient owes" : "patients owe"} across ${dues.bills} ${dues.bills === 1 ? "bill" : "bills"}`;
+  return (
+    <section aria-labelledby="today-dues" className="today-dues">
+      <Link href="/dues" className="today-dues-link">
+        <span className="min-w-0">
+          <h2 id="today-dues" className="today-dues-label">
+            Pending dues
+          </h2>
+          <span className="today-dues-value">{formatPaise(dues.total_paise)}</span>
+          <span className="today-dues-who">
+            {who} <span aria-hidden="true">→</span>
+          </span>
+        </span>
+        <span aria-hidden="true" className="today-dues-icon">
+          <Wallet className="size-5" />
+        </span>
+      </Link>
+    </section>
+  );
+}
+
+function SessionsCard({ today, timeZone, canSchedule }: { today: Today; timeZone: string; canSchedule: boolean }) {
+  const open = today.sessions.filter((s) => s.status === "OPEN").length;
+  const modes = [...new Set(today.sessions.map((s) => (s.mode === "SLOTS" ? "slots" : "tokens")))];
+  return (
+    <Card
+      title={today.scope === "DOCTOR" ? "Your sessions" : "Today's sessions"}
+      className="today-sessions"
+      action={
+        today.sessions.length > 0 ? (
+          <span className="today-meta">
+            {open} open {open === 1 ? "session" : "sessions"} · {modes.join(" and ")} mode
+          </span>
+        ) : undefined
+      }
+    >
       {today.sessions.length === 0 ? (
         <EmptyState
           icon={<CalendarDays className="size-5" />}
@@ -269,7 +360,7 @@ function SessionsCard({ today, timeZone, canSchedule }: { today: Today; timeZone
           Sessions come from each doctor&apos;s weekly schedule.
         </EmptyState>
       ) : (
-        <ul className="-mx-1 divide-y divide-line">
+        <ul className="today-session-list">
           {today.sessions.map((s) => (
             <SessionRow key={s.id} session={s} timeZone={timeZone} />
           ))}
@@ -280,13 +371,13 @@ function SessionsCard({ today, timeZone, canSchedule }: { today: Today; timeZone
 }
 
 /**
- * One session: who and when, its status in words, and how full it is. The bar repeats the
- * "11 of 20 booked" line for the eye; the line is what screen readers read.
+ * One session: who and when, its status in words, how full it is and a way to its queue. The bar
+ * repeats the "11 of 20 booked" line for the eye; the line is what screen readers read.
  */
 function SessionRow({ session: s, timeZone }: { session: TodaySession; timeZone: string }) {
   const filled = s.capacity > 0 ? Math.min(100, Math.round((100 * s.counts.total) / s.capacity)) : 0;
   return (
-    <li className="grid gap-x-4 gap-y-2 px-1 py-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
+    <li className="today-session">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-slate-900">
@@ -300,10 +391,13 @@ function SessionRow({ session: s, timeZone }: { session: TodaySession; timeZone:
         <p className="mt-1 text-sm tabular-nums text-slate-700">
           {s.counts.total} of {s.capacity} booked · {s.counts.waiting} waiting · {s.counts.completed} completed
         </p>
+        <div aria-hidden="true" className="today-fill">
+          <div className="today-fill-bar" style={{ width: `${filled}%` }} />
+        </div>
       </div>
-      <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-surface-muted ring-1 ring-inset ring-line">
-        <div className="h-full rounded-full bg-brand-500" style={{ width: `${filled}%` }} />
-      </div>
+      <Link href="/queue" className="today-view">
+        View queue<span className="sr-only">: {sessionHours(s, timeZone)}, {s.doctor_name}</span>
+      </Link>
     </li>
   );
 }
@@ -371,27 +465,48 @@ const WORKSPACE_LINES: Readonly<Record<Workspace, string>> = {
 };
 
 /**
- * Each workspace's three first actions (decision 4A, FR-UX-05), at the top right of the page.
- * The first is the page's one primary action.
+ * Each workspace's three first actions (decision 4A, FR-UX-05). M10-P5a: a row of three cards
+ * under the title, as the front desk mockup draws them, each with an icon, its name and a line
+ * saying what it does; the first is the page's one primary action.
  */
-function QuickActions({ workspace }: { workspace: Workspace }) {
+function QuickActions({ workspace, openSessions }: { workspace: Workspace; openSessions: number | undefined }) {
   const openRegister = useRegisterPatient();
   return (
-    <nav aria-label="Quick actions">
-      <ul className="flex flex-wrap gap-2">
+    <nav aria-label="Quick actions" className="today-actions-nav">
+      <ul className="today-actions">
         {QUICK_ACTIONS[workspace].map((action, index) => {
-          const variant = index === 0 ? "primary" : "secondary";
+          const look = ACTION_LOOKS[action.label];
+          const Icon = look?.icon ?? ArrowRight;
+          const hint =
+            action.label === "Book an appointment" && openSessions !== undefined
+              ? openSessions === 0
+                ? "No open session left today"
+                : `Choose a time in ${openSessions} open ${openSessions === 1 ? "session" : "sessions"}`
+              : look?.hint;
+          const body = (
+            <>
+              <span aria-hidden="true" className="today-action-icon">
+                <Icon className="size-4" />
+              </span>
+              <span className="today-action-text">
+                <span className="today-action-title">{action.label}</span>
+                {hint !== undefined && <span className="today-action-hint">{hint}</span>}
+              </span>
+              <ArrowRight aria-hidden="true" className="today-action-arrow" />
+            </>
+          );
+          const className = cx("today-action", index === 0 && "today-action-primary");
           return (
             <li key={action.label}>
               {action.kind === "register" ? (
                 openRegister !== null && (
-                  <Button variant={variant} onClick={() => openRegister()}>
-                    {action.label}
-                  </Button>
+                  <button type="button" className={className} onClick={() => openRegister()}>
+                    {body}
+                  </button>
                 )
               ) : (
-                <Link href={action.kind === "link" ? action.href : "/queue"} className={buttonClasses(variant)}>
-                  {action.label}
+                <Link href={action.kind === "link" ? action.href : "/queue"} className={className}>
+                  {body}
                 </Link>
               )}
             </li>
@@ -401,6 +516,19 @@ function QuickActions({ workspace }: { workspace: Workspace }) {
     </nav>
   );
 }
+
+/** What each quick action shows beside its name (by its label, as QUICK_ACTIONS names them). */
+const ACTION_LOOKS: Readonly<Record<string, { readonly icon: LucideIcon; readonly hint: string }>> = {
+  "Register a patient": { icon: UserPlus, hint: "Create a new patient record" },
+  "Book an appointment": { icon: CalendarPlus, hint: "Choose a time in a session" },
+  "Add a walk-in": { icon: Footprints, hint: "Check in straight to the queue" },
+  "Open my queue": { icon: ListOrdered, hint: "Your patients today" },
+  "My patients": { icon: Users, hint: "Everyone you have seen" },
+  "My follow-ups": { icon: CalendarClock, hint: "Due for a review" },
+  "Invite someone": { icon: UserPlus, hint: "Add a doctor or front desk" },
+  "Schedule settings": { icon: CalendarDays, hint: "Hours, leave and extra sessions" },
+  "See the queue": { icon: ListOrdered, hint: "Today's patients, live" },
+};
 
 /**
  * The owner's view of their staff (FR-UX-01): who is active, and invitations still open. Its own

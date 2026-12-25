@@ -67,10 +67,49 @@ describe("Today (M6-P1)", () => {
     expect(rows[0]).toHaveTextContent("Waiting");
     expect(rows[1]).toHaveTextContent("10:30"); // 05:00 UTC on the clinic's (Kolkata) clock
     expect(rows[1]).toHaveTextContent("Not arrived");
-    const sessions = screen.getByRole("region", { name: "Sessions" });
+    const sessions = screen.getByRole("region", { name: "Today's sessions" });
     expect(sessions).toHaveTextContent("Dr Meera Iyer");
     expect(sessions).toHaveTextContent("10:00–13:00");
     expect(sessions).toHaveTextContent("11 of 20 booked · 3 waiting · 4 completed");
+  });
+
+  it("M10-P5a: the quick actions say what they do, Book counting the open sessions", async () => {
+    mockApi({ ...workspaceRoutes, [URL]: () => json(200, todayOf()) });
+
+    renderInWorkspace(<TodayDashboard />);
+    await shown();
+
+    const quick = screen.getByRole("navigation", { name: "Quick actions" });
+    const book = within(quick).getByRole("link", { name: /^Book an appointment/ });
+    expect(book).toHaveAttribute("href", "/queue?book=1");
+    expect(book).toHaveTextContent(/Choose a time in 1 open session$/);
+    expect(within(quick).getByRole("link", { name: /^Add a walk-in/ })).toHaveTextContent("Check in straight to the queue");
+    // Each session opens the queue, named for the session it belongs to.
+    expect(screen.getByRole("link", { name: "View queue: 10:00–13:00, Dr Meera Iyer" })).toHaveAttribute("href", "/queue");
+  });
+
+  it("M10-P5a: pending dues for those who see them, opening Dues", async () => {
+    mockApi({
+      ...workspaceRoutes,
+      [URL]: () => json(200, todayOf({ dues: { total_paise: 412_000, patients: 3, bills: 5 } })),
+    });
+
+    renderInWorkspace(<TodayDashboard />);
+    await shown();
+
+    const dues = screen.getByRole("region", { name: "Pending dues" });
+    expect(dues).toHaveTextContent("₹4,120.00");
+    expect(within(dues).getByRole("link")).toHaveAttribute("href", "/dues");
+    expect(dues).toHaveTextContent("3 patients owe across 5 bills");
+  });
+
+  it("M10-P5a: no dues card without the figures (a doctor, or no COLLECTION_VIEW)", async () => {
+    mockApi({ ...workspaceRoutes, [URL]: () => json(200, todayOf()) });
+
+    renderInWorkspace(<TodayDashboard />);
+    await shown();
+
+    expect(screen.queryByRole("region", { name: "Pending dues" })).not.toBeInTheDocument();
   });
 
   it("a quiet day says so instead of showing an empty list", async () => {

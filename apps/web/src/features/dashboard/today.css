@@ -1,0 +1,424 @@
+/*
+ * M10-P5a (issue #108): Today, to mediease_front_desk_redesign.html. Imported by TodayDashboard
+ * only (a clinic screen), as plain CSS: Tailwind utilities would land in the global sheet the
+ * patient pages share (NFR-02). Colours are the theme's variables, so dark mode follows.
+ */
+
+/* ---- Quick actions: three cards under the title ---- */
+.today-actions-nav {
+  margin-bottom: 1.5rem;
+}
+.today-actions {
+  display: grid;
+  gap: 0.875rem;
+}
+@media (width >= 40rem) {
+  .today-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.today-action {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  padding: 0.875rem 1rem;
+  text-align: left;
+  transition:
+    border-color 200ms var(--ease-brand),
+    background-color 200ms var(--ease-brand);
+}
+.today-action:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+}
+.today-action-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-muted);
+  color: var(--color-slate-900);
+  transition:
+    background-color 200ms var(--ease-brand),
+    color 200ms var(--ease-brand);
+}
+.today-action:hover .today-action-icon {
+  background-color: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+.today-action-text {
+  min-width: 0;
+  flex: 1;
+}
+.today-action-title,
+.today-action-hint {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-action-title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+.today-action-hint {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-600);
+}
+.today-action-arrow {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--color-slate-500);
+  transition:
+    transform 200ms var(--ease-brand),
+    color 200ms var(--ease-brand);
+}
+.today-action:hover .today-action-arrow {
+  transform: translateX(2px);
+  color: var(--color-brand-700);
+}
+/* The first is the page's primary action: the brand's tint and a filled icon. */
+.today-action-primary {
+  border-color: var(--color-brand-200);
+  background-color: color-mix(in srgb, var(--color-brand-50) 70%, transparent);
+}
+.today-action-primary:hover {
+  border-color: var(--color-brand-200);
+  background-color: var(--color-brand-50);
+}
+.today-action-primary .today-action-icon,
+.today-action-primary:hover .today-action-icon {
+  background-color: var(--color-primary);
+  color: #fff;
+}
+.today-action-primary .today-action-title {
+  color: var(--color-brand-900);
+}
+.today-action-primary .today-action-arrow {
+  color: var(--color-brand-700);
+}
+
+/* ---- The five counts ---- */
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.today-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+}
+.today-kpis > li:last-child {
+  grid-column: span 2;
+}
+@media (width >= 40rem) {
+  .today-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .today-kpis > li:last-child {
+    grid-column: auto;
+  }
+}
+@media (width >= 64rem) {
+  .today-kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.today-kpi {
+  display: block;
+  height: 100%;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  padding: 1rem;
+  transition: border-color 200ms var(--ease-brand);
+}
+.today-kpi:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+}
+.today-kpi-label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--color-slate-600);
+}
+.today-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+.today-kpi-value {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-900);
+}
+.today-kpi-hint {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-500);
+}
+
+/* ---- Two columns: the day's work, and what needs following up ---- */
+.today-columns {
+  display: grid;
+  align-items: start;
+  gap: 1.5rem;
+}
+.today-main,
+.today-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+@media (width >= 64rem) {
+  .today-columns {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .today-main {
+    grid-column: span 7;
+  }
+  .today-side {
+    grid-column: span 5;
+  }
+}
+.today-more {
+  flex-shrink: 0;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--color-brand-800);
+  text-underline-offset: 4px;
+}
+.today-more:hover {
+  text-decoration: underline;
+}
+.today-meta {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-500);
+}
+
+/* Next up, when nobody is waiting: an inset note with the way to book. */
+.today-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-surface-muted) 60%, transparent);
+  padding: 1.25rem;
+}
+@media (width >= 40rem) {
+  .today-empty {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+.today-empty-title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+.today-empty-text {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-600);
+}
+
+/* Today's sessions: the title on a rule, then one row per session with its queue. */
+.today-sessions {
+  overflow: hidden;
+  padding: 0 !important;
+}
+.today-sessions > :first-child {
+  margin: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.25rem;
+  border-bottom: 1px solid var(--color-line);
+  padding: 0.875rem 1.25rem;
+}
+.today-sessions > :last-child:not(ul):not(:first-child) {
+  padding: 1.25rem;
+}
+.today-session-list > li + li {
+  border-top: 1px solid var(--color-line);
+}
+.today-session {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem 1.25rem;
+}
+.today-fill {
+  margin-top: 0.5rem;
+  height: 0.375rem;
+  max-width: 16rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: var(--color-surface-muted);
+}
+.today-fill-bar {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--color-brand-500);
+}
+.today-view {
+  flex-shrink: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 0.375rem;
+  background-color: var(--color-surface);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--color-slate-900);
+  transition: background-color 200ms var(--ease-brand);
+}
+.today-view:hover {
+  background-color: var(--color-surface-muted);
+}
+
+/* Follow-ups and messages: two figures side by side (the number above its words). */
+.today-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.today-figure {
+  display: flex;
+  height: 100%;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-surface-muted) 70%, transparent);
+  padding: 0.875rem;
+}
+a.today-figure {
+  transition: border-color 200ms var(--ease-brand);
+}
+a.today-figure:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+}
+.today-figure-value {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-900);
+}
+.today-figure-label {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--color-slate-600);
+}
+.today-figure-brand {
+  border-color: var(--color-brand-200);
+  background-color: color-mix(in srgb, var(--color-brand-50) 70%, transparent);
+}
+.today-figure-brand .today-figure-value {
+  color: var(--color-brand-900);
+}
+.today-figure-danger {
+  border-color: var(--color-danger-line);
+  background-color: var(--color-danger-soft);
+}
+.today-figure-danger .today-figure-value {
+  color: var(--color-danger);
+}
+
+/* Pending dues: the total, how many owe, and a way to Dues. */
+.today-dues-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  padding: 1.25rem;
+  transition: border-color 200ms var(--ease-brand);
+}
+.today-dues-link:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+}
+.today-dues-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--color-slate-600);
+}
+.today-dues-value {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-900);
+}
+.today-dues-who {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--color-brand-800);
+}
+.today-dues-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-muted);
+  color: var(--color-slate-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-action,
+  .today-action-icon,
+  .today-action-arrow,
+  .today-kpi,
+  .today-view,
+  .today-dues-link,
+  a.today-figure {
+    transition: none;
+  }
+}
