@@ -38,7 +38,7 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 | P2c | Ops console rebuilt to `mediease_ops_redesign.html`: every screen, real data, seeded locally | ✅ merged 24 Dec 2026 (issue #102, PR #103) |
 | P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ✅ merged 24 Dec 2026 (issue #104, PR #105) |
 | P4 | Patient portal rebuilt to `mediease_patient_redesign.html`, dark mode, real data seeded locally (300 KB budget) | ✅ merged 25 Dec 2026 (issue #106, PR #107) |
-| P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 25 Dec 2026: P5a (issue #108, `m10/108-front-desk`) |
+| P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 25 Dec 2026: P5a merged (#109); P5b planned (issue #110, `m10/110-doctor`) |
 
 Per-phase detail is added here when the developer describes each phase.
 
@@ -601,3 +601,121 @@ mockup or the plan above:
 4. Today. 5. Queue. 6. Patients. 7. Bills, Dues, Collection.
 8. Booking requests, Follow-ups, Assistant, Notifications, the dialogs.
 9. e2e, screenshots at 1440 and 360 for review, docs (CHANGELOG, TASKS), CI green.
+
+## M10-P5b — The doctor's screens (issue #110)
+
+**Requirement:** DESIGN.md; FR-UX-02, FR-UX-04, FR-UX-06 (the doctor's workspace), FR-QUE-01,
+FR-VIS-01-05 (the consultation), FR-RX-01-04, FR-REM-07; NFR-10. **Source of truth:**
+`.exports/mediease_redesign_all_portals/mediease_doctor_redesign.html` (local, not committed).
+Screenshots of the mockup beside today's screens: `.exports/screens/clinic-doctor/`
+(`ROLE=doctor shoot-clinic.sh`). Branch `m10/110-doctor`. Builds on P5a's frame, which the
+doctor already has: the header search, *Register patient* (a doctor has `PATIENTS_MANAGE`), the
+profile card, the My queue and My follow-ups badges.
+
+### What is already there
+Comparing the screenshots at 1440 px with the seeded doctor:
+- **Queue, My follow-ups, My schedule, My bills, Notifications** already match the mockup in
+  P5a's styles: the same cards, tables and filters. They need the mockup's spacing only.
+- **Today** already has the quick actions, the five status figures, *Next up*, *Your sessions*
+  with *View queue*, *Follow-ups and messages* and the install card.
+- **My patients** is already a table of the doctor's patients, latest visit first.
+- **Consultation** already has the notes, vitals, prescription, advice, follow-up, reports and
+  addenda; its layout is today's single column of forms.
+
+### Screens, part by part, and their data
+**Frame:** as P5a. The mockup's sidebar has a *Consultation* item and a count on My patients;
+see questions Q1 and Q2. The sidebar's groups stay as they are (as P5a).
+
+**Today:** the *Today | Last 7 days* switch moves beside the title. The quick actions carry the
+doctor's figures: *Open my queue* "N sessions · M tokens" (from `sessions`), *My patients* "N
+patients seen" (new `total` on `GET /api/v1/my-patients`), *My follow-ups* "N overdue to call"
+(`follow_ups_pending`). *Follow-ups and messages* as the mockup's row (the count and a chevron).
+New: a *Last consultation* card under it, the doctor's most recently completed visit (first name,
+code, when, Completed or Locked, *Open*), from a new `last_consultation` on
+`GET /api/v1/dashboard/today` for the doctor's scope (Q3).
+
+**Queue:** as P5a: the title, date and doctor, *Add walk-in* and *Book*, the day steps, session
+cards. The doctor sees their own day (D27): the mockup's doctor picker is not added (Q4).
+
+**My patients:** the search moves beside the title with *Register*; the subtitle carries the
+total; each row gains an *Open* button for the record (the name stays a link).
+
+**Consultation:** two columns from 1024 px, as the mockup:
+- *Left:* *Earlier visits* as cards (date, complaint, diagnosis; the current one marked), then
+  *Messages consent*: what the patient allowed and when, and "Call the patient on <phone> if a
+  message that did not arrive mattered" (Q6). The patient's data is already on the page.
+- *Right, while open:* today's forms (notes, vitals, prescription, advice and follow-up) in the
+  mockup's cards, unchanged in behaviour and keyboard use.
+- *Right, once issued or locked:* *Clinical notes and vitals* as read-only tiles; *Prescription
+  issued* as a highlighted card with Print and Revise, the medicines, chips for the follow-up date
+  and its reminder's state (Sent, Failed, Scheduled), and the patient's link with *Copy link* and
+  its expiry (Q5); then *Addenda* beside *Reports*.
+- The header: initials, name, code, the state pill, age, sex, reading language, phone, date of
+  birth, *Back to the queue*, and *Complete visit* while open.
+
+**Follow-ups, Schedule, Bills, Assistant, Notifications:** P5a's styles. The assistant gains
+the mockup's quick prompts as chips above the message box (Q7).
+
+**Dialogs:** *Register patient*, *Add walk-in*, *Book* and the bell as in P5a.
+
+### API and data changes
+- `GET /api/v1/my-patients` gains `total` (the count the list would have without `limit` and
+  `offset`). Same permission and scope; contract minor bump.
+- `GET /api/v1/dashboard/today` gains `last_consultation` for the doctor's scope (null for the
+  clinic's scope and when there is none): `{visit_id, first_name, patient_code, completed_at,
+  locked}`. First name and code only, like *Next up*; no complaint or diagnosis (Q3).
+- Local seed (`make seed`, `APP_ENV=local`): the sample doctor gets one consultation completed
+  more than 24 hours ago (so locked) with an issued prescription, a follow-up whose reminder
+  failed and an addendum, so the locked view shows each part. Idempotent.
+
+### How it is styled
+As P5a: plain CSS loaded by the clinic layout (`features/visits/consultation.css`, plus the
+existing `today.css` and `patients.css`), not new Tailwind utilities, so patient pages stay under
+300 KB.
+
+### Questions for the developer
+- **Q1, Consultation in the sidebar.** There is no single consultation to link to. Recommended:
+  leave it out; the queue's *Open* and Today's *Last consultation* reach it. Alternative: a
+  *Consultation* item that opens the visit now with the doctor, hidden when there is none.
+- **Q2, a count on My patients.** P5a's badges mark work waiting (still to see, due, owed).
+  Recommended: no badge; the total sits in the quick action and the page's subtitle.
+- **Q3, Last consultation on Today.** The mockup shows the diagnosis. Today carries no clinical
+  content (first names and codes only), since it is often on a shared screen. Recommended: first
+  name, code, when and state, with *Open*; the diagnosis is one click away.
+- **Q4, the doctor picker on the queue.** D27 gives a doctor their own day. Recommended: keep it;
+  no picker for the doctor.
+- **Q5, "Opened 4 times" on the patient link.** Nothing counts openings today (each is an audit
+  event). Recommended: leave it out of P5b; show the expiry and *Copy link*. Counting needs a
+  column and a migration, better as its own change if wanted.
+- **Q6, Messages consent on the consultation.** Recommended: show it, read-only, from the patient
+  record the page already loads; changing it stays on the patient's profile.
+- **Q7, quick prompts on the assistant.** The mockup has three: "Show today's queue", "List my
+  overdue follow-ups", "What is my weekly schedule?". Recommended: add them as chips that fill the
+  message box, keeping only those the assistant can answer today (checked in step 7).
+
+### Acceptance criteria
+1. Each doctor screen matches the mockup at 1440 px, apart from the answers above, in light and
+   dark; phones keep today's drawer and layouts.
+2. Every figure comes from the API; with `make seed` every card has data, including a locked
+   consultation.
+3. Everything that works today still works: the queue's moves, starting, writing and issuing a
+   consultation with the keyboard, revising, printing, the patient link, addenda, reports,
+   follow-ups, bills, the assistant.
+4. The front desk's and owner's screens are unchanged.
+5. `axe` clean at 1366 and 360 px in light and dark; every patient page still under 300 KB.
+
+### Tests
+- API: `total` (with `q`, `limit` and `offset`), `last_consultation` (the doctor's latest, null
+  for the clinic scope and with none, another doctor's never), tenancy; the seed (idempotent).
+- Web unit: Today's quick-action figures and *Last consultation*, My patients' total, the
+  consultation's columns, the issued view's chips and consent card.
+- e2e: one doctor journey per screen with the seeded doctor at 1366 and 360 px, light and dark;
+  the consultation keyboard journey still passes.
+
+### Order of work (one commit or more per step)
+1. Seed the doctor's locked consultation.
+2. `total` on My patients, `last_consultation` on Today, the contract.
+3. Today. 4. My patients. 5. Consultation: the columns, earlier visits, consent.
+6. Consultation: the issued and locked view.
+7. Queue, Follow-ups, Schedule, Bills, Assistant, Notifications: the mockup's spacing.
+8. e2e, screenshots at 1440 and 360 for review, docs (CHANGELOG, TASKS), CI green.
