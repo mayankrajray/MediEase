@@ -312,6 +312,11 @@ class SqlAlchemyBillRepository(TenantScopedRepository[BillRow]):
             for row in self._session.execute(query.limit(limit))
         ]
 
+    def total_due(self) -> int:
+        balance, where = self._owing()
+        total = self._session.execute(select(func.coalesce(func.sum(balance), 0)).where(*where))
+        return int(total.scalar_one())
+
     def dues_for(self, patient_ids: Sequence[UUID]) -> dict[UUID, int]:
         if not patient_ids:
             return {}

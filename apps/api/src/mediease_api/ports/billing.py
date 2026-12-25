@@ -114,6 +114,10 @@ class BillRepository(Protocol):
         """What each of these patients owes; patients who owe nothing are left out (R40)."""
         ...
 
+    def total_due(self) -> int:
+        """M10-P5a: what every patient owes on issued bills together, in paise (uncapped)."""
+        ...
+
 
 class PaymentRepository(Protocol):
     """``payments`` of one clinic (M6d-P3)."""

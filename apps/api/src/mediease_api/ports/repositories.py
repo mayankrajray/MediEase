@@ -70,6 +70,19 @@ class SeenPatient:
         return f"SeenPatient(code={self.patient.code!r}, visits={self.visits})"
 
 
+@dataclass(frozen=True, slots=True, repr=False)
+class RecentPatient:
+    """A patient one doctor saw in a recent window (M10-P5a): who and when, never what."""
+
+    doctor_id: UUID
+    patient: Patient
+    last_visit_at: datetime
+    visits: int  # in the window
+
+    def __repr__(self) -> str:
+        return f"RecentPatient(code={self.patient.code!r}, visits={self.visits})"
+
+
 class RowLock(StrEnum):
     """How a read locks its row until the unit of work ends (spec appointments R20)."""
 
@@ -446,6 +459,11 @@ class VisitRepository(Protocol):
         self, doctor_id: UUID, *, match: PatientMatch | None, limit: int, offset: int
     ) -> Sequence[SeenPatient]:
         """M6a-P6 *My Patients*: patients with a visit by this doctor, latest visit first."""
+        ...
+
+    def recent_patients(self, *, since: datetime, per_doctor: int) -> Sequence[RecentPatient]:
+        """M10-P5a: patients with a visit started at or after ``since``, per doctor, latest
+        visit first, at most ``per_doctor`` each; ordered by doctor, then latest visit."""
         ...
 
 

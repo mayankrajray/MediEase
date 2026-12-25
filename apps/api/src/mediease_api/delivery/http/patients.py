@@ -4,6 +4,7 @@
 |---|---|
 | ``POST /api/v1/patients`` | ``PATIENTS_MANAGE`` |
 | ``GET /api/v1/patients?q=`` | ``PATIENTS_MANAGE`` |
+| ``GET /api/v1/patients/recent?days=`` | ``PATIENTS_MANAGE`` |
 | ``GET /api/v1/patients/{patient_id}`` | ``PATIENTS_MANAGE`` |
 | ``PATCH /api/v1/patients/{patient_id}`` | ``PATIENTS_MANAGE`` |
 
@@ -32,6 +33,11 @@ from mediease_api.application.patients.consent import (
 )
 from mediease_api.application.patients.my_patients import ListMyPatients, MyPatientView
 from mediease_api.application.patients.queries import GetPatient, LookupPatients
+from mediease_api.application.patients.recent import (
+    RECENT_DEFAULT_DAYS,
+    ListRecentPatients,
+    RecentPatients,
+)
 from mediease_api.application.patients.register_patient import (
     RegisterPatient,
     RegisterPatientCommand,
@@ -59,6 +65,7 @@ class PatientUseCases(Protocol):
     def update_patient(self) -> UpdatePatient: ...
     def get_patient(self) -> GetPatient: ...
     def lookup_patients(self) -> LookupPatients: ...
+    def list_recent_patients(self) -> ListRecentPatients: ...
     def record_consent(self) -> RecordConsent: ...
     def opt_out(self) -> OptOut: ...
     def opt_in(self) -> OptIn: ...
@@ -148,6 +155,13 @@ def create_patients_blueprint(use_cases: PatientUseCases) -> Blueprint:
         found = use_cases.lookup_patients().execute(current_context(), text)
         return jsonify(items_body(patient_body(p) for p in found))
 
+    @bp.get("/recent")
+    @clinic(Permission.PATIENTS_MANAGE)
+    def list_recent_patients() -> Response:
+        days = _int_arg("days", RECENT_DEFAULT_DAYS)
+        recent = use_cases.list_recent_patients().execute(current_context(), days=days)
+        return jsonify(recent_body(recent))
+
     @bp.get("/<uuid:patient_id>")
     @clinic(Permission.PATIENTS_MANAGE)
     def get_patient(patient_id: UUID) -> Response:
@@ -199,6 +213,29 @@ def create_patients_blueprint(use_cases: PatientUseCases) -> Blueprint:
         return jsonify(patient_body(patient))
 
     return bp
+
+
+def recent_body(recent: RecentPatients) -> dict[str, Any]:
+    """M10-P5a: who each doctor saw and when, never what."""
+    return {
+        "days": recent.days,
+        "since": recent.since.isoformat(),
+        "groups": [
+            {
+                "doctor": {"id": str(g.doctor_id), "display_name": g.doctor_name},
+                "more": g.more,
+                "patients": [
+                    {
+                        **patient_body(p.patient),
+                        "last_visit_at": p.last_visit_at.isoformat(),
+                        "visits": p.visits,
+                    }
+                    for p in g.patients
+                ],
+            }
+            for g in recent.groups
+        ],
+    }
 
 
 def my_patient_body(p: MyPatientView) -> dict[str, Any]:

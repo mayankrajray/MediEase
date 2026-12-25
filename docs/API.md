@@ -489,6 +489,7 @@ cookies); every response is `Cache-Control: no-store`.
 | Method | Path | Purpose | Req | Status |
 |---|---|---|---|---|
 | GET | `/api/v1/patients?q=` | Lookup by phone, code or name prefix (at most 20, ordered by name) | FR-PAT-04 | Implemented (M2-P2) |
+| GET | `/api/v1/patients/recent?days=` | Patients each doctor saw in the last `days` days (1-30, default 7), grouped by doctor, latest visit first, at most 50 each (`more` when there were more); who and when only; older patients through the lookup | M10-P5a | Implemented (M10-P5a, 0.57.0) |
 | GET | `/api/v1/my-patients?q=&limit=&offset=` | Patients the caller has seen as a doctor, latest visit first (`CLINICAL_VIEW` and a doctor profile, else 409 `CLN_NO_DOCTOR_PROFILE`); who and when only | FR-UX-02, FR-UX-06 | Implemented (M6a-P6) |
 | POST | `/api/v1/patients` | Register (returns `409 PAT_PHONE_EXISTS` with candidates unless `confirm_new: true`) | FR-PAT-01/02 | Implemented (M2-P2) |
 | GET | `/api/v1/patients/{patient_id}` | One patient | FR-PAT-01 | Implemented (M2-P2) |
@@ -732,6 +733,7 @@ waits for a real SMS provider (L-03).
 | Method | Path | Purpose | Req |
 |---|---|---|---|
 | GET | `/api/v1/dashboard/today` | *Today*: counts for the caller's role; from M6a-P6 `view=doctor` for a practising owner's Doctor view (409 `CLN_NO_DOCTOR_PROFILE` without a profile) | M6-P1 (decision 5A), M6a-P6 (decision 4A) |
+| GET | `/api/v1/clinic/counts` | The clinic frame's badges: `queue_remaining`, `booking_requests_open` (`APPOINTMENTS_MANAGE`), `follow_ups_due`, `dues_paise` (`COLLECTION_VIEW`); scoped as *Today* (a doctor: their own queue and follow-ups, the rest null); ETag / 304 | M10-P5a |
 
 M6-P1 (contract 0.22.0): `CLINIC_VIEW` (every role). Computed in the clinic's zone; today's
 sessions are generated first, as `GET /queue` does. A doctor with a doctor profile gets

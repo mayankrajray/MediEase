@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.56.0
+  version: 0.57.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -3794,6 +3794,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PatientList'
+        '400':
+          $ref: '#/components/responses/PermissionError'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '422':
+          $ref: '#/components/responses/AuthError'
+  /api/v1/patients/recent:
+    get:
+      tags: [patients]
+      operationId: listRecentPatients
+      summary: Patients each doctor saw recently
+      description: |
+        M10-P5a. Permission PATIENTS_MANAGE. Patients with a visit started in the last `days`
+        days (1-30, default 7, today included; in the clinic's zone), grouped by the doctor who
+        saw them, doctors by name, patients latest visit first, at most 50 per doctor (`more`
+        is true when there were more). `visits` counts the patient's visits with that doctor in
+        the window. A patient seen by two doctors is under both. Anyone seen earlier is found
+        with GET /patients?q=. Who and when, never what: no clinical content.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicId'
+        - name: days
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 30, default: 7}
+      responses:
+        '200':
+          description: The window's patients, by doctor
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecentPatients'
         '400':
           $ref: '#/components/responses/PermissionError'
         '401':
@@ -7923,6 +7964,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DashboardToday'
+        '304':
+          description: Unchanged since the ETag sent; no body
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/PermissionError'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '422':
+          $ref: '#/components/responses/AuthError'
+  /api/v1/clinic/counts:
+    get:
+      tags: [dashboard]
+      operationId: getClinicCounts
+      summary: The clinic frame's badges
+      description: |
+        M10-P5a. Permission CLINIC_VIEW (every role). Scoped as GET /dashboard/today is: a
+        doctor with a doctor profile, or a practising owner with view=doctor, gets their own
+        queue_remaining and follow_ups_due, and booking_requests_open and dues_paise null.
+        Otherwise the clinic's: queue_remaining is today's appointments not arrived, waiting or
+        in consultation; booking_requests_open needs APPOINTMENTS_MANAGE and dues_paise (what
+        patients owe on issued bills, uncapped) needs COLLECTION_VIEW, each null without it.
+        follow_ups_due is the length of GET /follow-ups/pending (for a doctor, their own).
+        Today's sessions are generated first. Strong ETag; an unchanged answer is a bodiless 304.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicId'
+        - name: view
+          in: query
+          required: false
+          schema: {type: string, enum: [clinic, doctor]}
+        - name: If-None-Match
+          in: header
+          required: false
+          description: The ETag of the answer the screen already has
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The counts
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicCounts'
         '304':
           description: Unchanged since the ETag sent; no body
           headers:
@@ -14444,6 +14547,43 @@ components:
           type: ['integer', 'null']
           minimum: 0
           description: Messages the provider accepted that day; null in scope DOCTOR
+    ClinicCounts:
+      type: object
+      additionalProperties: false
+      required: [queue_remaining, booking_requests_open, follow_ups_due, dues_paise]
+      properties:
+        queue_remaining: {type: integer, minimum: 0}
+        booking_requests_open: {type: [integer, 'null'], minimum: 0}
+        follow_ups_due: {type: integer, minimum: 0}
+        dues_paise: {type: [integer, 'null'], minimum: 0}
+    RecentPatients:
+      type: object
+      additionalProperties: false
+      required: [days, since, groups]
+      properties:
+        days: {type: integer, minimum: 1, maximum: 30}
+        since: {type: string, format: date, description: The window's first day}
+        groups:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [doctor, more, patients]
+            properties:
+              doctor:
+                $ref: '#/components/schemas/BillDoctorRef'
+              more: {type: boolean}
+              patients:
+                type: array
+                maxItems: 50
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/Patient'
+                    - type: object
+                      required: [last_visit_at, visits]
+                      properties:
+                        last_visit_at: {type: string, format: date-time}
+                        visits: {type: integer, minimum: 1}
     DashboardToday:
       type: object
       required:
