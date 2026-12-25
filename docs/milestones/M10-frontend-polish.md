@@ -577,6 +577,23 @@ new Tailwind utilities.
 - Web unit: the frame (header, profile card, badges), Today's cards, Patients' groups.
 - e2e: one front desk journey per screen with the seeded clinic at 1366 and 360 px, light and dark.
 
+**Built (25 Dec 2026):** steps 1-9 on the branch, each pushed (PR #109). Where it departs from the
+mockup or the plan above:
+- Queue sessions are stacked at full width. Side by side, each session's rows wrapped even at
+  1920 px. Each session on Today links to `/queue?doctor=<id>`, which opens the queue on that
+  doctor.
+- Notifications keep two labelled groups (*In the app*, *Pop-up alerts*) laid out as columns,
+  rather than one table, so each switch keeps its accessible name.
+- Today's quick actions sit under the title, not beside it, so the title keeps its line at 1366 px.
+- *Book* and *Register patient* open as a centred, rounded sheet instead of a side drawer
+  (developer, 25 Dec 2026); Book's times are two per row from 640 px so the sheet does not scroll.
+  The bell's list stays on the right, inset with rounded corners.
+- The bell's count is in the brand colour, not red, as the sidebar's badges.
+- The assistant fills the window: the conversation scrolls inside it and the input stays at the
+  foot (developer, 25 Dec 2026).
+- Phone table cards took a hard-coded white background, unreadable in dark mode; they now use the
+  theme's surface (found by the e2e journey).
+
 ### Order of work (one commit or more per step)
 1. Seed `sample-clinic`'s history.
 2. `GET /api/v1/clinic/counts`, `GET /api/v1/patients/recent`, the dashboard's dues figures.

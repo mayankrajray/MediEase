@@ -23,6 +23,22 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #108 (M10-P5a): the front desk screens and the clinic frame rebuilt to the developer's design
+  (`mediease_front_desk_redesign.html`). The frame, shared by every clinic role: the clinic's name
+  and role in the header, the patient search in the middle (`/` focuses it), *Register patient*,
+  the light/dark switch and the bell; a profile card at the sidebar's foot with Sign out, the date
+  and the clinic's time zone; count badges on Queue, Booking requests, Follow-ups and Dues from the
+  new `GET /api/v1/clinic/counts`, refreshed every 30 s. Today: quick actions, the status figures
+  as cards, *Next up*, each session with *View queue*, follow-ups and messages, pending dues (the
+  dashboard gains the dues figures). Queue: a doctor picker (`/queue?doctor=`) and each session as
+  a card. Patients: the patients seen in the last 7 days by doctor, each with the follow-up or the
+  amount due (new `GET /api/v1/patients/recent`), and the search for anyone seen earlier. Bills,
+  Dues, Collection, Booking requests, Follow-ups and Notifications in the design's cards; the
+  assistant fills the window and only the conversation scrolls. *Book* and *Register patient* open
+  as a centred sheet, with Book's times two per row from 640 px. Phones keep the menu drawer; table
+  cards on phones now turn dark with the page. `make seed` gives `sample-clinic` six weeks of
+  visits, bills paid and due, follow-ups due and a queue for today (`seed_desk.py`). Contract
+  0.57.0.
 - #106 (M10-P4): the patient portal rebuilt to the developer's design (`mediease_patient_redesign.html`).
   From 768 px a sidebar (My care, Discover & help, Settings; the patient and Sign out at its foot)
   replaces the tabs, and the header carries the language switch, *Find a doctor*, a light/dark
