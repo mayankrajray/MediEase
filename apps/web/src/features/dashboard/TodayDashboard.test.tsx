@@ -8,7 +8,7 @@ import { apiError, json, mockApi } from "@/test/api";
 import { resetNavigation } from "@/test/navigation";
 
 import { TodayDashboard } from "./TodayDashboard";
-import { todayOf, weekOf } from "./testing";
+import { DOCTOR_ID, todayOf, weekOf } from "./testing";
 
 vi.mock("next/navigation", async () => (await import("@/test/navigation")).nextNavigationMock);
 
@@ -85,7 +85,7 @@ describe("Today (M6-P1)", () => {
     expect(book).toHaveTextContent(/Choose a time in 1 open session$/);
     expect(within(quick).getByRole("link", { name: /^Add a walk-in/ })).toHaveTextContent("Check in straight to the queue");
     // Each session opens the queue, named for the session it belongs to.
-    expect(screen.getByRole("link", { name: "View queue: 10:00–13:00, Dr Meera Iyer" })).toHaveAttribute("href", "/queue");
+    expect(screen.getByRole("link", { name: "View queue: 10:00–13:00, Dr Meera Iyer" })).toHaveAttribute("href", `/queue?doctor=${DOCTOR_ID}`);
   });
 
   it("M10-P5a: pending dues for those who see them, opening Dues", async () => {

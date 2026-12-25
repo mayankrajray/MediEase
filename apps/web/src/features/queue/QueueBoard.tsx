@@ -9,12 +9,11 @@ import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Clock, Stethosco
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
 import { Button } from "@/components/ui/Button";
-import { cx } from "@/components/ui/cx";
 import { ListSkeleton } from "@/components/ui/Skeleton";
 import { Spinner } from "@/components/ui/Spinner";
 import { StatusMessage } from "@/components/ui/StatusMessage";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { INPUT, LABEL } from "@/components/ui/Field";
 import { LayoutMotion } from "@/components/ui/LayoutMotion";
 import { TABLE, TH } from "@/components/ui/table";
 import { useNow } from "@/components/useNow";
@@ -34,6 +33,7 @@ import { useClinic } from "@/features/shell/ClinicGate";
 import { ApiError } from "@/lib/api/client";
 import { addDays, formatClock, formatDay } from "@/lib/format/time";
 
+import "./queue.css";
 import { QueueRow, type QueueEntry } from "./QueueRow";
 import { useQueue } from "./useQueue";
 
@@ -59,12 +59,20 @@ type Overlay =
  * Every action sends the status the row showed (D18); when another screen moved first the row
  * refreshes and says so. Each action is reported in a status message naming the patient and the
  * time, so a slip is seen at once (the safeguard for single-click steps, D29).
+ *
+ * M10-P5a (issue #108), to mediease_front_desk_redesign.html: the title with the day and doctor,
+ * *Add walk-in* and *Book*; the doctor (a picker when there are several) beside the day steps in
+ * one bar; each session a card with its time, booking count and state, and its rows as before.
+ * Styled in queue.css (plain CSS).
  */
 export function QueueBoard({
   initialOverlay,
   initialDate,
+  initialDoctorId,
 }: {
   initialOverlay?: "book" | "walk-in";
+  /** M10-P5a: Today's *View queue* opens that session's doctor (`/queue?doctor=<id>`). */
+  initialDoctorId?: string;
   /** M6a-P7: a notification's link opens the queue on its day (`/queue?date=YYYY-MM-DD`). */
   initialDate?: string;
 } = {}) {
@@ -107,7 +115,8 @@ export function QueueBoard({
       (items) => {
         if (cancelled) return;
         setDoctors(items);
-        const chosen = initialDoctor(items, identity.user.id, window.localStorage.getItem(storageKey));
+        const linked = items.find((d) => d.is_active && d.id === initialDoctorId)?.id;
+        const chosen = linked ?? initialDoctor(items, identity.user.id, window.localStorage.getItem(storageKey));
         setDoctorId(chosen);
         if (chosen !== undefined && asked.current === "book" && canManage) {
           setOverlay({ kind: "book", target: { kind: "book" } });
@@ -123,7 +132,7 @@ export function QueueBoard({
     return () => {
       cancelled = true;
     };
-  }, [api, identity.user.id, storageKey, endSession, canManage, canMove, doctorsAttempt]);
+  }, [api, identity.user.id, storageKey, endSession, canManage, canMove, doctorsAttempt, initialDoctorId]);
 
   const { queue, error, refresh } = useQueue({
     date,
@@ -268,7 +277,7 @@ export function QueueBoard({
           </h1>
           <p className="mt-1 text-slate-700">
             {formatDay(date)}
-            {doctorName !== undefined && activeDoctors.length > 1 ? ` · ${doctorName}` : ""}
+            {doctorName !== undefined ? ` · ${doctorName}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -286,13 +295,13 @@ export function QueueBoard({
       </div>
 
       {/* Which doctor and which day: the board's filters, in one bar. */}
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3 rounded-card border border-line bg-surface p-3 shadow-card">
-        {activeDoctors.length > 1 && (
-          <div className="min-w-48 flex-1 sm:flex-none">
-            <label htmlFor={pickerId} className={LABEL}>
+      <div className="queue-filters">
+        {activeDoctors.length > 1 ? (
+          <div className="queue-field">
+            <label htmlFor={pickerId} className="queue-field-label">
               Doctor
             </label>
-            <select id={pickerId} value={doctorId ?? ""} onChange={(event) => chooseDoctor(event.target.value)} className={cx(INPUT, "mt-1.5 cursor-pointer")}>
+            <select id={pickerId} value={doctorId ?? ""} onChange={(event) => chooseDoctor(event.target.value)} className="queue-control">
               {activeDoctors.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.display_name}
@@ -300,28 +309,38 @@ export function QueueBoard({
               ))}
             </select>
           </div>
+        ) : (
+          doctorName !== undefined && (
+            <p className="queue-field">
+              <span className="queue-field-label">Doctor</span>
+              <span className="queue-doctor">{doctorName}</span>
+            </p>
+          )
         )}
-        <nav aria-label="Day" className="flex flex-wrap items-end gap-2">
-          <Button onClick={() => setDate(addDays(date, -1))} icon={<ChevronLeft className="size-4" />}>
+        <nav aria-label="Day" className="queue-days">
+          <button type="button" className="queue-step" onClick={() => setDate(addDays(date, -1))}>
+            <ChevronLeft aria-hidden="true" className="size-4" />
             <span className="max-sm:sr-only">Previous day</span>
-          </Button>
-          <div>
-            <label htmlFor={dateId} className={LABEL}>
-              Date
-            </label>
-            <input
-              id={dateId}
-              type="date"
-              value={date}
-              onChange={(event) => event.target.value !== "" && setDate(event.target.value)}
-              className={cx(INPUT, "mt-1.5 cursor-pointer tabular-nums")}
-            />
-          </div>
-          <Button onClick={() => setDate(addDays(date, 1))}>
+          </button>
+          <label htmlFor={dateId} className="sr-only">
+            Date
+          </label>
+          <input
+            id={dateId}
+            type="date"
+            value={date}
+            onChange={(event) => event.target.value !== "" && setDate(event.target.value)}
+            className="queue-control queue-date"
+          />
+          <button type="button" className="queue-step" onClick={() => setDate(addDays(date, 1))}>
             <span className="max-sm:sr-only">Next day</span>
             <ChevronRight aria-hidden="true" className="size-4" />
-          </Button>
-          {!isToday && <Button onClick={() => setDate(today)}>Today</Button>}
+          </button>
+          {!isToday && (
+            <button type="button" className="queue-step" onClick={() => setDate(today)}>
+              Today
+            </button>
+          )}
         </nav>
       </div>
 
@@ -359,6 +378,8 @@ export function QueueBoard({
           Sessions come from the doctor&apos;s weekly schedule.
         </EmptyState>
       )}
+      {sessions.length > 0 && (
+      <div className="queue-sessions">
       {sessions.map((session) => {
         const sessionDay = session.on_date === today || (now >= new Date(session.starts_at).getTime() && now < new Date(session.ends_at).getTime());
         const rows = session.appointments;
@@ -366,18 +387,21 @@ export function QueueBoard({
           <section
             key={session.id}
             aria-label={`Session ${clock(session.starts_at)} to ${clock(session.ends_at)}`}
-            className="overflow-hidden rounded-card border border-line bg-surface shadow-card"
+            className="queue-session"
           >
-            <h2 className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-              <span className="inline-flex items-center gap-2 font-semibold tabular-nums text-slate-900">
-                <Clock aria-hidden="true" className="size-4 text-slate-500" />
-                {clock(session.starts_at)}–{clock(session.ends_at)}
-              </span>
-              <span className="text-sm tabular-nums text-slate-700">
-                {session.mode === "TOKENS" ? "Tokens" : `${session.slot_minutes ?? ""}-minute slots`} · {session.booked_count} of {session.capacity} booked
-                {session.status === "CLOSED" && " · closed to new bookings"}
-              </span>
-            </h2>
+            <div className="queue-session-head">
+              <div className="min-w-0">
+                <h2 className="queue-session-time">
+                  <Clock aria-hidden="true" className="size-4 text-slate-500" />
+                  {clock(session.starts_at)}–{clock(session.ends_at)}
+                </h2>
+                <p className="queue-session-meta">
+                  {session.mode === "TOKENS" ? "Tokens" : `${session.slot_minutes ?? ""}-minute slots`} · {session.booked_count} of {session.capacity} booked
+                  {session.status === "CLOSED" && " · closed to new bookings"}
+                </p>
+              </div>
+              <StatusBadge tone={session.status === "OPEN" ? "brand" : "neutral"}>{session.status === "OPEN" ? "Open" : "Closed"}</StatusBadge>
+            </div>
             {session.status === "CLOSED" && rows.some((r) => r.status === "BOOKED" || r.status === "ARRIVED") && (
               // M6a-P8 (FR-APT-09): leave or a schedule change closed it with people still booked.
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-warning-line bg-warning-soft px-4 py-2.5 text-slate-900">
@@ -389,7 +413,7 @@ export function QueueBoard({
               </p>
             )}
             {rows.length === 0 ? (
-              <p className="px-4 py-6 text-center text-slate-700">Nobody booked yet.</p>
+              <p className="queue-nobody">Nobody booked yet.</p>
             ) : (
               <LayoutMotion>
                 <div className="p-3 md:p-0">
@@ -450,6 +474,8 @@ export function QueueBoard({
           </section>
         );
       })}
+      </div>
+      )}
 
       {overlay?.kind === "book" && doctors !== undefined && doctorId !== undefined && (
         <BookDrawer

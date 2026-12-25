@@ -142,6 +142,34 @@ describe("queue board (M3-P5, FR-QUE-01)", () => {
     expect(window.localStorage.getItem(`mediease.queue.doctor.${deskWithQueue.clinic_id}`)).toBe(DOCTOR_ID);
   });
 
+  it("M10-P5a: a link from Today (?doctor=) opens that doctor's day, with the doctor in the title", async () => {
+    const doctors = [doctor(), doctor({ id: OTHER_DOCTOR_ID, display_name: "Dr Own" })];
+    const api = mockApi({
+      ...boardRoutes,
+      "GET /api/v1/me": () => json(200, person([deskWithQueue])),
+      "GET /api/v1/clinic/doctors": () => json(200, { items: doctors }),
+      "GET /api/v1/queue": queueRoute({ on_date: "2026-10-19", sessions: [] }),
+    });
+    renderInWorkspace(<QueueBoard initialDoctorId={OTHER_DOCTOR_ID} />);
+
+    await waitFor(() => expect(api.calls.some((c) => c.path === "/api/v1/queue" && c.search.get("doctor_id") === OTHER_DOCTOR_ID)).toBe(true));
+    expect(await screen.findByText(/ · Dr Own$/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Doctor")).toHaveValue(OTHER_DOCTOR_ID);
+  });
+
+  it("M10-P5a: with one doctor the bar names them instead of offering a picker", async () => {
+    mockApi({
+      ...boardRoutes,
+      "GET /api/v1/me": () => json(200, person([deskWithQueue])),
+      "GET /api/v1/clinic/doctors": () => json(200, { items: [doctor({ display_name: "Dr Solo" })] }),
+      "GET /api/v1/queue": queueRoute({ on_date: "2026-10-19", sessions: [] }),
+    });
+    renderInWorkspace(<QueueBoard />);
+
+    expect(await screen.findByText("Dr Solo")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Doctor")).not.toBeInTheDocument();
+  });
+
   it("initialDoctor prefers the doctor's own profile, then the remembered one, then the first", () => {
     const a = doctor();
     const b = doctor({ id: OTHER_DOCTOR_ID, user_id: "me" });

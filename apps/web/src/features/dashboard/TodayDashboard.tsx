@@ -395,7 +395,7 @@ function SessionRow({ session: s, timeZone }: { session: TodaySession; timeZone:
           <div className="today-fill-bar" style={{ width: `${filled}%` }} />
         </div>
       </div>
-      <Link href="/queue" className="today-view">
+      <Link href={`/queue?doctor=${s.doctor_id}`} className="today-view">
         View queue<span className="sr-only">: {sessionHours(s, timeZone)}, {s.doctor_name}</span>
       </Link>
     </li>
