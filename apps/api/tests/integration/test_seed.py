@@ -20,7 +20,12 @@ from tests.conftest import TEST_IP_SALT, TEST_SIGNING_KEY, SetEnv, UowFactory
 
 # The plain seed only: these tests do not need the ops (M10-P2c), patient app (M10-P4) or front
 # desk (M10-P5a) history.
-PLAIN = ["--without-ops-history", "--without-portal-history", "--without-desk-history"]
+PLAIN = [
+    "--without-ops-history",
+    "--without-portal-history",
+    "--without-desk-history",
+    "--without-doctor-history",
+]
 
 
 @pytest.fixture

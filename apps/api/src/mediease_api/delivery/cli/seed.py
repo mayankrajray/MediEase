@@ -14,6 +14,8 @@ password:
   (M5-P6);
 - ``sample-clinic``'s front desk history (seed_desk.py, M10-P5a): 18 more patients, about six weeks
   of visits and bills, follow-ups due and ahead, today's queue and bookings ahead;
+- the sample doctor's locked consultation (seed_doctor.py, M10-P5b): one more patient whose
+  latest visit is written up in full, with a failed follow-up reminder and an addendum;
 - `sample-clinic-two`: its own owner, plus the *same* doctor user as a second
   membership, so one person belongs to two clinics and the web app's clinic
   switcher can be tried (spec: "Same phone used by a doctor in two clinics");
@@ -50,6 +52,7 @@ from mediease_api.bootstrap import (
 )
 from mediease_api.config.settings import AppEnv, load_settings
 from mediease_api.delivery.cli.seed_desk import DeskSeedReport, seed_desk_history
+from mediease_api.delivery.cli.seed_doctor import DoctorSeedReport, seed_doctor_history
 from mediease_api.delivery.cli.seed_ops import OpsSeedReport, seed_ops_history
 from mediease_api.delivery.cli.seed_portal import PATIENT_EMAIL, seed_portal_history
 from mediease_api.delivery.cli.seed_portal import SLUG as PORTAL_SLUG
@@ -192,6 +195,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="skip sample-clinic's visits, bills and today's queue (seed_desk.py)",
     )
+    parser.add_argument(
+        "--without-doctor-history",
+        action="store_true",
+        help="skip the sample doctor's locked consultation (seed_doctor.py)",
+    )
     args = parser.parse_args(argv)
 
     settings = load_settings()
@@ -242,6 +250,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     # M10-P5a (issue #108): sample-clinic's visits, bills, follow-ups and today's queue.
     desk_report = DeskSeedReport() if args.without_desk_history else seed_desk_history(deps)
 
+    # M10-P5b (issue #110): the sample doctor's locked consultation.
+    doctor_report = DoctorSeedReport() if args.without_doctor_history else seed_doctor_history(deps)
+
     for spec in created:
         emails = ", ".join(person.email for person in spec.members)
         print(f"seed: created '{spec.slug}' with users: {emails}")
@@ -266,7 +277,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if desk_report.counts.get("today's queue"):
         queue = desk_report.counts["today's queue"]
         print(f"seed: put {queue} patients in today's queue at '{DEMO_SLUG}'")
-    for note in desk_report.notes:
+    if doctor_report.added:
+        print(f"seed: added a locked consultation for the doctor at '{DEMO_SLUG}'")
+    for note in (*desk_report.notes, *doctor_report.notes):
         print(f"seed: note: {note}")
     if created:
         print(f"seed: ops user: {_OPS.email}")
