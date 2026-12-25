@@ -89,10 +89,10 @@ export function PendingFollowUps() {
   return (
     <section aria-labelledby="follow-ups-heading" className="space-y-4">
       <div>
-        <h1 id="follow-ups-heading" className="text-2xl font-bold tracking-tight">
+        <h1 id="follow-ups-heading" className="heading-5 text-slate-900">
           {myDoctor !== null ? "My follow-ups" : "Pending follow-ups"}
         </h1>
-        <p className="text-slate-800">Patients whose follow-up date has passed without a visit since. Oldest first.</p>
+        <p className="mt-1 text-slate-700">Patients whose follow-up date has passed without a visit since. Oldest first.</p>
       </div>
       {myDoctor !== null && (
         <CheckboxField
@@ -128,7 +128,7 @@ export function PendingFollowUps() {
       {load.status === "ready" && load.items.length === 0 && <EmptyState title="No follow-ups are overdue." />}
       {load.status === "ready" && load.items.length > 0 && (
         <LayoutMotion>
-        <div className={TABLE_WRAP}>
+        <div className={`screen-card ${TABLE_WRAP}`}>
           <table role="table" className={TABLE}>
             <caption className="sr-only">Pending follow-ups, oldest first</caption>
             <thead role="rowgroup">
@@ -137,8 +137,8 @@ export function PendingFollowUps() {
                 <th role="columnheader" scope="col" className={TH}>Follow-up was due</th>
                 <th role="columnheader" scope="col" className={TH}>Doctor</th>
                 <th role="columnheader" scope="col" className={TH}>Reminder</th>
-                <th role="columnheader" scope="col" className={TH}>
-                  <span className="sr-only">Actions</span>
+                <th role="columnheader" scope="col" className={`${TH} text-right`}>
+                  Action
                 </th>
               </tr>
             </thead>
@@ -146,17 +146,19 @@ export function PendingFollowUps() {
               {load.items.map((item) => (
                 <m.tr {...LIST_ITEM} role="row" key={item.patient_id} className={TR}>
                   <th role="rowheader" scope="row" className={`${TD} font-medium`}>
-                    <Link href={patientPath(item.patient_id)} className="text-brand-800 underline-offset-2 hover:underline">
+                    <Link href={patientPath(item.patient_id)} className="font-bold text-slate-900 underline-offset-2 hover:underline">
                       {item.patient_name}
                     </Link>
-                    <span className="block font-mono text-sm font-normal text-slate-700">{item.patient_code}</span>
+                    <span className="screen-code block">{item.patient_code}</span>
                   </th>
-                  <td role="cell" data-label="Follow-up was due" className={TD}>{formatDay(item.follow_up_date)}</td>
+                  <td role="cell" data-label="Follow-up was due" className={`${TD} text-slate-600`}>{formatDay(item.follow_up_date)}</td>
                   <td role="cell" data-label="Doctor" className={TD}>{names.get(item.doctor_id) ?? "–"}</td>
                   <td role="cell" data-label="Reminder" className={TD}>
-                    {item.reminder_status === null ? "None" : REMINDER_STATUS_LABELS[item.reminder_status]}
+                    <span className={item.reminder_status === "FAILED" ? "screen-pill screen-pill-danger" : "screen-pill"}>
+                      {item.reminder_status === null ? "None" : REMINDER_STATUS_LABELS[item.reminder_status]}
+                    </span>
                   </td>
-                  <td role="cell" data-label="" className={TD}>
+                  <td role="cell" data-label="" className={`${TD} md:text-right`}>
                     {booked.has(item.patient_id) ? (
                       <span className="font-medium text-emerald-900">{booked.get(item.patient_id)}</span>
                     ) : (

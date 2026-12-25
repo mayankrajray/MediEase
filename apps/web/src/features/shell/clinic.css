@@ -158,3 +158,161 @@
 .chat-page .chat-log > :first-child {
   margin-top: auto;
 }
+
+/* ---- Shared screen parts (M10-P5a step 8): booking requests, follow-ups, notifications ---- */
+
+/* One panel: a head (tabs, counts), then the list or an empty note inside it. */
+.screen-panel {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+}
+.screen-panel-padded {
+  padding: 1.25rem;
+}
+.screen-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+  padding: 0.875rem 1.25rem;
+}
+.screen-panel-meta {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-500);
+}
+.screen-panel-body {
+  padding: 1.25rem;
+}
+.screen-panel-empty {
+  padding: 1.5rem 1.25rem;
+}
+.screen-panel-empty > * {
+  border: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+.screen-panel-title {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+.screen-panel-foot {
+  border-top: 1px solid var(--color-line);
+  padding: 0.875rem 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-slate-600);
+}
+
+/* A table in a panel or a card of its own: an inset header row in small type (from md up; below
+   it, the rows are cards of their own). */
+@media (width >= 48rem) {
+  .screen-card {
+    border-radius: 0.75rem;
+    box-shadow: none;
+  }
+  .screen-table th,
+  .screen-card thead th {
+    border-bottom: 1px solid var(--color-line);
+    background-color: var(--color-surface-muted);
+    padding: 0.75rem 1rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    color: var(--color-slate-600);
+  }
+  .screen-table td,
+  .screen-card td,
+  .screen-card tbody th {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+}
+@media (width < 48rem) {
+  .screen-table {
+    padding: 0.75rem;
+  }
+}
+.screen-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+  color: var(--color-brand-800);
+}
+.screen-pill {
+  display: inline-block;
+  border-radius: 9999px;
+  background-color: var(--color-surface-muted);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--color-slate-800);
+}
+.screen-pill-danger {
+  border: 1px solid var(--color-danger-line);
+  background-color: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+/* Two sets of switches side by side, each headed like a table column. */
+.screen-columns {
+  display: grid;
+}
+@media (width >= 48rem) {
+  .screen-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .screen-columns > .screen-column + .screen-column {
+    border-left: 1px solid var(--color-line);
+  }
+}
+.screen-column {
+  min-width: 0;
+  padding: 0 1.25rem 0.75rem;
+}
+.screen-column-head {
+  float: left;
+  width: calc(100% + 2.5rem);
+  margin: 0 -1.25rem 0.5rem;
+  border-bottom: 1px solid var(--color-line);
+  background-color: var(--color-surface-muted);
+  padding: 0.75rem 1.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--color-slate-600);
+}
+.screen-column-head + * {
+  clear: both;
+}
+
+/* ---- The drawers and dialogs (Book, Register patient, Add walk-in, the bell's list) ----
+   As the mockup's floating sheets: from 640 px a drawer floats 1rem in from the window's edge
+   with round corners; the head of a drawer or dialog takes the page's tint. Phones keep the
+   full-height drawer (decision D5). */
+@media (width >= 40rem) {
+  .clinic-frame dialog.me-drawer-right {
+    height: calc(100% - 2rem);
+    margin: 1rem 1rem 1rem auto;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+  }
+}
+.clinic-frame dialog.me-dialog {
+  border-radius: 1rem;
+}
+.clinic-frame dialog.me-drawer-right > div:first-child,
+.clinic-frame dialog.me-dialog > h2:first-child {
+  background-color: color-mix(in srgb, var(--color-canvas) 85%, var(--color-surface));
+}

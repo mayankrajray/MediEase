@@ -11,7 +11,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { ListSkeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { StatusMessage } from "@/components/ui/StatusMessage";
-import { TABLE, TABLE_WRAP, TD, TH, TR } from "@/components/ui/table";
+import { TABLE, TD, TH, TR } from "@/components/ui/table";
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
 import { useSession } from "@/features/auth/SessionProvider";
 import { useClinic } from "@/features/shell/ClinicGate";
@@ -52,6 +52,9 @@ const OUTCOME: Readonly<Record<StaffBookingRequest["status"], string>> = {
  * reply-by time and hold) with *Accept*, *Propose another time* and *Decline*; **Answered** (the
  * last 7 days: outcome, by whom, when). A proposal waits for the patient; the desk may still
  * decline it. An expired request cannot be answered.
+ *
+ * M10-P5a (issue #108), to mediease_front_desk_redesign.html: Open and Answered with the counts
+ * on the head of one panel, the requests (or "No open requests") inside it (clinic.css).
  */
 export function BookingRequests() {
   const api = useAppointmentApi();
@@ -94,7 +97,10 @@ export function BookingRequests() {
         title="Booking requests"
         description="Times patients asked for on your clinic page. Accept, offer another time or decline before the reply-by time."
       />
-      <div className="flex flex-wrap items-center gap-3">
+      <StatusMessage message={message} loading={current.status === "loading" ? "Loading booking requests." : undefined} />
+      {current.status === "failed" && <ErrorNotice error={current.error} onRetry={() => setAttempt((n) => n + 1)} />}
+      <div className="screen-panel">
+      <div className="screen-panel-head">
         <Segmented
           label="Which requests"
           value={state}
@@ -105,24 +111,28 @@ export function BookingRequests() {
           ]}
         />
         {current.status === "ready" && (
-          <p className="text-sm tabular-nums text-slate-700">
+          <p className="screen-panel-meta">
             {current.inbox.open_count} open · {current.inbox.expired_7d} expired unanswered in the last 7 days
           </p>
         )}
       </div>
-      <StatusMessage message={message} loading={current.status === "loading" ? "Loading booking requests." : undefined} />
-      {current.status === "loading" && <ListSkeleton label="" rows={3} />}
-      {current.status === "failed" && <ErrorNotice error={current.error} onRetry={() => setAttempt((n) => n + 1)} />}
+      {current.status === "loading" && (
+        <div className="screen-panel-body">
+          <ListSkeleton label="" rows={3} />
+        </div>
+      )}
       {current.status === "ready" && current.inbox.items.length === 0 && (
+        <div className="screen-panel-empty">
         <EmptyState
           icon={state === "open" ? <Inbox className="size-5" /> : <History className="size-5" />}
           title={state === "open" ? "No open requests" : "Nothing answered in the last 7 days"}
         >
           {state === "open" ? "You're all caught up. " : ""}Requests from your clinic page appear here and in your notifications.
         </EmptyState>
+        </div>
       )}
       {current.status === "ready" && current.inbox.items.length > 0 && (
-        <div className={TABLE_WRAP}>
+        <div className="screen-table">
           <table role="table" className={TABLE}>
             <caption className="sr-only">{state === "open" ? "Open booking requests, oldest first" : "Answered booking requests, newest first"}</caption>
             <thead role="rowgroup">
@@ -254,6 +264,7 @@ export function BookingRequests() {
           </table>
         </div>
       )}
+      </div>
       {open?.kind === "accept" && <AcceptDrawer request={open.request} onDone={done} onClose={() => setOpen(undefined)} />}
       {open?.kind === "propose" && <ProposeDrawer request={open.request} onDone={done} onClose={() => setOpen(undefined)} />}
       {open?.kind === "decline" && <DeclineDialog request={open.request} onDone={done} onClose={() => setOpen(undefined)} />}
