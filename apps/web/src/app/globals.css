@@ -308,7 +308,8 @@
       margin-bottom: 0.75rem;
       border: 1px solid var(--color-line);
       border-radius: var(--radius-card);
-      background: white;
+      /* M10-P5a: the theme's surface, so the card turns dark with the rest of the page. */
+      background: var(--color-surface);
       padding: 0.5rem 0.75rem;
       box-shadow: var(--shadow-card);
       /* M7c-P7 (M4 phone fix): a card never grows wider than the screen; long names, codes
