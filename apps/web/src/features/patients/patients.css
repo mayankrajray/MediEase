@@ -1,0 +1,173 @@
+/*
+ * M10-P5a (issue #108): the Patients screen, to mediease_front_desk_redesign.html. Imported by
+ * PatientResults only (a clinic screen), as plain CSS: Tailwind utilities would land in the global
+ * sheet the patient pages share (NFR-02). Colours are the theme's variables, so dark mode follows.
+ */
+
+/* One surface: the search, then this week's patients (or a search's matches). */
+.patients-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  padding: 1.25rem;
+}
+.patients-search {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+}
+.patients-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-slate-500);
+}
+.patients-search-input {
+  width: 100%;
+  min-height: 2.5rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface);
+  padding: 0.5rem 0.875rem 0.5rem 2.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-slate-900);
+}
+.patients-search-input::placeholder {
+  color: var(--color-slate-500);
+}
+.patients-search-input:focus-visible {
+  border-color: var(--color-primary);
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+  outline-offset: 0;
+}
+
+/* This week's patients, a section per doctor. */
+.patients-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.patients-group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+.patients-group-count {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--color-slate-500);
+}
+.patients-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+@media (width >= 40rem) {
+  .patients-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width >= 64rem) {
+  .patients-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.patients-card {
+  display: flex;
+  height: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-canvas) 70%, transparent);
+  padding: 0.875rem;
+  transition: border-color 200ms var(--ease-brand);
+}
+.patients-card:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+}
+.patients-card:focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+.patients-card-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.patients-card-name {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+.patients-card-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-brand-800);
+}
+.patients-card-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-600);
+}
+.patients-card-note-due,
+.patients-card-note-owes {
+  font-weight: 600;
+  color: var(--color-warning);
+}
+.patients-card-note-ahead {
+  color: var(--color-brand-800);
+}
+.patients-card-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+}
+.patients-card-chip {
+  flex-shrink: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 0.25rem;
+  background-color: var(--color-surface);
+  padding: 0.125rem 0.5rem;
+  font-size: 11px;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--color-slate-600);
+}
+.patients-more,
+.patients-none {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-slate-600);
+}
+.patients-more {
+  margin-top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .patients-card {
+    transition: none;
+  }
+}
