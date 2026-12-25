@@ -10,10 +10,16 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from flask.testing import FlaskClient
 
 from mediease_api.domain.appointments.appointment import Appointment
+from mediease_api.domain.prescriptions.prescription import (
+    Advice,
+    Prescription,
+    PrescriptionItem,
+)
 from mediease_api.domain.scheduling.mode import BookingMode
 from mediease_api.domain.scheduling.sessions import PlannedSession, Session
 from mediease_api.domain.visits.visit import Visit, VisitStatus
@@ -21,8 +27,10 @@ from mediease_api.domain.visits.vitals import Vitals
 from tests.builders import a_doctor, new_id
 from tests.conftest import Tenant, UowFactory, World
 from tests.integration.test_appointments_http import _patient
+from tests.integration.test_payments_http import _issued
 
 URL = "/api/v1/patients/recent"
+KOLKATA = ZoneInfo("Asia/Kolkata")
 
 
 def _seen(
@@ -32,7 +40,7 @@ def _seen(
     days_ago: int,
     *,
     doctor_id: UUID | None = None,
-) -> None:
+) -> UUID:
     """A completed visit ``days_ago`` with this clinic's doctor (or another of its doctors), an
     hour before now on that day (the window is counted from the real clock)."""
     starts = datetime.now(UTC) - timedelta(days=days_ago, hours=1)
@@ -80,6 +88,47 @@ def _seen(
         visit.complete(starts + timedelta(minutes=10))
         staff.visits.update(visit)
         uow.commit()
+    return visit.id
+
+
+def _prescribed(
+    uow_factory: UowFactory, world: World, patient_id: str, days_ago: int, follow_up_after: int
+) -> None:
+    """A visit ``days_ago`` with an issued prescription whose follow-up is days after it."""
+    visit_id = _seen(uow_factory, world.a, patient_id, days_ago)
+    with uow_factory() as uow:
+        clinic = uow.clinics.get(world.a.clinic.id)
+        staff = uow.tenant(world.a.clinic.id)
+        visit = staff.visits.get(visit_id)
+        doctor = staff.doctors.get(world.a.doctor.id)
+        patient = staff.patients.get(UUID(patient_id))
+        assert clinic is not None and visit is not None
+        assert doctor is not None and patient is not None
+        then = visit.started_at
+        day = then.astimezone(ZoneInfo(clinic.timezone)).date()
+        rx = Prescription.first_draft(
+            visit, id=new_id(), created_by=world.a.doctor_user.id, now=then
+        )
+        rx.replace_body(
+            items=[PrescriptionItem.create(id=new_id(), position=1, medicine_name="Tab Z")],
+            advice=Advice(),
+            follow_up_date=day + timedelta(days=follow_up_after),
+            seen_revision=1,
+            today=day,
+            now=then,
+        )
+        staff.prescriptions.add(rx)
+        rx.issue(
+            doctor=doctor,
+            clinic=clinic,
+            language=patient.language,
+            may_message=False,
+            seen_revision=2,
+            today=day,
+            now=then,
+        )
+        staff.prescriptions.update(rx)
+        uow.commit()
 
 
 def _recent(client: FlaskClient, query: str = "") -> dict[str, Any]:
@@ -124,9 +173,29 @@ def test_m10_p5a_the_week_grouped_by_doctor_latest_first(
     # Who and when, never what.
     assert "Sample complaint" not in str(body) and "Sample diagnosis" not in str(body)
 
+    # What the desk acts on: nothing yet.
+    assert {(p["next_follow_up"], p["due_paise"]) for p in alpha["patients"]} == {(None, 0)}
+
     # A fortnight: Chetan's older visit with Dr. Alpha counts too.
     wider = _recent(desk, "?days=14")
     assert _names(wider["groups"][0]) == [("Bina Shah", 1), ("Asha Rao", 2), ("Chetan Iyer", 1)]
+
+
+def test_m10_p5a_each_patient_carries_the_follow_up_ahead_and_the_dues(
+    world: World, uow_factory: UowFactory
+) -> None:
+    desk = world.client_for(world.a.desk)
+    asha, bina = _patient(desk, "Asha Rao"), _patient(desk, "Bina Shah")
+    _prescribed(uow_factory, world, asha, 3, follow_up_after=7)
+    _seen(uow_factory, world.a, bina, 2)
+    _issued(desk, bina, 50000)
+
+    [group] = _recent(desk)["groups"]
+    by_name = {p["full_name"]: p for p in group["patients"]}
+    seen_on = (datetime.now(UTC) - timedelta(days=3, hours=1)).astimezone(KOLKATA).date()
+    assert by_name["Asha Rao"]["next_follow_up"] == (seen_on + timedelta(days=7)).isoformat()
+    assert (by_name["Asha Rao"]["due_paise"], by_name["Bina Shah"]["due_paise"]) == (0, 50000)
+    assert by_name["Bina Shah"]["next_follow_up"] is None
 
 
 def test_m10_p5a_a_quiet_week_has_no_groups(world: World, uow_factory: UowFactory) -> None:

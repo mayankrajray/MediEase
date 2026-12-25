@@ -4,6 +4,8 @@ The front desk's Patients screen opens on the patients with a visit in the last 
 (1-30, a week by default), grouped by the doctor who saw them, at most 50 per doctor, latest visit
 first. Anyone seen longer ago is found with the lookup (``GET /patients?q=``). A patient seen by
 two doctors is listed under both. ``visits`` counts their visits with that doctor in the window.
+Each also carries what the desk acts on: the follow-up still to happen (``next_follow_up``, past
+or ahead, as ``/follow-ups`` reckons it) and what they owe on issued bills (``due_paise``).
 
 Who and when, never what: no complaint, finding, diagnosis or medicine. Like the lookup it is
 not audited; opening a visit is. Every clinic role may read it (``PATIENTS_MANAGE``).
@@ -36,6 +38,8 @@ class RecentPatientView:
     patient: PatientView
     last_visit_at: datetime
     visits: int
+    next_follow_up: date | None
+    due_paise: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,10 +77,19 @@ class ListRecentPatients:
                 since=local_day_start(first, clinic.timezone), per_doctor=PER_DOCTOR + 1
             )
             names = {d.id: d.display_name for d in tenant.doctors.list()}
+            ids = list({row.patient.id for row in rows})
+            follow_ups = tenant.reminders.follow_up_dates(ids, timezone=clinic.timezone)
+            dues = tenant.bills.dues_for(ids)
         by_doctor: dict[UUID, list[RecentPatientView]] = {}
         for row in rows:
             by_doctor.setdefault(row.doctor_id, []).append(
-                RecentPatientView(PatientView.of(row.patient, today), row.last_visit_at, row.visits)
+                RecentPatientView(
+                    PatientView.of(row.patient, today),
+                    row.last_visit_at,
+                    row.visits,
+                    follow_ups.get(row.patient.id),
+                    dues.get(row.patient.id, 0),
+                )
             )
         groups = tuple(
             DoctorGroup(

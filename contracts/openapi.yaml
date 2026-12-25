@@ -14580,10 +14580,15 @@ components:
                   allOf:
                     - $ref: '#/components/schemas/Patient'
                     - type: object
-                      required: [last_visit_at, visits]
+                      required: [last_visit_at, visits, next_follow_up, due_paise]
                       properties:
                         last_visit_at: {type: string, format: date-time}
                         visits: {type: integer, minimum: 1}
+                        next_follow_up:
+                          type: [string, 'null']
+                          format: date
+                          description: The follow-up still to happen, past (due) or ahead
+                        due_paise: {type: integer, minimum: 0}
     DashboardToday:
       type: object
       required:
@@ -14600,7 +14605,21 @@ components:
         - booking_requests_open
         - requests_answered_30d
         - requests_expired_30d
+        - dues
       properties:
+        dues:
+          description: |
+            M10-P5a. What patients owe on issued bills, across how many patients and bills;
+            scope CLINIC with COLLECTION_VIEW (front desk and owners), else null.
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [total_paise, patients, bills]
+              properties:
+                total_paise: {type: integer, minimum: 0}
+                patients: {type: integer, minimum: 0}
+                bills: {type: integer, minimum: 0}
+            - type: 'null'
         on_date: {type: string, format: date}
         scope:
           type: string

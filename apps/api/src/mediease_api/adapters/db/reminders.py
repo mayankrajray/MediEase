@@ -107,6 +107,21 @@ _PENDING = text(
     """
 )
 
+# M10-P5a: each listed patient's latest follow-up, past or ahead, not yet seen.
+_FOLLOW_UP_DATES = text(
+    """
+    WITH latest AS (
+        SELECT DISTINCT ON (p.patient_id) p.patient_id, p.follow_up_date
+        FROM prescriptions p
+        WHERE p.clinic_id = :clinic AND p.status = 'ISSUED' AND p.follow_up_date IS NOT NULL
+          AND p.patient_id = ANY(:ids)
+        ORDER BY p.patient_id, p.follow_up_date DESC, p.issued_at DESC
+    )
+    SELECT l.patient_id, l.follow_up_date FROM latest l
+    WHERE"""
+    + _NOT_SEEN_SINCE
+)
+
 PENDING_COUNT = text(
     _LATEST_OVERDUE
     + """
@@ -204,6 +219,15 @@ class SqlAlchemyReminderRepository(TenantScopedRepository[ReminderRow]):
             ReminderRead(_from_row(row), status, error)
             for row, status, error in self._session.execute(query)
         ]
+
+    def follow_up_dates(self, patient_ids: Sequence[UUID], *, timezone: str) -> dict[UUID, date]:
+        if not patient_ids:
+            return {}
+        rows = self._session.execute(
+            _FOLLOW_UP_DATES,
+            {"clinic": self.clinic_id, "ids": list(patient_ids), "tz": timezone},
+        )
+        return {r.patient_id: r.follow_up_date for r in rows}
 
     def pending_follow_ups(
         self,

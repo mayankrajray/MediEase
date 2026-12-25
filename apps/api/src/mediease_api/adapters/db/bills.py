@@ -28,7 +28,7 @@ from mediease_api.domain.billing.bill import (
     VisitAlreadyBilled,
 )
 from mediease_api.domain.shared.errors import NotFound
-from mediease_api.ports.billing import BillQuery, PatientDues
+from mediease_api.ports.billing import BillQuery, DuesSummary, PatientDues
 
 _VISIT_INDEX = "uq_bills_visit_id"
 
@@ -312,10 +312,16 @@ class SqlAlchemyBillRepository(TenantScopedRepository[BillRow]):
             for row in self._session.execute(query.limit(limit))
         ]
 
-    def total_due(self) -> int:
+    def dues_summary(self) -> DuesSummary:
         balance, where = self._owing()
-        total = self._session.execute(select(func.coalesce(func.sum(balance), 0)).where(*where))
-        return int(total.scalar_one())
+        row = self._session.execute(
+            select(
+                func.coalesce(func.sum(balance), 0),
+                func.count(func.distinct(BillRow.patient_id)),
+                func.count(),
+            ).where(*where)
+        ).one()
+        return DuesSummary(int(row[0]), int(row[1]), int(row[2]))
 
     def dues_for(self, patient_ids: Sequence[UUID]) -> dict[UUID, int]:
         if not patient_ids:

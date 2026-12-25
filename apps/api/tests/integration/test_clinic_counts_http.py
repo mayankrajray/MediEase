@@ -62,6 +62,10 @@ def test_m10_p5a_the_front_desk_counts_the_clinic(world: World, uow_factory: Uow
         "dues_paise": 40000,
     }
     assert _counts(owner)["dues_paise"] == 40000
+    # Today says the same, with how many patients and bills.
+    today = desk.get("/api/v1/dashboard/today").get_json()
+    assert today["dues"] == {"total_paise": 40000, "patients": 2, "bills": 2}
+    assert doctor.get("/api/v1/dashboard/today").get_json()["dues"] is None
 
     # A doctor: their own queue and follow-ups; requests and dues are not theirs to badge.
     assert _counts(doctor) == {

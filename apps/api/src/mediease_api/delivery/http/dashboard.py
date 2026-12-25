@@ -94,6 +94,15 @@ def today_body(view: TodayView) -> dict[str, Any]:
         "requests_answered_30d": view.requests_answered_30d,
         "requests_expired_30d": view.requests_expired_30d,
         "week": [_day_body(d) for d in view.week] if view.week is not None else None,
+        "dues": (
+            {
+                "total_paise": view.dues.total_paise,
+                "patients": view.dues.patients,
+                "bills": view.dues.bills,
+            }
+            if view.dues is not None
+            else None
+        ),
     }
 
 

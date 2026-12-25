@@ -9,6 +9,8 @@ zone. It is shaped by who asks:
   ``view=doctor``, the Doctor workspace of their switch.
 - **Front desk** and **owners** see the whole clinic (``scope = CLINIC``), with today's failed
   messages.
+- **Dues** (M10-P5a): what patients owe on issued bills, across how many patients and bills, for
+  the clinic scope with ``COLLECTION_VIEW`` (front desk and owners); ``None`` otherwise.
 - The **7-day strip** comes only with ``USAGE_METRICS_VIEW`` (owners and doctors), for the same
   scope; a doctor's has no message count, because messages belong to the clinic.
 
@@ -32,6 +34,7 @@ from mediease_api.domain.identity.membership import Role
 from mediease_api.domain.identity.permissions import Permission
 from mediease_api.domain.scheduling.sessions import Session
 from mediease_api.domain.shared.time import local_date, local_day_start
+from mediease_api.ports.billing import DuesSummary
 from mediease_api.ports.clock import ClockPort
 from mediease_api.ports.dashboard import DayTotals, NextPatient, StatusCounts
 from mediease_api.ports.ids import IdPort
@@ -82,6 +85,8 @@ class TodayView:
     # with USAGE_METRICS_VIEW (owners).
     requests_answered_30d: int | None = None
     requests_expired_30d: int | None = None
+    # M10-P5a: CLINIC scope with COLLECTION_VIEW.
+    dues: DuesSummary | None = None
 
 
 class GetToday:
@@ -115,6 +120,11 @@ class GetToday:
             request_counts = tenant.booking_requests.counts(now, days=30) if clinic_scope else None
             owner_metrics = request_counts is not None and ctx.allows(Permission.USAGE_METRICS_VIEW)
             today_view = TodayView(
+                dues=(
+                    tenant.bills.dues_summary()
+                    if clinic_scope and ctx.allows(Permission.COLLECTION_VIEW)
+                    else None
+                ),
                 booking_requests_open=request_counts.open if request_counts else None,
                 requests_answered_30d=(
                     request_counts.answered if request_counts and owner_metrics else None

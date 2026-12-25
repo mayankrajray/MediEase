@@ -7633,10 +7633,25 @@ export interface components {
                     /** Format: date-time */
                     readonly last_visit_at: string;
                     readonly visits: number;
+                    /**
+                     * Format: date
+                     * @description The follow-up still to happen, past (due) or ahead
+                     */
+                    readonly next_follow_up: string | null;
+                    readonly due_paise: number;
                 })[];
             }[];
         };
         readonly DashboardToday: {
+            /**
+             * @description M10-P5a. What patients owe on issued bills, across how many patients and bills;
+             *     scope CLINIC with COLLECTION_VIEW (front desk and owners), else null.
+             */
+            readonly dues: {
+                readonly total_paise: number;
+                readonly patients: number;
+                readonly bills: number;
+            } | null;
             /** Format: date */
             readonly on_date: string;
             /** @enum {string} */
