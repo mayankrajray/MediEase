@@ -121,3 +121,40 @@
     white-space: nowrap;
   }
 }
+
+/* The staff assistant (StaffAssistant.tsx, Chat's `fill`): the page is one screen tall below the
+   header and only the conversation scrolls, so the box stays put and new messages push the older
+   ones up. `:has` keys it on the page, so other screens keep scrolling as a whole. */
+.clinic-frame .shell-column:has(.chat-page) {
+  height: 100vh;
+  height: 100dvh;
+}
+.clinic-frame .shell-column:has(.chat-page) main {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+.chat-page {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.chat-page .chat-fill {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.chat-page .chat-log {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* The first line takes the spare room, so a short conversation sits at the bottom, by the box. */
+.chat-page .chat-log > :first-child {
+  margin-top: auto;
+}

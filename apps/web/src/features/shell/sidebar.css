@@ -11,6 +11,17 @@
   transition: width 220ms var(--ease-brand);
 }
 
+/* M10-P5a: when the links are taller than the window the sidebar still scrolls, but its scrollbar
+   shows only while the pointer is over it, so no bar stands at the page's edge. */
+.app-sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.app-sidebar:hover,
+.app-sidebar:focus-within {
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
 /* The hide/show buttons and the rail's name bubble are styled here, not with Tailwind utilities:
    utilities land in the global stylesheet every page loads, which the patient portal's 200 KB
    budget has no room for (NFR-02). This file is loaded with the shell only. */

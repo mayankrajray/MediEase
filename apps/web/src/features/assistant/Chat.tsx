@@ -54,17 +54,23 @@ interface Line {
  * the user's) and the reply is appended. A proposal shows its summary with *Confirm* and *Cancel*;
  * only *Confirm* writes anything. `onLeave` lets the page send an ended session to sign-in. The
  * page gives it a `key` per chosen prescription, so choosing another starts a new conversation.
+ *
+ * `fill` (the staff page, M10-P5a): the card takes the page's whole height and only the
+ * conversation scrolls, the latest message at the bottom (the clinic frame's clinic.css). The
+ * patient page leaves it off: its sheet does not load that CSS.
  */
 export function Chat({
   s,
   send,
   confirm,
   onLeave,
+  fill = false,
 }: Readonly<{
   s: ChatStrings;
   send: (messages: readonly AssistantMessage[]) => Promise<AssistantReply>;
   confirm: (token: string) => Promise<AssistantReply>;
   onLeave?: (error: unknown) => boolean;
+  fill?: boolean;
 }>) {
   const [lines, setLines] = useState<readonly Line[]>([]);
   const [draft, setDraft] = useState("");
@@ -72,10 +78,15 @@ export function Chat({
   const [proposal, setProposal] = useState<AssistantReply["proposal"]>(null);
   const [error, setError] = useState<unknown>(null);
   const end = useRef<HTMLLIElement | null>(null);
+  const log = useRef<HTMLOListElement | null>(null);
 
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: "nearest" });
-  }, [lines]);
+    // M10-P5a: when the conversation scrolls inside its card (`fill`), the newest line slides
+    // into view at the bottom; otherwise the page brings it into view.
+    const list = log.current;
+    if (list !== null && list.scrollHeight > list.clientHeight) list.scrollTop = list.scrollHeight;
+    else end.current?.scrollIntoView?.({ block: "nearest" });
+  }, [lines, busy]);
 
   function failed(failure: unknown) {
     if (!(onLeave?.(failure) ?? false)) setError(failure);
@@ -134,9 +145,9 @@ export function Chat({
   }
 
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+    <div className={`${fill ? "chat-fill " : ""}overflow-hidden rounded-card border border-line bg-surface shadow-card`}>
       <h2 className="sr-only">{s.conversation}</h2>
-      <ol aria-label={s.conversation} aria-live="polite" className="min-h-48 space-y-3 bg-canvas/60 p-3 sm:p-4">
+      <ol ref={log} aria-label={s.conversation} aria-live="polite" className="chat-log min-h-48 space-y-3 bg-canvas/60 p-3 sm:p-4">
         {lines.length === 0 && (
           <li className="flex flex-col items-center gap-2 px-4 py-8 text-center text-slate-700">
             <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-brand-50 text-brand-700">

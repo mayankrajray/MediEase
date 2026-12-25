@@ -113,7 +113,7 @@ export function Shell({
         </aside>
         <RailTooltip tip={rail.tip} />
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="shell-column flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
               <div className="order-1 flex min-w-0 flex-1 items-center gap-x-3 sm:flex-wrap sm:gap-y-2 lg:flex-none">
