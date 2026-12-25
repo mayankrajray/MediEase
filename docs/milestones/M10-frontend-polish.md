@@ -37,8 +37,8 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 | P2b | Shared shell: collapsible sidebar (desktop) and the "demo" wording removed | ▶ 23 Dec 2026 (issue #100, `m10/100-ops-shell`, stacked on #98) |
 | P2c | Ops console rebuilt to `mediease_ops_redesign.html`: every screen, real data, seeded locally | ✅ merged 24 Dec 2026 (issue #102, PR #103) |
 | P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ✅ merged 24 Dec 2026 (issue #104, PR #105) |
-| P4 | Patient portal rebuilt to `mediease_patient_redesign.html`, dark mode, real data seeded locally (300 KB budget) | ▶ 24 Dec 2026 (issue #106, `m10/106-patient-portal`) |
-| P5 | Clinic screens (front desk, doctor, owner) | todo |
+| P4 | Patient portal rebuilt to `mediease_patient_redesign.html`, dark mode, real data seeded locally (300 KB budget) | ✅ merged 25 Dec 2026 (issue #106, PR #107) |
+| P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 25 Dec 2026: P5a (issue #108, `m10/108-front-desk`) |
 
 Per-phase detail is added here when the developer describes each phase.
 
@@ -489,4 +489,98 @@ bill; and a missed visit in the seed, since the importer writes completed visits
 3. The portal stylesheet, the frame (sidebar from 768 px, header) and dark mode.
 4. Home. 5. Appointments. 6. Medicines. 7. Prescriptions & bills.
 8. Find a doctor, Assistant, Account, Notifications, Request.
+9. e2e, screenshots at 1440 and 360 for review, docs (CHANGELOG, TASKS), CI green.
+
+
+## M10-P5a — Front desk screens and the clinic frame (issue #108)
+
+**Requirement:** DESIGN.md; FR-UX-04, FR-UX-05 (role workspaces), FR-QUE-01, FR-PAT-04, FR-REM-07,
+FR-BIL-03-05; NFR-10. **Source of truth:**
+`.exports/mediease_redesign_all_portals/mediease_front_desk_redesign.html` (local, not
+committed). Screenshots of the mockup beside today's screens: `.exports/screens/clinic-desk/` (`ROLE=desk
+shoot-clinic.sh`). Branch `m10/108-front-desk`. P5 is three PRs, one per role: P5a front desk
+(with the clinic frame every role shares), P5b doctor, P5c owner (developer, 25 Dec 2026).
+
+**Developer decisions (25 Dec 2026):**
+1. The local seed gets the history every front desk screen needs (D1).
+2. The clinic frame takes the mockup's header and the profile card at the sidebar's foot, for all
+   three roles; the light/dark switch stays in the header, as on ops (D2).
+3. The sidebar's counts come from a small new endpoint (D3).
+4. *Patients* lists the patients seen in the last 7 days, by doctor; anyone seen longer ago is
+   found with the search, as today (D4).
+5. Phones keep today's menu drawer and layouts (D5).
+6. The real logo; none of the mockup's sample names or figures (D6).
+
+### Screens, part by part, and their data
+**Frame (all clinic roles):** the header becomes the clinic's name and role pill, the patient search
+in the middle ("Find a patient: phone, code or name…", `/` focuses it), *Register patient* as the
+main button (front desk and owner, who may register), the light/dark switch and the bell. The
+person and *Sign out* leave the header for a profile card at the sidebar's foot (initials, name,
+"<role> · <clinic>", Sign out), with today's date and the clinic's time zone under it, as on ops.
+The sidebar's groups stay as they are; Appearance stays under Settings. Count badges: Queue (today's
+appointments still to come), Booking requests (open), Follow-ups (due), Dues (the total, in
+rupees, rounded: "₹4k"), from `GET /api/v1/clinic/counts` (D3). Phones keep the drawer (D5).
+
+**Today:** the title with the date, role and clinic; three quick actions (Register a patient, Book
+an appointment with the number of open sessions, Add a walk-in); the five status figures as cards;
+*Next up* (or "No one is waiting" with *Book an appointment*); *Today's sessions* with each
+session's doctor, state and counts and *View queue*; *Follow-ups and messages* (due follow-ups,
+messages failed today); *Pending dues* (the total, how many patients across how many bills); the
+install card. All from `GET /api/v1/dashboard/today`, plus the dues figures it lacks (below).
+
+**Queue:** the title, date and doctor; *Add walk-in* and *Book*; a doctor picker beside the day
+steps; each session a card side by side, with its rows as today.
+
+**Patients:** the search on top; under it the patients seen in the last 7 days, grouped by doctor,
+each a card with name, code, the next follow-up or the amount due (D4). Older patients come from
+the search, as today. New endpoint `GET /api/v1/patients/recent?days=7`.
+
+**Booking requests, Follow-ups, Bills, Dues, Collection, Assistant, Notifications:** today's
+behaviour in the mockup's cards and tables (Bills as a table with number, date, patient, doctor,
+total, balance and state; Dues by patient with their totals; Collection with its totals by
+method and doctor).
+
+**Dialogs:** *Book*, *Register patient* and *Add walk-in* stay today's drawers and dialog, in the
+mockup's style.
+
+### API and data changes
+- `GET /api/v1/clinic/counts` (any member): `{queue_remaining, booking_requests_open,
+  follow_ups_due, dues_paise}` for the caller's clinic, each the same figure its own screen shows.
+  Counts only; tenant-scoped; contract minor bump; unit, integration and tenancy tests.
+- `GET /api/v1/patients/recent?days=1-30` (`PATIENTS_MANAGE` or `CLINICAL_VIEW`, as the patient
+  list): patients with a visit in the window, grouped by the visit's doctor, newest first, each
+  with code, last visit, the next pending follow-up and the balance due. At most 50 per doctor.
+- `GET /api/v1/dashboard/today` gains `dues_patients` and `dues_bills` beside its dues total, if
+  it lacks them.
+- Local seed (`make seed`, `APP_ENV=local` only, synthetic): `sample-clinic` gets about six weeks
+  of history through the clinic importer's rules (visits, prescriptions, bills paid and due,
+  follow-ups due), patients seen this week, and bookings across today's sessions with some arrived
+  and some seen, so every screen shows data. Idempotent.
+
+### How it is styled
+Clinic screens have no 200 KB limit, but they share the global stylesheet with patient pages. As
+in P4, new looks go in plain CSS loaded by the clinic layout (`features/shell/clinic.css`), not in
+new Tailwind utilities.
+
+### Acceptance criteria
+1. Each front desk screen matches the mockup at 1440 px, apart from the exceptions above, in light
+   and dark; phones keep today's drawer and layouts.
+2. Every figure comes from the API; with `make seed` every tile, badge, card and table has data.
+3. Everything that works today still works: booking, walk-ins, the queue's moves, registering,
+   bills, payments, dues, collection, follow-ups, booking requests, the assistant.
+4. The doctor's and owner's screens keep working in the new frame (P5b and P5c redesign them).
+5. `axe` clean at 1366 and 360 px in light and dark; every patient page still under 300 KB.
+
+### Tests
+- API: the counts (each matches its screen's figure), the recent list (window, grouping, scope),
+  the seed (integration, idempotent).
+- Web unit: the frame (header, profile card, badges), Today's cards, Patients' groups.
+- e2e: one front desk journey per screen with the seeded clinic at 1366 and 360 px, light and dark.
+
+### Order of work (one commit or more per step)
+1. Seed `sample-clinic`'s history.
+2. `GET /api/v1/clinic/counts`, `GET /api/v1/patients/recent`, the dashboard's dues figures.
+3. The clinic frame: header, profile card, badges.
+4. Today. 5. Queue. 6. Patients. 7. Bills, Dues, Collection.
+8. Booking requests, Follow-ups, Assistant, Notifications, the dialogs.
 9. e2e, screenshots at 1440 and 360 for review, docs (CHANGELOG, TASKS), CI green.
