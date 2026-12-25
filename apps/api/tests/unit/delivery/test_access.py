@@ -93,6 +93,7 @@ EXPECTED_POLICIES = {
     "audit_log.list_audit_events": (Access.CLINIC, Permission.AUDIT_VIEW),
     "audit_log.export_audit_events": (Access.CLINIC, Permission.AUDIT_VIEW),
     "patients.lookup_patients": (Access.CLINIC, Permission.PATIENTS_MANAGE),
+    "patients.list_recent_patients": (Access.CLINIC, Permission.PATIENTS_MANAGE),
     "patients.get_patient": (Access.CLINIC, Permission.PATIENTS_MANAGE),
     "patients.update_patient": (Access.CLINIC, Permission.PATIENTS_MANAGE),
     "patients.record_consent": (Access.CLINIC, Permission.PATIENTS_MANAGE),
@@ -171,6 +172,7 @@ EXPECTED_POLICIES = {
     "reminders.list_patient_messages": (Access.CLINIC, Permission.REMINDERS_SCHEDULE),
     # M6-P1: Today, for every clinic role (the 7-day strip is shaped inside, not refused).
     "dashboard.get_today": (Access.CLINIC, Permission.CLINIC_VIEW),
+    "dashboard.get_clinic_counts": (Access.CLINIC, Permission.CLINIC_VIEW),
     "rx_library.list_favourites": (Access.CLINIC, Permission.CLINICAL_WRITE),
     "rx_library.create_favourite": (Access.CLINIC, Permission.CLINICAL_WRITE),
     "rx_library.replace_favourite": (Access.CLINIC, Permission.CLINICAL_WRITE),

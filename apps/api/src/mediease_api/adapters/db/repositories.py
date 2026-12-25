@@ -93,7 +93,7 @@ from mediease_api.domain.shared.errors import NotFound
 from mediease_api.domain.shared.phone import PhoneNumber
 from mediease_api.domain.visits.visit import Visit, VisitAddendum, VisitStatus
 from mediease_api.domain.visits.vitals import Vitals
-from mediease_api.ports.repositories import PatientMatch, RowLock, SeenPatient
+from mediease_api.ports.repositories import PatientMatch, RecentPatient, RowLock, SeenPatient
 
 
 def _utc(value: datetime) -> datetime:
@@ -1470,6 +1470,44 @@ class SqlAlchemyVisitRepository(TenantScopedRepository[VisitRow]):
         return [
             SeenPatient(patient=_patient_from_row(row), last_visit_at=_utc(last), visits=count)
             for row, last, count in self._session.execute(query)
+        ]
+
+    def recent_patients(self, *, since: datetime, per_doctor: int) -> Sequence[RecentPatient]:
+        # Both tables scoped to this clinic; ix_visits_clinic_id_doctor_id_started_at serves it.
+        seen = (
+            select(
+                VisitRow.doctor_id.label("doctor_id"),
+                VisitRow.patient_id.label("patient_id"),
+                func.max(VisitRow.started_at).label("last_visit_at"),
+                func.count().label("visits"),
+            )
+            .where(VisitRow.clinic_id == self.clinic_id, VisitRow.started_at >= since)
+            .group_by(VisitRow.doctor_id, VisitRow.patient_id)
+            .subquery()
+        )
+        ranked = select(
+            seen,
+            func.row_number()
+            .over(
+                partition_by=seen.c.doctor_id,
+                order_by=(seen.c.last_visit_at.desc(), seen.c.patient_id.desc()),
+            )
+            .label("rank"),
+        ).subquery()
+        query = (
+            select(PatientRow, ranked.c.doctor_id, ranked.c.last_visit_at, ranked.c.visits)
+            .join(ranked, ranked.c.patient_id == PatientRow.id)
+            .where(PatientRow.clinic_id == self.clinic_id, ranked.c.rank <= per_doctor)
+            .order_by(ranked.c.doctor_id, ranked.c.rank)
+        )
+        return [
+            RecentPatient(
+                doctor_id=doctor_id,
+                patient=_patient_from_row(row),
+                last_visit_at=_utc(last),
+                visits=count,
+            )
+            for row, doctor_id, last, count in self._session.execute(query)
         ]
 
 

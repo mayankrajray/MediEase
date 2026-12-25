@@ -156,6 +156,7 @@ from mediease_api.application.clinics.onboard_clinic import (
     UpdateDoctor,
 )
 from mediease_api.application.clinics.queries import GetClinic, GetDoctor, ListDoctors, ListStaff
+from mediease_api.application.dashboard.counts import GetClinicCounts
 from mediease_api.application.dashboard.today import GetToday
 from mediease_api.application.discovery.search import SearchClinics, SearchDoctors
 from mediease_api.application.identity.accept_invite import AcceptInvite, DescribeInvite
@@ -214,6 +215,7 @@ from mediease_api.application.patients.data_requests import ErasePatient, Export
 from mediease_api.application.patients.import_patients import ImportPatients
 from mediease_api.application.patients.my_patients import ListMyPatients
 from mediease_api.application.patients.queries import GetPatient, LookupPatients
+from mediease_api.application.patients.recent import ListRecentPatients
 from mediease_api.application.patients.register_patient import RegisterPatient
 from mediease_api.application.patients.update_patient import UpdatePatient
 from mediease_api.application.portal.doses import ClearDose, GetDoseHistory, MarkDose
@@ -782,6 +784,9 @@ class _UseCases:
     def list_my_patients(self) -> ListMyPatients:
         return ListMyPatients(uow=self._uow(), clock=self.clock)
 
+    def list_recent_patients(self) -> ListRecentPatients:
+        return ListRecentPatients(uow=self._uow(), clock=self.clock)
+
     # M6a-P7: the notification centre and preferences.
     def list_notifications(self) -> ListNotifications:
         return ListNotifications(uow=self._uow())
@@ -864,6 +869,9 @@ class _UseCases:
 
     def get_today(self) -> GetToday:
         return GetToday(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def get_clinic_counts(self) -> GetClinicCounts:
+        return GetClinicCounts(uow=self._uow(), clock=self.clock, ids=self.ids)
 
     def start_visit(self) -> StartVisit:
         return StartVisit(uow=self._uow(), clock=self.clock, ids=self.ids)

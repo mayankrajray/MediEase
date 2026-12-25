@@ -149,9 +149,12 @@ class SqlAlchemyDashboardReads:
             for row in self._session.execute(query)
         ]
 
-    def pending_follow_up_count(self, *, today: date, timezone: str) -> int:
+    def pending_follow_up_count(
+        self, *, today: date, timezone: str, doctor_id: UUID | None = None
+    ) -> int:
         count = self._session.execute(
-            PENDING_COUNT, {"clinic": self._clinic_id, "today": today, "tz": timezone}
+            PENDING_COUNT,
+            {"clinic": self._clinic_id, "today": today, "tz": timezone, "doctor": doctor_id},
         ).scalar_one()
         return int(count)
 

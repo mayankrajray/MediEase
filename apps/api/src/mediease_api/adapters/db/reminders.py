@@ -114,6 +114,10 @@ PENDING_COUNT = text(
     JOIN patients pt ON pt.id = l.patient_id AND pt.clinic_id = :clinic
     WHERE"""
     + _NOT_SEEN_SINCE
+    + """
+      -- M10-P5a: a doctor's own count, as the list's doctor filter.
+      AND (CAST(:doctor AS uuid) IS NULL OR l.doctor_id = CAST(:doctor AS uuid))
+    """
 )
 
 

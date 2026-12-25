@@ -97,7 +97,7 @@ class GetToday:
             now = self._clock.now()
             today = local_date(now, clinic.timezone)
 
-            doctor_id = _doctor_view(tenant.doctors, ctx, view)
+            doctor_id = doctor_view(tenant.doctors, ctx, view)
             scope = Scope.DOCTOR if doctor_id is not None else Scope.CLINIC
 
             sessions, _ = sessions_for_date(
@@ -162,7 +162,7 @@ class GetToday:
         return today_view
 
 
-def _doctor_view(doctors: DoctorRepository, ctx: RequestContext, view: View | None) -> UUID | None:
+def doctor_view(doctors: DoctorRepository, ctx: RequestContext, view: View | None) -> UUID | None:
     """Whose sessions Today shows: a doctor profile's ID, or None for the whole clinic.
 
     M6a-P6 (decision 4A): a ``DOCTOR`` with a profile always gets their own day. An owner with an

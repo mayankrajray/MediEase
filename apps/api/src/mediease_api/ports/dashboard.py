@@ -80,7 +80,9 @@ class DashboardReads(Protocol):
         """Up to ``limit`` patients still to be seen, those waiting first."""
         ...
 
-    def pending_follow_up_count(self, *, today: date, timezone: str) -> int:
+    def pending_follow_up_count(
+        self, *, today: date, timezone: str, doctor_id: UUID | None = None
+    ) -> int:
         """How many patients ``GET /follow-ups/pending`` would list (FR-REM-07)."""
         ...
 
