@@ -246,12 +246,9 @@ def _relative(today: date, day: date) -> str:
     return "today" if offset == 0 else f"today{offset:+d}"
 
 
-def build_folder(folder: Path, today: date) -> None:
-    """``sample-clinic`` as the importer's CSV files (docs/specs/clinic-import.md).
-
-    The clinic, staff and schedule rows only satisfy the importer's checks; the writer below uses
-    the clinic the plain seed made. ``VT`` is the template of today's seen patient, re-dated at run
-    time (a visit file only holds past visits)."""
+def write_frame(folder: Path) -> None:
+    """The clinic, staff and schedule files. They only satisfy the importer's checks: the writer
+    below uses the clinic and logins the plain seed made (seed_doctor.py shares them)."""
     _write(
         folder,
         "clinic.csv",
@@ -290,6 +287,14 @@ def build_folder(folder: Path, today: date) -> None:
         ("doctor_email", "weekday", "start", "end", "capacity"),
         [(DOCTOR, d, BLOCK_START, BLOCK_END, BLOCK_CAPACITY) for d in import_clinic.WEEKDAYS[:6]],
     )
+
+
+def build_folder(folder: Path, today: date) -> None:
+    """``sample-clinic`` as the importer's CSV files (docs/specs/clinic-import.md).
+
+    ``VT`` is the template of today's seen patient, re-dated at run time (a visit file only holds
+    past visits)."""
+    write_frame(folder)
     _write(
         folder,
         "patients.csv",

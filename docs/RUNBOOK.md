@@ -129,6 +129,13 @@ two arrived, three booked) and three bookings in the coming days. With no sessio
 the queue is live; after 23:00 it says so and leaves today alone. `--without-desk-history` skips
 this part.
 
+M10-P5b (issue #110): `make seed` also gives the sample doctor a locked consultation
+(`seed_doctor.py`, once, while Kiran Joshi is missing), through the same writer: three visits over
+about five weeks, each prescribed and paid; the latest, nine days ago, written up in full (notes,
+findings, vitals, two medicines), with its follow-up two days ago, that follow-up's WhatsApp
+reminder failed, and an addendum. Open it from *My patients* as `doctor@sample-clinic.example`.
+`--without-doctor-history` skips this part.
+
 **`make up` fails with `CFG_INVALID ... JWT_SIGNING_KEY`** (or Compose says
 `set JWT_SIGNING_KEY in .env`): `.env` was created before M1-P2. Set `JWT_SIGNING_KEY` in `.env`
 to at least 32 characters, e.g. the value from `.env.example` or

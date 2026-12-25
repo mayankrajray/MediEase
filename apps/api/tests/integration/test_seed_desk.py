@@ -21,7 +21,13 @@ from mediease_api.domain.shared.time import local_date
 from tests.conftest import TEST_IP_SALT, TEST_SIGNING_KEY, SetEnv, UowFactory, make_db_app
 
 PASSWORD = "local-demo-password"
-ARGS = ["--password", PASSWORD, "--without-ops-history", "--without-portal-history"]
+ARGS = [
+    "--password",
+    PASSWORD,
+    "--without-ops-history",
+    "--without-portal-history",
+    "--without-doctor-history",
+]
 
 
 @pytest.fixture
