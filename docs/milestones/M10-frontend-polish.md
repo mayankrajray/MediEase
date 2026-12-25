@@ -648,8 +648,8 @@ total; each row gains an *Open* button for the record (the name stays a link).
   mockup's cards, unchanged in behaviour and keyboard use.
 - *Right, once issued or locked:* *Clinical notes and vitals* as read-only tiles; *Prescription
   issued* as a highlighted card with Print and Revise, the medicines, chips for the follow-up date
-  and its reminder's state (Sent, Failed, Scheduled), and the patient's link with *Copy link* and
-  its expiry (Q5); then *Addenda* beside *Reports*.
+  and its reminder's state (Sent, Failed, Scheduled), and the patient's link with *Copy link*,
+  how often it was opened and its expiry (Q5); then *Addenda* beside *Reports*.
 - The header: initials, name, code, the state pill, age, sex, reading language, phone, date of
   birth, *Back to the queue*, and *Complete visit* while open.
 
@@ -685,9 +685,9 @@ Answered 25 Dec 2026: the recommendation for each (developer).
   name, code, when and state, with *Open*; the diagnosis is one click away.
 - **Q4, the doctor picker on the queue.** D27 gives a doctor their own day. Recommended: keep it;
   no picker for the doctor.
-- **Q5, "Opened 4 times" on the patient link.** Nothing counts openings today (each is an audit
-  event). Recommended: leave it out of P5b; show the expiry and *Copy link*. Counting needs a
-  column and a migration, better as its own change if wanted.
+- **Q5, "Opened 4 times" on the patient link.** Recommended: leave it out (no count exists).
+  *Corrected in step 1:* the consultation already shows "Opened N times · valid until …", so it
+  stays as it is; nothing is added or removed.
 - **Q6, Messages consent on the consultation.** Recommended: show it, read-only, from the patient
   record the page already loads; changing it stays on the patient's profile.
 - **Q7, quick prompts on the assistant.** The mockup has three: "Show today's queue", "List my
