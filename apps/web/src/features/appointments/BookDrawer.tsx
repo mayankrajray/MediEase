@@ -256,7 +256,9 @@ export function BookDrawer({
           </p>
         )}
         {day !== null && day.length > 0 && (
-          <fieldset className="space-y-4" aria-describedby={missing === NEED_TIME ? `${ids.date}-missing` : undefined}>
+          // M10-P5a: two sessions to a row from 640 px (clinic.css `.book-times`), so a day's choices fit
+          // without scrolling the sheet; a slot session, with its grid of times, takes the whole row.
+          <fieldset className="book-times space-y-4" aria-describedby={missing === NEED_TIME ? `${ids.date}-missing` : undefined}>
             <legend className="sr-only">When</legend>
             {day.map((session) => {
               const open = bookable(session, now);
@@ -289,7 +291,7 @@ export function BookDrawer({
               }
               const slots = freeSlots(session, now);
               return (
-                <div key={session.id} className="space-y-2">
+                <div key={session.id} className="book-times-wide space-y-2">
                   <p className="flex items-center gap-2 text-sm font-semibold tabular-nums text-slate-800">
                     <Clock aria-hidden="true" className="size-4 text-slate-500" />
                     {label}
