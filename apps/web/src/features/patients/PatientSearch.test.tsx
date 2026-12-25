@@ -140,14 +140,19 @@ describe("results page (/patients?q=)", () => {
     expect(api.calls.find((c) => c.path === "/api/v1/patients")?.search.get("q")).toBe("rao");
   });
 
-  it("says when nothing matches, and asks for a search when there is no text", async () => {
-    mockApi({ ...workspaceRoutes, "GET /api/v1/patients": () => json(200, { items: [] }) });
+  it("says when nothing matches, and shows this week's patients when there is no text", async () => {
+    mockApi({
+      ...workspaceRoutes,
+      "GET /api/v1/patients": () => json(200, { items: [] }),
+      "GET /api/v1/patients/recent": () => json(200, { days: 7, since: "2026-10-13", groups: [] }),
+    });
     const { unmount } = renderInWorkspace(<PatientResults q="zzz" />);
     expect(await screen.findByText("No patient matches “zzz”.")).toBeInTheDocument();
     unmount();
 
     renderInWorkspace(<PatientResults q="" />);
-    expect(await screen.findByText(/Find a patient with the search above/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nobody was seen since Tue, 13 Oct/)).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search patients" })).toBeInTheDocument();
   });
 
   it("an unreachable API offers Try again", async () => {

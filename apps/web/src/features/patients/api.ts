@@ -19,9 +19,12 @@ import type { NewPatient, Patient, PatientUpdate } from "./fields";
 
 export type PortalStatus = components["schemas"]["PatientPortalStatus"];
 export type PortalInvitation = components["schemas"]["PortalInvitation"];
+/** M10-P5a: who each doctor saw in the last days (GET /patients/recent). */
+export type RecentPatients = components["schemas"]["RecentPatients"];
 
 export interface PatientApi {
   readonly lookup: (q: string, signal?: AbortSignal) => Promise<readonly Patient[]>;
+  readonly recent: (days: number) => Promise<RecentPatients>;
   readonly get: (id: string) => Promise<Patient>;
   readonly register: (body: NewPatient) => Promise<Patient>;
   readonly update: (id: string, body: PatientUpdate) => Promise<Patient>;
@@ -50,6 +53,7 @@ export function usePatientApi(): PatientApi {
         });
         return data.items;
       },
+      recent: async (days) => (await sessionGet("/api/v1/patients/recent", { ...base, query: { days: String(days) } })).data,
       get: async (id) => (await sessionGet("/api/v1/patients/{patient_id}", one(id))).data,
       register: async (body) => (await sessionPost("/api/v1/patients", body, base)).data,
       update: async (id, body) => (await sessionPatch("/api/v1/patients/{patient_id}", body, one(id))).data,

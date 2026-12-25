@@ -2,7 +2,8 @@
 
 import { Search, SearchX, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +17,8 @@ import { maskPhone } from "@/lib/format/phone";
 import { usePatientApi } from "./api";
 import { ageText, looksLikePhone, SEX_LABELS, type Patient } from "./fields";
 import { patientPath } from "./RegisterPatientDrawer";
+import "./patients.css";
+import { RecentPatients } from "./RecentPatients";
 import { useRegisterPatient } from "./RegisterPatientProvider";
 
 type Load =
@@ -27,6 +30,10 @@ type Load =
  * The matches for a lookup text (`/patients?q=`), when Enter is pressed in the
  * search without choosing a match. A lookup, not a list of every patient: the API
  * returns at most 20, by phone, code or the start of a name (spec R5).
+ *
+ * M10-P5a (decision D4), to mediease_front_desk_redesign.html: the page opens on a search box and,
+ * under it, the patients seen in the last 7 days by doctor (RecentPatients); a search shows its
+ * matches in the same place. Styled in patients.css (plain CSS).
  */
 export function PatientResults({ q }: { q: string }) {
   const { endSession } = useSession();
@@ -61,7 +68,9 @@ export function PatientResults({ q }: { q: string }) {
           <h1 id="patients-heading" className="heading-5 text-slate-900">
             Patients
           </h1>
-          {text !== "" && <p className="mt-1 break-words text-slate-700">Matches for “{text}”, by phone, code or the start of a name</p>}
+          <p className="mt-1 break-words text-slate-700">
+            {text === "" ? "Find a patient by phone number, patient code or the start of a name (press /)." : `Matches for “${text}”, by phone, code or the start of a name`}
+          </p>
         </div>
         {register !== null && (
           <Button variant="primary" onClick={register} icon={<UserPlus className="size-4" />}>
@@ -70,10 +79,10 @@ export function PatientResults({ q }: { q: string }) {
         )}
       </div>
 
+      <div className="patients-panel">
+        <PageSearch q={text} />
       {text === "" ? (
-        <EmptyState icon={<Search className="size-5" />} title="Find a patient">
-          <p className="text-lg">Find a patient with the search above (press /): a phone number, a patient code or the start of a name.</p>
-        </EmptyState>
+        <RecentPatients />
       ) : load.status === "loading" ? (
         <ListSkeleton label="Searching…" rows={3} />
       ) : load.status === "failed" ? (
@@ -137,6 +146,46 @@ export function PatientResults({ q }: { q: string }) {
           </table>
         </div>
       )}
+      </div>
     </section>
+  );
+}
+
+/**
+ * The page's own search (M10-P5a): Enter shows the matches here (`/patients?q=`); clearing it goes
+ * back to this week's patients. The header's search (`/`) still offers matches as you type.
+ */
+function PageSearch({ q }: { q: string }) {
+  const router = useRouter();
+  const id = useId();
+  const [text, setText] = useState(q);
+  return (
+    <form
+      role="search"
+      className="patients-search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const typed = text.trim();
+        router.push(typed === "" ? "/patients" : `/patients?q=${encodeURIComponent(typed)}`);
+      }}
+    >
+      <label htmlFor={id} className="sr-only">
+        Search patients
+      </label>
+      <Search aria-hidden="true" className="patients-search-icon" />
+      <input
+        id={id}
+        type="search"
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          if (event.target.value === "" && q !== "") router.push("/patients");
+        }}
+        placeholder="Phone, code or the start of a name…"
+        autoComplete="off"
+        spellCheck={false}
+        className="patients-search-input"
+      />
+    </form>
   );
 }
