@@ -674,6 +674,7 @@ existing `today.css` and `patients.css`), not new Tailwind utilities, so patient
 300 KB.
 
 ### Questions for the developer
+Answered 25 Dec 2026: the recommendation for each (developer).
 - **Q1, Consultation in the sidebar.** There is no single consultation to link to. Recommended:
   leave it out; the queue's *Open* and Today's *Last consultation* reach it. Alternative: a
   *Consultation* item that opens the visit now with the doctor, hidden when there is none.
