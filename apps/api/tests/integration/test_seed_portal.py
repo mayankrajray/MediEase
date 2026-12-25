@@ -18,6 +18,8 @@ from mediease_api.delivery.cli.seed_portal import CLINIC_NAME, PATIENT_EMAIL, SL
 from tests.conftest import TEST_IP_SALT, TEST_SIGNING_KEY, SetEnv, UowFactory, make_db_app
 
 PASSWORD = "local-demo-password"
+# Only this part of the seed (and the plain one).
+ARGS = ["--password", PASSWORD, "--without-ops-history", "--without-desk-history"]
 
 
 @pytest.fixture
@@ -37,7 +39,7 @@ def patient(
             "BLOB_LOCAL_DIR": str(tmp_path / "blobs"),
         }
     )
-    assert seed.main(["--password", PASSWORD, "--without-ops-history"]) == 0
+    assert seed.main(ARGS) == 0
     out = capsys.readouterr().out
     client = make_db_app(migrated_database_url).test_client()
     signed_in = client.post(
@@ -85,6 +87,6 @@ def test_m10_p4_seeding_again_adds_no_second_patient_clinic(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     client, _ = patient
-    assert seed.main(["--password", PASSWORD, "--without-ops-history"]) == 0
+    assert seed.main(ARGS) == 0
     assert "patient login" not in capsys.readouterr().out
     assert len(_items(client, "/api/v1/portal/prescriptions")) == 5
