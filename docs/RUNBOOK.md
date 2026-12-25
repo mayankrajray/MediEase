@@ -91,7 +91,7 @@ known only by age, Chetan Verma prefers Hindi, and Deepa Nair is an adult on her
 `GET /api/v1/patients?q=9000000101` or register a new person on that number to see the duplicate
 flow.
 
-M5-P6: Deepa Nair also gets one overdue follow-up, once (while no follow-up is pending): a visit
+M5-P6: Deepa Nair also gets one overdue follow-up, once (while hers is not pending): a visit
 10 days ago, completed, whose prescription's follow-up date was 3 days ago, so `/follow-ups` has a
 row to try *Book follow-up* on. Ops see the month's messaging costs at `/ops/messaging-costs`.
 
@@ -117,6 +117,17 @@ Cash and UPI, Card, and the latest still due), a follow-up and an appointment th
 and the notices her app would have shown (each prescription ready, the appointment confirmed).
 Sign in on the Patient tab as `patient@mediease.example` with the demo password.
 `--without-portal-history` skips this part.
+
+M10-P5a (issue #108): `make seed` also gives `sample-clinic`'s front desk a working clinic
+(`seed_desk.py`), written through the clinic importer's writer. Once (while Ravi Menon is
+missing): 18 more invented patients on `+9190000002xx` numbers, about six weeks of visits for them
+and the six above (not Deepa Nair), each prescribed and billed, most paid by Cash, UPI or Card and
+a few still due or part paid; follow-ups due (Bina Shah, Suresh Yadav, Priya Malhotra, Tanvir Ali)
+and ahead. On every run, for the patients with no booking from today on: today's queue (one seen,
+two arrived, three booked) and three bookings in the coming days. With no session running now
+(outside 10:00–13:00) it adds an extra session from about an hour ago for the rest of the day, so
+the queue is live; after 23:00 it says so and leaves today alone. `--without-desk-history` skips
+this part.
 
 **`make up` fails with `CFG_INVALID ... JWT_SIGNING_KEY`** (or Compose says
 `set JWT_SIGNING_KEY in .env`): `.env` was created before M1-P2. Set `JWT_SIGNING_KEY` in `.env`

@@ -9,8 +9,11 @@ password:
   patient, so the patient screens can be tried by hand;
 - every seeded doctor gets a weekly schedule, once (while they have none): Monday to Saturday
   10:00-13:00 with 15-minute slots and 12 tokens, so sessions can be tried in either mode (M3);
-- one overdue follow-up, once (while none is pending): a visit 10 days ago with a prescription
-  whose follow-up date was 3 days ago, so the pending follow-ups page has a row (M5-P6);
+- one overdue follow-up, once (while Deepa Nair has none pending): a visit 10 days ago with a
+  prescription whose follow-up date was 3 days ago, so the pending follow-ups page has a row
+  (M5-P6);
+- ``sample-clinic``'s front desk history (seed_desk.py, M10-P5a): 18 more patients, about six weeks
+  of visits and bills, follow-ups due and ahead, today's queue and bookings ahead;
 - `sample-clinic-two`: its own owner, plus the *same* doctor user as a second
   membership, so one person belongs to two clinics and the web app's clinic
   switcher can be tried (spec: "Same phone used by a doctor in two clinics");
@@ -46,6 +49,7 @@ from mediease_api.bootstrap import (
     build_seed_dependencies,
 )
 from mediease_api.config.settings import AppEnv, load_settings
+from mediease_api.delivery.cli.seed_desk import DeskSeedReport, seed_desk_history
 from mediease_api.delivery.cli.seed_ops import OpsSeedReport, seed_ops_history
 from mediease_api.delivery.cli.seed_portal import PATIENT_EMAIL, seed_portal_history
 from mediease_api.delivery.cli.seed_portal import SLUG as PORTAL_SLUG
@@ -183,6 +187,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="skip the patient portal's clinic and linked patient login (seed_portal.py)",
     )
+    parser.add_argument(
+        "--without-desk-history",
+        action="store_true",
+        help="skip sample-clinic's visits, bills and today's queue (seed_desk.py)",
+    )
     args = parser.parse_args(argv)
 
     settings = load_settings()
@@ -230,6 +239,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         deps, password=args.password
     )
 
+    # M10-P5a (issue #108): sample-clinic's visits, bills, follow-ups and today's queue.
+    desk_report = DeskSeedReport() if args.without_desk_history else seed_desk_history(deps)
+
     for spec in created:
         emails = ", ".join(person.email for person in spec.members)
         print(f"seed: created '{spec.slug}' with users: {emails}")
@@ -249,6 +261,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"seed: added {ops_report.applications} clinic applications (each queue)")
     if portal_added:
         print(f"seed: imported '{PORTAL_SLUG}' with patient login {PATIENT_EMAIL} (patient app)")
+    if desk_report.history:
+        print(f"seed: added about six weeks of visits and bills to '{DEMO_SLUG}' (front desk)")
+    if desk_report.counts.get("today's queue"):
+        queue = desk_report.counts["today's queue"]
+        print(f"seed: put {queue} patients in today's queue at '{DEMO_SLUG}'")
+    for note in desk_report.notes:
+        print(f"seed: note: {note}")
     if created:
         print(f"seed: ops user: {_OPS.email}")
         print("seed: sign in with any of them and the demo password (see docs/RUNBOOK.md §1)")
@@ -491,20 +510,24 @@ _OVERDUE_FOLLOW_UP_AFTER = 7
 
 
 def _seed_overdue_follow_up(deps: SeedDependencies, uow: UnitOfWork) -> int:
-    """An issued prescription 10 days ago, its follow-up 3 days ago; once (while none is due)."""
+    """An issued prescription 10 days ago, its follow-up 3 days ago; once (while hers is due)."""
     clinic = uow.clinics.get_by_slug(DEMO_SLUG)
     if clinic is None:
         return 0
     staff = uow.tenant(clinic.id)
     now = deps.clock.now()
     today = local_date(now, clinic.timezone)
-    if staff.reminders.pending_follow_ups(today=today, timezone=clinic.timezone, limit=1, offset=0):
-        return 0
     patient = next(
         iter(staff.patients.find_by_phone(PhoneNumber.parse(_OVERDUE_PHONE), limit=1)), None
     )
+    # Hers only: the front desk history (seed_desk.py) has follow-ups due of its own.
+    pending = staff.reminders.pending_follow_ups(
+        today=today, timezone=clinic.timezone, limit=200, offset=0
+    )
+    if patient is None or any(p.patient_id == patient.id for p in pending):
+        return 0
     doctor = next((d for d in staff.doctors.list() if d.user_id is not None), None)
-    if patient is None or doctor is None or doctor.user_id is None:
+    if doctor is None or doctor.user_id is None:
         return 0
     day = today - timedelta(days=_OVERDUE_VISIT_DAYS_AGO)
     starts = datetime.combine(day, time(7), tzinfo=ZoneInfo(clinic.timezone)).astimezone(UTC)

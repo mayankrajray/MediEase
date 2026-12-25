@@ -18,8 +18,9 @@ from mediease_api.domain.shared.phone import PhoneNumber
 from mediease_api.domain.shared.time import local_date
 from tests.conftest import TEST_IP_SALT, TEST_SIGNING_KEY, SetEnv, UowFactory
 
-# The plain seed only: these tests do not need the ops (M10-P2c) or patient app (M10-P4) history.
-PLAIN = ["--without-ops-history", "--without-portal-history"]
+# The plain seed only: these tests do not need the ops (M10-P2c), patient app (M10-P4) or front
+# desk (M10-P5a) history.
+PLAIN = ["--without-ops-history", "--without-portal-history", "--without-desk-history"]
 
 
 @pytest.fixture
