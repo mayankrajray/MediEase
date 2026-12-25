@@ -24,7 +24,8 @@ async function home(page: Page): Promise<{ nav: string[]; actions: string[] }> {
     // The badges depend on the data (M6b-P5; from M10-P5a every count in the sidebar): read
     // each link's label alone.
     nav: await page.getByRole("navigation", { name: "Main" }).locator(".nav-label").allTextContents(),
-    actions: await quick.getByRole("listitem").allTextContents(),
+    // M10-P5a: each card also says what it does; its name is the title line.
+    actions: await quick.locator(".today-action-title").allTextContents(),
   };
 }
 

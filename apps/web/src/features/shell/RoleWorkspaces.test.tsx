@@ -79,7 +79,8 @@ const actions = () =>
   within(screen.getByRole("navigation", { name: "Quick actions" }))
     .getAllByRole("link")
     .concat(within(screen.getByRole("navigation", { name: "Quick actions" })).queryAllByRole("button"))
-    .map((el) => el.textContent);
+    // M10-P5a: each card also says what it does; its name is the title line.
+    .map((el) => el.querySelector(".today-action-title")?.textContent ?? el.textContent);
 
 describe("each workspace's shell and home (FR-UX-04, FR-UX-05)", () => {
   it("the owner manages the clinic, with a Team tile and no switch", async () => {
