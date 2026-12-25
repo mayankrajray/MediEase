@@ -258,7 +258,8 @@ describe("dashboard shell", () => {
     renderWorkspace();
     await screen.findByRole("heading", { name: "Today's queue" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    // M10-P5a: the profile card at the sidebar's foot has one too (shown from lg up).
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Sign out" }));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/sign-in"));
     expect(api.count("POST /api/v1/auth/sign-out")).toBe(1);

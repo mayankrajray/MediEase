@@ -173,6 +173,233 @@
   padding: 0.75rem;
 }
 
+/* ---- The frame's look (M10-P2c for ops; from M10-P5a every Shell, `.shell-frame`) ----
+   As mediease_ops_redesign.html and mediease_front_desk_redesign.html draw it. Plain CSS in the
+   shell's own sheet, which patient pages never load (NFR-02). */
+
+/* The sidebar's brand bar: 64 px tall, a rule under it, the MediEase logo. */
+.shell-frame .sidebar-head {
+  height: 4rem;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-line);
+  padding-inline: 1rem;
+  padding-block: 0;
+}
+
+/* The nav: 14 px semibold links with 16 px icons, groups under 11 px capitals. */
+.shell-frame .app-sidebar nav {
+  padding: 0.75rem;
+}
+.shell-frame .app-sidebar nav > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.shell-frame .app-sidebar nav > ul > li {
+  margin: 0;
+}
+.shell-frame .app-sidebar nav li > ul > li:not(:last-child) {
+  margin-block-end: 0.25rem;
+}
+.shell-frame .nav-group-heading {
+  margin-bottom: 0.375rem;
+  padding: 0 0.75rem;
+  font-size: 11px;
+  line-height: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-slate-500);
+}
+.shell-frame .nav-link {
+  min-height: 0;
+  gap: 0.625rem;
+  border: 1px solid transparent;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shell-frame .nav-link[aria-current="page"] {
+  border-color: var(--color-brand-200);
+  box-shadow: none;
+}
+.shell-frame .nav-link svg {
+  width: 1rem;
+  height: 1rem;
+}
+.shell-frame .nav-link:not([aria-current="page"]) {
+  color: var(--color-slate-600);
+}
+.shell-frame .nav-link:not([aria-current="page"]):hover {
+  color: var(--color-slate-900);
+}
+/* Count badges: a neutral pill, not the amber "waiting" one. */
+.shell-frame .nav-badge {
+  border-radius: 9999px;
+  background-color: var(--color-slate-100);
+  box-shadow: none;
+  padding: 0.125rem 0.375rem;
+  font-size: 11px;
+  line-height: 1rem;
+  font-weight: 700;
+  color: var(--color-slate-800);
+}
+
+/* M10-P5a: follow-ups due in the brand's tint, as the front desk mockup draws them. */
+.shell-frame .nav-badge[data-tone="brand"] {
+  background-color: var(--color-brand-50);
+  color: var(--color-brand-900);
+}
+
+/* The header: 64 px, frosted, the page's side padding. */
+.shell-frame header {
+  background-color: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+.shell-frame header > div {
+  min-height: 4rem;
+  padding-block: 0.75rem;
+}
+@media (width >= 40rem) {
+  .shell-frame header > div {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* The page: up to 1380 px wide, 24 px from the header. */
+.shell-frame main {
+  max-width: 86.25rem;
+  padding-block: 1.5rem;
+}
+
+/* The profile foot (ProfileCard.tsx): initials, name, role line, Sign out, one small note. Its
+   Sign out icon is for the collapsed rail only. */
+.profile > * + * {
+  margin-top: 0.625rem;
+}
+.profile-who {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 0.5rem;
+}
+.profile-avatar {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--color-brand-100);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 700;
+  color: var(--color-brand-900);
+}
+.profile-text {
+  min-width: 0;
+}
+.profile-name,
+.profile-role,
+.profile-note-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-name {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+.profile-role,
+.profile-note {
+  font-size: 11px;
+  line-height: 1rem;
+  color: var(--color-slate-500);
+}
+.profile-signout-button {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--color-slate-900);
+  transition: background-color 200ms var(--ease-brand);
+}
+.profile-signout-button:hover {
+  background-color: var(--color-surface-muted);
+}
+.profile-signout-button:disabled {
+  cursor: not-allowed;
+  color: var(--color-slate-600);
+}
+.profile-icon {
+  width: 1rem;
+  height: 1rem;
+}
+.profile-note {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem 0;
+}
+.profile-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: var(--color-brand-700);
+}
+.shell-frame .profile-signout-icon {
+  display: none;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* On the collapsed rail (P2b): the initials and the Sign out icon, each naming itself in the
+   bubble; the name and role stay readable by screen readers. */
+@media (width >= 64rem) {
+  html.sidebar-collapsed .profile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  html.sidebar-collapsed .profile-who {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  html.sidebar-collapsed .profile-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html.sidebar-collapsed .profile-signout,
+  html.sidebar-collapsed .profile-note {
+    display: none;
+  }
+  html.sidebar-collapsed .profile-signout-icon {
+    display: grid;
+  }
+  html.sidebar-collapsed .shell-frame .sidebar-head {
+    padding-inline: 0.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar,
   .sidebar-expand > * {

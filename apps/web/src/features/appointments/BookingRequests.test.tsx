@@ -246,11 +246,14 @@ describe("the open-request count in the nav (M6b-P5, R45)", () => {
     mockApi({
       ...boardRoutes,
       "GET /api/v1/booking-requests": () => json(200, { items: [], open_count: 3, expired_7d: 0 }),
+      // M10-P5a: the sidebar's badges come from the clinic's counts.
+      "GET /api/v1/clinic/counts": () =>
+        json(200, { queue_remaining: 0, booking_requests_open: 3, follow_ups_due: 0, dues_paise: null }),
     });
     renderInWorkspace(<BookingRequests />);
     const nav = await screen.findByRole("navigation", { name: "Main" }, { timeout: 5000 });
     const link = await within(nav).findByRole("link", { name: /^Booking requests/ });
-    await waitFor(() => expect(link).toHaveAccessibleName(/^Booking requests.*3 waiting$/));
+    await waitFor(() => expect(link).toHaveAccessibleName(/^Booking requests.*3 open$/));
     expect(link).toHaveAttribute("href", "/booking-requests");
   });
 });
