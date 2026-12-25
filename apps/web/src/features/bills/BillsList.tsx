@@ -7,7 +7,6 @@ import { useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { INPUT, LABEL } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ListSkeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -18,6 +17,7 @@ import { useSession } from "@/features/auth/SessionProvider";
 import { formatPaise } from "@/lib/format/money";
 
 import { BILL_STATUS_LABELS, BILL_STATUS_TONES, billPath, useBillsApi, type BillStatus, type BillSummary } from "./api";
+import "./billing.css";
 
 type Load =
   | { readonly status: "loading" }
@@ -36,6 +36,9 @@ export function balanceText(bill: Pick<BillSummary, "balance_paise">): string {
  * *Bills* (M6d-P2; FR-BIL-02; spec billing R22): the clinic's bills, newest first, 50 at a time,
  * by state; a doctor sees only their own (the API decides). *New bill* picks a patient and opens
  * the draft.
+ *
+ * M10-P5a (issue #108), to mediease_front_desk_redesign.html: the state filter beside *New bill*,
+ * the count shown in the line under the title, the table in one card (billing.css).
  */
 export function BillsList() {
   const api = useBillsApi();
@@ -89,11 +92,28 @@ export function BillsList() {
     <section className="space-y-4">
       <PageHeader
         title="Bills"
-        description="Draft, issue and correct bills. An issued bill never changes: correct it with a credit note."
+        description={
+          load.status === "ready" && load.items.length > 0
+            ? `${load.items.length}${load.next !== null ? "+" : ""} ${load.items.length === 1 ? "bill" : "bills"} shown, newest first. Correct an issued bill with a credit note.`
+            : "Draft, issue and correct bills. An issued bill never changes: correct it with a credit note."
+        }
         actions={
-          <Button variant="primary" onClick={() => setPicking((p) => !p)} aria-expanded={picking} icon={<Plus className="size-4" />}>
-            New bill
-          </Button>
+          <>
+            <label htmlFor={statusId} className="sr-only">
+              Show
+            </label>
+            <select id={statusId} value={status} onChange={(e) => setStatus(e.target.value as BillStatus | "")} className="billing-select">
+              <option value="">All bills</option>
+              {(Object.keys(BILL_STATUS_LABELS) as BillStatus[]).map((s) => (
+                <option key={s} value={s}>
+                  {BILL_STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+            <Button variant="primary" onClick={() => setPicking((p) => !p)} aria-expanded={picking} icon={<Plus className="size-4" />}>
+              New bill
+            </Button>
+          </>
         }
       />
       {picking && (
@@ -106,19 +126,6 @@ export function BillsList() {
         </div>
       )}
       {actionError !== null && <ErrorNotice error={actionError} />}
-      <div className="max-w-xs space-y-1">
-        <label htmlFor={statusId} className={LABEL}>
-          Show
-        </label>
-        <select id={statusId} value={status} onChange={(e) => setStatus(e.target.value as BillStatus | "")} className={INPUT}>
-          <option value="">All bills</option>
-          {(Object.keys(BILL_STATUS_LABELS) as BillStatus[]).map((s) => (
-            <option key={s} value={s}>
-              {BILL_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </select>
-      </div>
       {load.status === "loading" && <ListSkeleton label="Loading bills…" />}
       {load.status === "failed" && <ErrorNotice error={load.error} />}
       {load.status === "ready" && load.items.length === 0 && (
@@ -138,7 +145,7 @@ export function BillsList() {
 
 export function BillTable({ items, caption = "Bills" }: Readonly<{ items: readonly BillSummary[]; caption?: string }>) {
   return (
-    <div className={TABLE_WRAP}>
+    <div className={`billing-card ${TABLE_WRAP}`}>
       <table className={TABLE} role="table">
         <caption className="sr-only">{caption}</caption>
         <thead role="rowgroup">
@@ -154,7 +161,7 @@ export function BillTable({ items, caption = "Bills" }: Readonly<{ items: readon
           {items.map((b) => (
             <tr key={b.id} role="row" className={TR}>
               <td role="cell" data-label="Bill" className={TD}>
-                <Link href={billPath(b.id)} className="font-semibold text-brand-800 underline-offset-4 hover:underline">
+                <Link href={billPath(b.id)} className="billing-number">
                   {b.number ?? "Draft"}
                 </Link>
               </td>
@@ -162,15 +169,22 @@ export function BillTable({ items, caption = "Bills" }: Readonly<{ items: readon
                 {b.bill_date ?? "–"}
               </td>
               <td role="cell" data-label="Patient" className={TD}>
-                {b.patient === null ? "–" : `${b.patient.full_name} · ${b.patient.code}`}
+                {b.patient === null ? (
+                  "–"
+                ) : (
+                  <>
+                    <span className="font-semibold text-slate-900">{b.patient.full_name}</span>
+                    <span className="billing-code"> · {b.patient.code}</span>
+                  </>
+                )}
               </td>
               <td role="cell" data-label="Doctor" className={TD}>
                 {b.doctor?.display_name ?? "–"}
               </td>
-              <td role="cell" data-label="Total" className={`${TD} tabular-nums`}>
+              <td role="cell" data-label="Total" className={`${TD} font-semibold tabular-nums text-slate-900`}>
                 {formatPaise(b.total_paise)}
               </td>
-              <td role="cell" data-label="Balance" className={`${TD} tabular-nums ${(b.balance_paise ?? 0) > 0 ? "font-semibold text-warning" : ""}`}>
+              <td role="cell" data-label="Balance" className={`${TD} font-semibold tabular-nums ${(b.balance_paise ?? 0) > 0 ? "text-warning" : "billing-settled"}`}>
                 {balanceText(b)}
               </td>
               <td role="cell" data-label="State" className={TD}>

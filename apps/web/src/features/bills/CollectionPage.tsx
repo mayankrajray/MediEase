@@ -4,7 +4,6 @@ import { Download } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { INPUT, LABEL } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RowsSkeleton } from "@/components/ui/Skeleton";
 import { TABLE, TABLE_WRAP, TD, TH, TR } from "@/components/ui/table";
@@ -16,12 +15,13 @@ import { formatPaise } from "@/lib/format/money";
 import { formatClock } from "@/lib/format/time";
 
 import { MODE_LABELS, useBillsApi, type CollectionDay } from "./api";
+import "./billing.css";
 
 const H2 = "text-lg font-bold text-slate-900";
 
 function Table({ caption, head, rows }: Readonly<{ caption: string; head: readonly string[]; rows: readonly (readonly string[])[] }>) {
   return (
-    <div className={TABLE_WRAP}>
+    <div className={`billing-card ${TABLE_WRAP}`}>
       <table className={TABLE} role="table">
         <caption className="sr-only">{caption}</caption>
         <thead role="rowgroup">
@@ -53,6 +53,9 @@ function Table({ caption, head, rows }: Readonly<{ caption: string; head: readon
  * *Collection* (M6d-P5; FR-BIL-06; billing R55-R62): one clinic-local day's payments and refunds,
  * by mode and by doctor, with the net and the list behind it; *Export CSV* downloads the same list.
  * Voided entries are listed, struck through, and never counted.
+ *
+ * M10-P5a (issue #108), to mediease_front_desk_redesign.html: the day and *Export CSV* beside the
+ * title; the day's summary with the doctors under it beside the modes; then every entry.
  */
 export function CollectionPage() {
   const api = useBillsApi();
@@ -111,43 +114,54 @@ export function CollectionPage() {
         title="Collection"
         description="Payments and refunds taken on one day. A day's figures stop changing when it ends."
         actions={
-          <Button onClick={() => void exportCsv()} disabled={exporting || data === undefined} icon={<Download className="size-4" />}>
-            {exporting ? "Preparing…" : "Export CSV"}
-          </Button>
+          <>
+            <label htmlFor={dayId} className="sr-only">
+              Day
+            </label>
+            <input id={dayId} type="date" value={day} max={today} onChange={(e) => e.target.value !== "" && setDay(e.target.value)} className="billing-select" />
+            <Button onClick={() => void exportCsv()} disabled={exporting || data === undefined} icon={<Download className="size-4" />}>
+              {exporting ? "Preparing…" : "Export CSV"}
+            </Button>
+          </>
         }
       />
-      <div className="max-w-xs space-y-1">
-        <label htmlFor={dayId} className={LABEL}>
-          Day
-        </label>
-        <input id={dayId} type="date" value={day} max={today} onChange={(e) => e.target.value !== "" && setDay(e.target.value)} className={INPUT} />
-      </div>
       {error !== null && <ErrorNotice error={error} />}
       {data === undefined && error === null && <RowsSkeleton label="Loading the collection…" rows={3} />}
       {data !== undefined && (
         <>
-          <div className="rounded-card border border-line bg-surface p-4 shadow-card sm:p-5">
-            <p className="text-3xl font-bold tabular-nums text-slate-900" aria-live="polite">
-              Net {formatPaise(data.total.net_paise)}
-              <span className="mt-1 block text-base font-normal text-slate-700">
+          <div className="billing-split">
+            <section aria-labelledby="collection-summary" className="billing-summary">
+              <h2 id="collection-summary" className="billing-eyebrow">
+                Day summary
+              </h2>
+              <p className="billing-net" aria-live="polite">
+                Net {formatPaise(data.total.net_paise)}
+              </p>
+              <p className="billing-net-line">
                 {formatPaise(data.total.payments_paise)} taken, {formatPaise(data.total.refunds_paise)} refunded, {data.total.count}{" "}
                 {data.total.count === 1 ? "entry" : "entries"}
                 {data.voided.count > 0 && ` · ${data.voided.count} voided, not counted`}
-              </span>
-            </p>
+              </p>
+              <div className="billing-summary-foot">
+                <h2 className="billing-eyebrow">By doctor</h2>
+                {data.by_doctor.length === 0 ? (
+                  <p className="billing-nothing">Nothing taken on this day.</p>
+                ) : (
+                  <Table
+                    caption="Collection by doctor"
+                    head={["Doctor", "Taken", "Refunded", "Net"]}
+                    rows={data.by_doctor.map((r) => [r.doctor?.display_name ?? "No doctor", ...money(r)])}
+                  />
+                )}
+              </div>
+            </section>
+            <section aria-labelledby="collection-modes" className="billing-modes">
+              <h2 id="collection-modes" className="billing-card-title">
+                By mode
+              </h2>
+              <Table caption="Collection by mode" head={["Mode", "Taken", "Refunded", "Net"]} rows={data.by_mode.map((r) => [MODE_LABELS[r.mode], ...money(r)])} />
+            </section>
           </div>
-          <h2 className={H2}>By mode</h2>
-          <Table caption="Collection by mode" head={["Mode", "Taken", "Refunded", "Net"]} rows={data.by_mode.map((r) => [MODE_LABELS[r.mode], ...money(r)])} />
-          <h2 className={H2}>By doctor</h2>
-          {data.by_doctor.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-300 px-3 py-5 text-center text-slate-700">Nothing taken on this day.</p>
-          ) : (
-            <Table
-              caption="Collection by doctor"
-              head={["Doctor", "Taken", "Refunded", "Net"]}
-              rows={data.by_doctor.map((r) => [r.doctor?.display_name ?? "No doctor", ...money(r)])}
-            />
-          )}
           {data.items.length > 0 && (
             <>
               <h2 className={H2}>Entries</h2>

@@ -1,0 +1,165 @@
+/*
+ * M10-P5a (issue #108): Bills, Dues and Collection, to mediease_front_desk_redesign.html.
+ * Imported by those pages only (clinic screens), as plain CSS: Tailwind utilities would land in
+ * the global sheet the patient pages share (NFR-02). Colours are the theme's variables, so dark
+ * mode follows.
+ */
+
+/* A compact control in a page header (the state filter, the day). */
+.billing-select {
+  min-height: 2.5rem;
+  cursor: pointer;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-900);
+}
+.billing-select:focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+
+/* A table in one card: an inset header row in small type, hairlines between the rows. From md up
+   (below it, the table's rows are cards of their own). */
+@media (width >= 48rem) {
+  .billing-card {
+    border-radius: 0.75rem;
+    box-shadow: none;
+  }
+  .billing-card th {
+    padding: 0.75rem 1rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--color-slate-600);
+  }
+  .billing-card td {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+}
+.billing-number {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-brand-800);
+  text-underline-offset: 4px;
+}
+.billing-number:hover,
+.billing-patient:hover {
+  text-decoration: underline;
+}
+.billing-code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  color: var(--color-brand-800);
+}
+.billing-patient {
+  font-weight: 700;
+  color: var(--color-slate-900);
+  text-underline-offset: 4px;
+}
+.billing-settled {
+  color: var(--color-brand-900);
+}
+
+/* Dues: the title and the total on a card, with how many patients and bills. */
+.billing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  padding: 1.25rem;
+}
+.billing-pill {
+  border-radius: 9999px;
+  background-color: var(--color-surface-muted);
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-800);
+}
+
+/* Collection: the day's summary (and the doctors under it) beside the modes. */
+.billing-split {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+}
+@media (width >= 64rem) {
+  .billing-split {
+    grid-template-columns: 5fr 7fr;
+  }
+}
+.billing-summary,
+.billing-modes {
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+}
+.billing-summary {
+  padding: 1.25rem;
+}
+.billing-modes {
+  overflow: hidden;
+}
+.billing-modes .billing-card {
+  border: 0;
+  border-radius: 0;
+}
+.billing-eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: var(--color-slate-600);
+}
+.billing-net {
+  margin-top: 0.5rem;
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-900);
+}
+.billing-net-line {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-600);
+}
+.billing-summary-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--color-line);
+  padding-top: 1rem;
+}
+.billing-nothing {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-slate-500);
+}
+.billing-card-title {
+  border-bottom: 1px solid var(--color-line);
+  padding: 0.875rem 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
