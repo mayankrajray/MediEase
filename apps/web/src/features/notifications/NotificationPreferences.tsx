@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
 import { CheckboxField } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -31,6 +30,10 @@ type Load =
  * until you turn it off. Each change saves at once and says so. Patients' WhatsApp messages follow
  * their consent on their profile, not these switches. M7e-E5 (spec web-push R50-R54): pop-up
  * alerts on this device, and a second set of switches for which kinds alert.
+ *
+ * M10-P5a (issue #108), to mediease_front_desk_redesign.html: the device on its own card, then
+ * the two sets in one panel as two columns, each headed like the mockup's table. They stay two
+ * labelled groups ("In the app", "Pop-up alerts"), so each switch keeps its kind's name.
  */
 export function NotificationPreferences() {
   const api = useNotificationsApi();
@@ -94,18 +97,20 @@ export function NotificationPreferences() {
         </p>
       )}
       {error !== null && <ErrorNotice error={error} />}
-      <Card>
-        <h2 className="mb-2 font-semibold text-slate-900">{DEVICE.title}</h2>
+      <section aria-labelledby="device-heading" className="screen-panel screen-panel-padded">
+        <h2 id="device-heading" className="screen-panel-title">
+          {DEVICE.title}
+        </h2>
         <DevicePush owner="staff" words={DEVICE} api={api.push} onSessionError={endSession} onSaved={setMessage} />
-      </Card>
+      </section>
       {load.status === "loading" && <Skeleton className="h-96" />}
       {load.status === "failed" && <ErrorNotice error={load.error} onRetry={() => setAttempt((n) => n + 1)} />}
       {load.status === "ready" && (
-        <Card>
-          <div className="grid gap-6 md:grid-cols-2">
+        <div className="screen-panel">
+          <div className="screen-columns">
             {CHANNELS.map(({ channel, legend, prefix }) => (
-              <fieldset key={channel} className="space-y-2" disabled={saving !== undefined}>
-                <legend className="mb-2 font-semibold text-slate-900">{legend}</legend>
+              <fieldset key={channel} className="screen-column" disabled={saving !== undefined}>
+                <legend className="screen-column-head">{legend}</legend>
                 {load.items
                   .filter((item) => item.channel === channel)
                   .map((item) => (
@@ -120,10 +125,8 @@ export function NotificationPreferences() {
               </fieldset>
             ))}
           </div>
-          <p className="mt-4 text-sm text-slate-700">
-            Patients get WhatsApp messages only with their consent, which is recorded on their profile.
-          </p>
-        </Card>
+          <p className="screen-panel-foot">Patients get WhatsApp messages only with their consent, which is recorded on their profile.</p>
+        </div>
       )}
     </section>
   );
