@@ -73,7 +73,7 @@ class GetClinicCounts:
                     today=today, timezone=clinic.timezone, doctor_id=doctor_id
                 ),
                 dues_paise=(
-                    tenant.bills.total_due()
+                    tenant.bills.dues_summary().total_paise
                     if clinic_scope and ctx.allows(Permission.COLLECTION_VIEW)
                     else None
                 ),

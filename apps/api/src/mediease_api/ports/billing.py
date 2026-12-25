@@ -59,6 +59,15 @@ class BillQuery:
 
 
 @dataclass(frozen=True, slots=True)
+class DuesSummary:
+    """M10-P5a: what every patient owes on issued bills together, and across how many."""
+
+    total_paise: int
+    patients: int
+    bills: int
+
+
+@dataclass(frozen=True, slots=True)
 class PatientDues:
     """What one patient owes across their issued bills (P3, R39)."""
 
@@ -114,8 +123,8 @@ class BillRepository(Protocol):
         """What each of these patients owes; patients who owe nothing are left out (R40)."""
         ...
 
-    def total_due(self) -> int:
-        """M10-P5a: what every patient owes on issued bills together, in paise (uncapped)."""
+    def dues_summary(self) -> DuesSummary:
+        """M10-P5a: the total owed on issued bills (uncapped), by how many patients and bills."""
         ...
 
 

@@ -62,6 +62,7 @@ export function todayOf(overrides: Partial<Today> = {}): Today {
     booking_requests_open: null,
     requests_answered_30d: null,
     requests_expired_30d: null,
+    dues: null,
     ...overrides,
   };
 }

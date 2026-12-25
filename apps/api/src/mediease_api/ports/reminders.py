@@ -60,6 +60,11 @@ class ReminderRepository(Protocol):
 
     def list_for_patient(self, patient_id: UUID, *, limit: int) -> Sequence[ReminderRead]: ...
 
+    def follow_up_dates(self, patient_ids: Sequence[UUID], *, timezone: str) -> dict[UUID, date]:
+        """M10-P5a: each patient's follow-up still to happen (their latest issued prescription's
+        date, past or ahead, with no completed visit on or after it); others are left out."""
+        ...
+
     def pending_follow_ups(
         self,
         *,

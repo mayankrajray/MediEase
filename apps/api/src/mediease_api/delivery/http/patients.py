@@ -229,6 +229,10 @@ def recent_body(recent: RecentPatients) -> dict[str, Any]:
                         **patient_body(p.patient),
                         "last_visit_at": p.last_visit_at.isoformat(),
                         "visits": p.visits,
+                        "next_follow_up": (
+                            p.next_follow_up.isoformat() if p.next_follow_up else None
+                        ),
+                        "due_paise": p.due_paise,
                     }
                     for p in g.patients
                 ],
