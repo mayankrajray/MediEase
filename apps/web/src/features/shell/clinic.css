@@ -326,3 +326,19 @@ dialog.me-drawer-center > div:first-child,
 dialog.me-dialog > h2:first-child {
   background-color: color-mix(in srgb, var(--color-canvas) 85%, var(--color-surface));
 }
+
+/* Book's time step (BookDrawer.tsx): two token sessions to a row from 640 px, so the sheet stays
+   short; a slot session (its grid of times) spans the row. */
+@media (width >= 40rem) {
+  .book-times {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  .book-times > * {
+    margin-block: 0 !important;
+  }
+  .book-times > .book-times-wide {
+    grid-column: 1 / -1;
+  }
+}
