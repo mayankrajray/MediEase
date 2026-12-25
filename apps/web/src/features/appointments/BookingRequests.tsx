@@ -238,7 +238,8 @@ export function BookingRequests() {
                                 onClick={() => setOpen({ kind: "propose", request: r })}
                                 aria-label={`Propose another time to ${r.full_name}`}
                               >
-                                <span className="md:hidden">Propose time</span>
+                                {/* The words shown must sit inside the accessible name (WCAG 2.5.3). */}
+                                <span className="md:hidden">Propose</span>
                                 <span className="max-md:hidden">Propose another time</span>
                               </Button>
                             </>
