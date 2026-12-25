@@ -298,21 +298,31 @@
 }
 
 /* ---- The drawers and dialogs (Book, Register patient, Add walk-in, the bell's list) ----
-   As the mockup's floating sheets: from 640 px a drawer floats 1rem in from the window's edge
-   with round corners; the head of a drawer or dialog takes the page's tint. Phones keep the
-   full-height drawer (decision D5). */
+   As the mockup's floating sheets. Book and Register patient (Drawer side="center") open in the
+   middle of the window, form-sized, with round corners; the bell's list floats 1rem in from the
+   right edge, also rounded. Not scoped to the frame: Register patient's sheet is rendered beside
+   it, not inside it. Phones keep the full-height drawer (decision D5). */
 @media (width >= 40rem) {
-  .clinic-frame dialog.me-drawer-right {
+  dialog.me-drawer-center {
+    /* A modal dialog is pinned to all four edges, where auto would stretch it: size to the form. */
+    height: fit-content;
+    max-height: calc(100% - 4rem);
+    margin: auto;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+  }
+  dialog.me-drawer-right {
     height: calc(100% - 2rem);
     margin: 1rem 1rem 1rem auto;
     border: 1px solid var(--color-line);
     border-radius: 1rem;
   }
 }
-.clinic-frame dialog.me-dialog {
+dialog.me-dialog {
   border-radius: 1rem;
 }
-.clinic-frame dialog.me-drawer-right > div:first-child,
-.clinic-frame dialog.me-dialog > h2:first-child {
+dialog.me-drawer-right > div:first-child,
+dialog.me-drawer-center > div:first-child,
+dialog.me-dialog > h2:first-child {
   background-color: color-mix(in srgb, var(--color-canvas) 85%, var(--color-surface));
 }

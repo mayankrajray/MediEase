@@ -20,8 +20,12 @@ export function Drawer({
 }: {
   title: string;
   onClose: () => void;
-  /** M6-P1: the phone menu opens from the left, where the sidebar sits on a wide screen. */
-  side?: "left" | "right";
+  /**
+   * M6-P1: the phone menu opens from the left, where the sidebar sits on a wide screen.
+   * M10-P5a: "center" is a form-sized sheet in the middle of the window with round corners (Book,
+   * Register patient), rising in like a dialog; on a phone it is the full-height panel as before.
+   */
+  side?: "left" | "right" | "center";
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -51,7 +55,13 @@ export function Drawer({
         event.preventDefault();
         onClose();
       }}
-      className={`me-overlay ${side === "left" ? "me-drawer-left ml-0 mr-auto max-w-xs" : "me-drawer-right ml-auto mr-0 max-w-lg"} h-full max-h-none w-full overflow-x-hidden overflow-y-auto overscroll-contain bg-surface p-0 shadow-modal backdrop:bg-slate-950/40`}
+      className={`me-overlay ${
+        side === "left"
+          ? "me-drawer-left ml-0 mr-auto max-w-xs"
+          : side === "center"
+            ? "me-dialog me-drawer-center ml-auto mr-0 max-w-lg"
+            : "me-drawer-right ml-auto mr-0 max-w-lg"
+      } h-full max-h-none w-full overflow-x-hidden overflow-y-auto overscroll-contain bg-surface p-0 shadow-modal backdrop:bg-slate-950/40`}
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-5 py-3 backdrop-blur">
         <h2 id={titleId} className="heading-6 min-w-0 break-words text-slate-900">
