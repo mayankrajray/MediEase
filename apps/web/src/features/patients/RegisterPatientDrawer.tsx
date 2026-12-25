@@ -81,7 +81,7 @@ export function RegisterPatientDrawer({
   }
 
   return (
-    <Drawer title="Register patient" onClose={onClose}>
+    <Drawer title="Register patient" side="center" onClose={onClose}>
       <div ref={container} className="space-y-4">
         {candidates !== undefined ? (
           <DuplicateCandidates

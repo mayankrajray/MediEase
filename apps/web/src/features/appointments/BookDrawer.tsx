@@ -184,7 +184,7 @@ export function BookDrawer({
   }
 
   return (
-    <Drawer title={target.kind === "book" ? "Book appointment" : `Reschedule ${target.patientName}`} onClose={onClose}>
+    <Drawer title={target.kind === "book" ? "Book appointment" : `Reschedule ${target.patientName}`} side="center" onClose={onClose}>
       {/* M7c-P7 (M6): 1 who, 2 which doctor and day, 3 which time, then one confirm. */}
       <Step n={1} title="Patient">
         {needPatient ? (
