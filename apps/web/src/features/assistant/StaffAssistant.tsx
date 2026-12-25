@@ -33,6 +33,7 @@ const STRINGS: ChatStrings = {
 /**
  * The staff assistant (M7a-P5; FR-AI-01; spec assistant §6). It acts with the member's own
  * permissions; every change it proposes waits for *Confirm*. It has no clinical tools.
+ * M10-P5a: the conversation fills the page below the header, full width (`chat-page`, `fill`).
  */
 export function StaffAssistant() {
   const { clinic, endSession } = useSession();
@@ -40,10 +41,11 @@ export function StaffAssistant() {
   const options: RequestOptions = { timeoutMs: ASSISTANT_TIMEOUT_MS, ...(clinicId === undefined ? {} : { clinicId }) };
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="chat-page space-y-4">
       <PageHeader title="Assistant" description="It works only with what your role can already do, and never gives medical advice." />
       <Chat
         s={STRINGS}
+        fill
         onLeave={(error) => endSession(error)}
         send={async (messages) => (await sessionPost("/api/v1/assistant/turns", { messages: [...messages] }, options)).data}
         confirm={async (token) => (await sessionPost("/api/v1/assistant/confirm", { token }, options)).data}
