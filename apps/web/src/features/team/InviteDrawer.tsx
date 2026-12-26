@@ -24,6 +24,7 @@ const NEEDS_CONTACT = "Enter an email address or a phone number: it is how they 
  * address the invitation is emailed and no link is ever shown; phone only, the link is shown once
  * here to share on WhatsApp.
  */
+// M10-P5c (developer's Q6): a centred sheet with round corners, as Book and Register patient.
 export function InviteDrawer({
   again,
   onInvited,
@@ -80,7 +81,7 @@ export function InviteDrawer({
 
   if (link !== null && link.accept_url !== null) {
     return (
-      <Drawer title={title} onClose={onClose}>
+      <Drawer title={title} side="center" onClose={onClose}>
         <p role="status">
           Invitation created for <strong>{link.full_name}</strong> as {ROLE_LABELS[link.role]}. They have no email
           address, so share this link with them, for example on WhatsApp.
@@ -94,7 +95,7 @@ export function InviteDrawer({
   }
 
   return (
-    <Drawer title={title} onClose={onClose}>
+    <Drawer title={title} side="center" onClose={onClose}>
       <div ref={container} className="space-y-4">
         {again !== undefined && (
           <p className="text-slate-800">
