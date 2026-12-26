@@ -137,4 +137,14 @@ describe("the staff assistant (M7a-P5; FR-AI-01)", () => {
       messages: [{ role: "user", content: "show today's queue" }],
     });
   });
+
+  it("M10-P5b: a quick prompt fills the message box, to send or change; only prompts it can answer", async () => {
+    mockApi({ ...workspaceRoutes });
+    renderInWorkspace(<StaffAssistant />);
+    const prompts = await screen.findByRole("group", { name: "Quick prompts" });
+    expect(within(prompts).getAllByRole("button").map((b) => b.textContent)).toEqual(["Show today's queue"]);
+    fireEvent.click(within(prompts).getByRole("button", { name: "Show today's queue" }));
+    expect(screen.getByLabelText("Message")).toHaveValue("Show today's queue");
+    expect(screen.getByLabelText("Message")).toHaveFocus();
+  });
 });

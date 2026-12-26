@@ -30,10 +30,15 @@ const STRINGS: ChatStrings = {
   },
 };
 
+const PROMPTS: readonly string[] = ["Show today's queue"];
+
 /**
  * The staff assistant (M7a-P5; FR-AI-01; spec assistant §6). It acts with the member's own
  * permissions; every change it proposes waits for *Confirm*. It has no clinical tools.
  * M10-P5a: the conversation fills the page below the header, full width (`chat-page`, `fill`).
+ * M10-P5b (developer's Q7): the mockup's quick prompts, only those its tools can answer today. It
+ * reads the day's queue (`today_queue`); it has no tool for follow-ups or the weekly schedule, so
+ * "List my overdue follow-ups" and "What is my weekly schedule?" are not offered.
  */
 export function StaffAssistant() {
   const { clinic, endSession } = useSession();
@@ -46,6 +51,7 @@ export function StaffAssistant() {
       <Chat
         s={STRINGS}
         fill
+        prompts={PROMPTS}
         onLeave={(error) => endSession(error)}
         send={async (messages) => (await sessionPost("/api/v1/assistant/turns", { messages: [...messages] }, options)).data}
         confirm={async (token) => (await sessionPost("/api/v1/assistant/confirm", { token }, options)).data}
