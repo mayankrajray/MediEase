@@ -232,7 +232,11 @@
   gap: 1rem;
   border: 1px solid var(--color-line);
   border-radius: 0.75rem;
-  background-color: color-mix(in srgb, var(--color-surface-muted) 60%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--color-surface-muted) 60%,
+    transparent
+  );
   padding: 1.25rem;
 }
 @media (width >= 40rem) {
@@ -322,7 +326,11 @@
   justify-content: flex-end;
   border: 1px solid var(--color-line);
   border-radius: 0.75rem;
-  background-color: color-mix(in srgb, var(--color-surface-muted) 70%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--color-surface-muted) 70%,
+    transparent
+  );
   padding: 0.875rem;
 }
 a.today-figure {
@@ -358,6 +366,72 @@ a.today-figure:hover {
 }
 .today-figure-danger .today-figure-value {
   color: var(--color-danger);
+}
+
+/* M10-P5b: a doctor's follow-ups as one row (no clinic message count beside them). */
+.today-due-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid var(--color-brand-200);
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-brand-50) 70%, transparent);
+  padding: 0.875rem 1rem;
+  transition: border-color 200ms var(--ease-brand);
+}
+.today-due-row:hover {
+  border-color: color-mix(in srgb, var(--color-primary) 60%, transparent);
+}
+.today-due-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--color-brand-900);
+}
+.today-due-hint {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-600);
+}
+.today-due-value {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-brand-900);
+}
+
+/* M10-P5b: the doctor's last consultation: who, when, and Open. */
+.today-last {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.today-last-name {
+  font-weight: 600;
+  color: var(--color-slate-900);
+}
+.today-last-code {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-600);
+}
+.today-last-when {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-600);
 }
 
 /* Pending dues: the total, how many owe, and a way to Dues. */

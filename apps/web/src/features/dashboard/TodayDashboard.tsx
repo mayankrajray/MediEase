@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarPlus,
+  ChevronRight,
   Clock,
   Footprints,
   ListOrdered,
@@ -14,8 +15,9 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { Avatar } from "@/components/ui/Avatar";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cx } from "@/components/ui/cx";
@@ -35,10 +37,19 @@ import type { Permission } from "@/features/shell/nav";
 import { QUICK_ACTIONS, type Workspace } from "@/features/shell/workspace";
 import { useWorkspace } from "@/features/shell/WorkspaceProvider";
 import { useTeamApi } from "@/features/team/api";
+import { sessionGet } from "@/lib/auth/refresh";
 import { formatPaise } from "@/lib/format/money";
-import { formatDay } from "@/lib/format/time";
+import { formatDateTime, formatDay } from "@/lib/format/time";
 
-import { NEXT_STATUS, SESSION_STATUS, noShowRate, placeLabel, sessionHours, type Day, type TodaySession } from "./labels";
+import {
+  NEXT_STATUS,
+  SESSION_STATUS,
+  noShowRate,
+  placeLabel,
+  sessionHours,
+  type Day,
+  type TodaySession,
+} from "./labels";
 import "./today.css";
 import { useToday, type Today } from "./useToday";
 
@@ -57,17 +68,33 @@ import { useToday, type Today } from "./useToday";
  * three cards under the title, the five counts as cards, *Next up* and the sessions (each with
  * *View queue*) in the wide column; follow-ups and messages, the pending dues (front desk and
  * owners) and the install card in the narrow one. Styled in today.css (plain CSS).
+ *
+ * M10-P5b (issue #110), to mediease_doctor_redesign.html: the *Today | Last 7 days* switch sits
+ * beside the title; the doctor's quick actions carry their figures (sessions and bookings, patients
+ * seen, follow-ups overdue); a doctor's follow-ups are one row; *Last consultation* names their
+ * latest completed visit (first name, code, when, whether it is locked) with *Open*.
  */
 export function TodayDashboard() {
   const clinic = useClinic();
   const { clinic: choice, endSession } = useSession();
-  const clinicId = choice.kind === "active" && choice.sendClinicHeader ? choice.membership.clinic_id : undefined;
+  const clinicId =
+    choice.kind === "active" && choice.sendClinicHeader
+      ? choice.membership.clinic_id
+      : undefined;
   const role = choice.kind === "active" ? choice.membership.role : "FRONT_DESK";
-  const permissions: readonly Permission[] = choice.kind === "active" ? choice.membership.permissions : [];
+  const permissions: readonly Permission[] =
+    choice.kind === "active" ? choice.membership.permissions : [];
   const view = useWorkspace();
   const workspace = view?.workspace ?? role;
   // M6a-P6 (decision 4A): only a practising owner asks for the Doctor view; a doctor gets it anyway.
-  const { today, error, refresh } = useToday(clinicId, view?.canSwitch === true && workspace === "DOCTOR" ? "doctor" : undefined);
+  const { today, error, refresh } = useToday(
+    clinicId,
+    view?.canSwitch === true && workspace === "DOCTOR" ? "doctor" : undefined,
+  );
+  const patientsSeen = usePatientsSeen(
+    workspace === "DOCTOR" && permissions.includes("CLINICAL_VIEW"),
+    clinicId,
+  );
 
   // A session that can no longer be refreshed sends the person to sign in, as other screens do.
   useEffect(() => {
@@ -77,39 +104,137 @@ export function TodayDashboard() {
   if (today === undefined) {
     return (
       <>
-        <PageHeader title="Today" description={`${WORKSPACE_LINES[workspace]} · ${clinic.name}`} />
-        <QuickActions workspace={workspace} openSessions={undefined} />
-        {error !== undefined ? <ErrorNotice error={error} onRetry={refresh} /> : <TodaySkeleton />}
+        <PageHeader
+          title="Today"
+          description={`${WORKSPACE_LINES[workspace]} · ${clinic.name}`}
+        />
+        <QuickActions workspace={workspace} hints={{}} />
+        {error !== undefined ? (
+          <ErrorNotice error={error} onRetry={refresh} />
+        ) : (
+          <TodaySkeleton />
+        )}
       </>
     );
   }
 
   const scopeLine = today.scope === "DOCTOR" ? "Your sessions" : clinic.name;
-  const showTeam = workspace === "OWNER" && permissions.includes("STAFF_MANAGE");
-  const overview = <Overview today={today} timeZone={clinic.timezone} permissions={permissions} showTeam={showTeam} />;
-
-  return (
+  const showTeam =
+    workspace === "OWNER" && permissions.includes("STAFF_MANAGE");
+  const overview = (
+    <Overview
+      today={today}
+      timeZone={clinic.timezone}
+      permissions={permissions}
+      showTeam={showTeam}
+    />
+  );
+  const header = (tabs?: ReactNode) => (
     <>
-      <PageHeader title="Today" description={`${formatDay(today.on_date)} · ${WORKSPACE_LINES[workspace]} · ${scopeLine}`} />
-      <QuickActions workspace={workspace} openSessions={today.sessions.filter((s) => s.status === "OPEN").length} />
+      <PageHeader
+        title="Today"
+        description={`${formatDay(today.on_date)} · ${WORKSPACE_LINES[workspace]} · ${scopeLine}`}
+        actions={tabs}
+      />
+      <QuickActions
+        workspace={workspace}
+        hints={actionHints(today, patientsSeen)}
+      />
       {error !== undefined && (
         <div className="mb-4">
-          <ErrorNotice error={error} onRetry={refresh} message="These numbers could not be refreshed. They show the last update." />
+          <ErrorNotice
+            error={error}
+            onRetry={refresh}
+            message="These numbers could not be refreshed. They show the last update."
+          />
         </div>
-      )}
-      {today.week === null ? (
-        overview
-      ) : (
-        <Tabs
-          label="Views of the day"
-          items={[
-            { value: "today", label: "Today", content: overview },
-            { value: "week", label: "Last 7 days", content: <Week days={today.week} /> },
-          ]}
-        />
       )}
     </>
   );
+
+  if (today.week === null) {
+    return (
+      <>
+        {header()}
+        {overview}
+      </>
+    );
+  }
+  return (
+    <Tabs
+      label="Views of the day"
+      header={header}
+      items={[
+        { value: "today", label: "Today", content: overview },
+        {
+          value: "week",
+          label: "Last 7 days",
+          content: <Week days={today.week} />,
+        },
+      ]}
+    />
+  );
+}
+
+/**
+ * M10-P5b: how many patients the doctor has seen here (`total` of My patients), for the quick
+ * action's line. Asked once; if it fails, the action keeps its plain line.
+ */
+function usePatientsSeen(
+  enabled: boolean,
+  clinicId: string | undefined,
+): number | undefined {
+  const [total, setTotal] = useState<
+    { readonly key: string; readonly value: number } | undefined
+  >(undefined);
+  const key = clinicId ?? "";
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    sessionGet("/api/v1/my-patients", {
+      ...(clinicId === undefined ? {} : { clinicId }),
+      query: { limit: "1", offset: "0" },
+    }).then(
+      ({ data }) => {
+        if (!cancelled) setTotal({ key, value: data.total });
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, clinicId, key]);
+  return enabled && total?.key === key ? total.value : undefined;
+}
+
+/** The quick actions' lines that carry today's figures; the others keep their plain words. */
+function actionHints(
+  today: Today,
+  patientsSeen: number | undefined,
+): Readonly<Record<string, string>> {
+  const open = today.sessions.filter((s) => s.status === "OPEN").length;
+  const booked = today.sessions.reduce((sum, s) => sum + s.counts.total, 0);
+  const capacity = today.sessions.reduce((sum, s) => sum + s.capacity, 0);
+  const sessions = today.sessions.length;
+  const hints: Record<string, string> = {
+    "Book an appointment":
+      open === 0
+        ? "No open session left today"
+        : `Choose a time in ${open} open ${open === 1 ? "session" : "sessions"}`,
+    "My follow-ups":
+      today.follow_ups_pending === 0
+        ? "None overdue"
+        : `${today.follow_ups_pending} overdue ${today.follow_ups_pending === 1 ? "patient" : "patients"} to call`,
+  };
+  if (today.scope === "DOCTOR" && sessions > 0) {
+    hints["Open my queue"] =
+      `${sessions} ${sessions === 1 ? "session" : "sessions"} · ${booked} of ${capacity} booked`;
+  }
+  if (patientsSeen !== undefined) {
+    hints["My patients"] =
+      `${patientsSeen} ${patientsSeen === 1 ? "patient" : "patients"} seen · latest first`;
+  }
+  return hints;
 }
 
 function TodaySkeleton() {
@@ -139,7 +264,9 @@ function Overview({
   showTeam: boolean;
 }) {
   const { counts } = today;
-  const doctorNames = new Map(today.sessions.map((s) => [s.doctor_id, s.doctor_name]));
+  const doctorNames = new Map(
+    today.sessions.map((s) => [s.doctor_id, s.doctor_name]),
+  );
   const showDoctor = doctorNames.size > 1;
   const canBook = permissions.includes("APPOINTMENTS_MANAGE");
   const canSchedule = permissions.includes("SCHEDULES_MANAGE");
@@ -147,11 +274,36 @@ function Overview({
   return (
     <div className="today">
       <ul aria-label="Today's appointments" className="today-kpis">
-        <Kpi label="Waiting" value={counts.waiting} hint="Arrived, not yet seen" tone="waiting" />
-        <Kpi label="In consultation" value={counts.in_consultation} hint="With the doctor now" tone="active" />
-        <Kpi label="Not arrived" value={counts.not_arrived} hint="Booked for today" tone="neutral" />
-        <Kpi label="Completed" value={counts.completed} hint="Seen today" tone="done" />
-        <Kpi label="No-shows" value={counts.no_show} hint="Did not come" tone="missed" />
+        <Kpi
+          label="Waiting"
+          value={counts.waiting}
+          hint="Arrived, not yet seen"
+          tone="waiting"
+        />
+        <Kpi
+          label="In consultation"
+          value={counts.in_consultation}
+          hint="With the doctor now"
+          tone="active"
+        />
+        <Kpi
+          label="Not arrived"
+          value={counts.not_arrived}
+          hint="Booked for today"
+          tone="neutral"
+        />
+        <Kpi
+          label="Completed"
+          value={counts.completed}
+          hint="Seen today"
+          tone="done"
+        />
+        <Kpi
+          label="No-shows"
+          value={counts.no_show}
+          hint="Did not come"
+          tone="missed"
+        />
       </ul>
 
       <div className="today-columns">
@@ -168,10 +320,15 @@ function Overview({
               <div className="today-empty">
                 <div>
                   <p className="today-empty-title">No one is waiting</p>
-                  <p className="today-empty-text">Nobody else is booked for the rest of today.</p>
+                  <p className="today-empty-text">
+                    Nobody else is booked for the rest of today.
+                  </p>
                 </div>
                 {canBook && (
-                  <Link href="/queue?book=1" className={buttonClasses("primary", "sm")}>
+                  <Link
+                    href="/queue?book=1"
+                    className={buttonClasses("primary", "sm")}
+                  >
                     Book an appointment
                   </Link>
                 )}
@@ -179,28 +336,51 @@ function Overview({
             ) : (
               <ol className="-mx-1 divide-y divide-line">
                 {today.next_patients.map((next) => (
-                  <li key={next.appointment_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 py-2.5">
+                  <li
+                    key={next.appointment_id}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 py-2.5"
+                  >
                     <span className="min-w-20 rounded-md bg-surface-muted px-2 py-1 text-center text-sm font-semibold tabular-nums text-slate-800">
                       {placeLabel(next, timeZone)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="font-medium text-slate-900">{next.patient_first_name}</span>{" "}
-                      <span className="text-sm tabular-nums text-slate-600">{next.patient_code}</span>
-                      {showDoctor && <span className="block text-sm text-slate-600">{doctorNames.get(next.doctor_id)}</span>}
+                      <span className="font-medium text-slate-900">
+                        {next.patient_first_name}
+                      </span>{" "}
+                      <span className="text-sm tabular-nums text-slate-600">
+                        {next.patient_code}
+                      </span>
+                      {showDoctor && (
+                        <span className="block text-sm text-slate-600">
+                          {doctorNames.get(next.doctor_id)}
+                        </span>
+                      )}
                     </span>
-                    <StatusBadge tone={NEXT_STATUS[next.status].tone}>{NEXT_STATUS[next.status].label}</StatusBadge>
+                    <StatusBadge tone={NEXT_STATUS[next.status].tone}>
+                      {NEXT_STATUS[next.status].label}
+                    </StatusBadge>
                   </li>
                 ))}
               </ol>
             )}
           </Card>
 
-          <SessionsCard today={today} timeZone={timeZone} canSchedule={canSchedule} />
+          <SessionsCard
+            today={today}
+            timeZone={timeZone}
+            canSchedule={canSchedule}
+          />
         </div>
 
         <div className="today-side">
           {showTeam && <TeamCard />}
           <FollowUpsCard today={today} />
+          {today.last_consultation !== null && (
+            <LastConsultationCard
+              last={today.last_consultation}
+              timeZone={timeZone}
+            />
+          )}
           {today.dues !== null && <DuesCard dues={today.dues} />}
           {/* M7e-E1: install the app once, Add to Home Screen on an iPhone, Update when ready. */}
           <AppPromptsGate language="en" />
@@ -211,15 +391,34 @@ function Overview({
 }
 
 /** One of the day's five counts: a card that opens the queue, named by its words ("Waiting 3"). */
-function Kpi({ label, value, hint, tone }: { label: string; value: number; hint: string; tone: Tone }) {
+function Kpi({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: number;
+  hint: string;
+  tone: Tone;
+}) {
   return (
     <li>
       <Link href="/queue" className="today-kpi">
         <span className="today-kpi-label">
-          <span aria-hidden="true" className={cx("today-dot", TONES[tone].dot)} />
+          <span
+            aria-hidden="true"
+            className={cx("today-dot", TONES[tone].dot)}
+          />
           {label}
         </span>
-        <m.span key={value} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="today-kpi-value">
+        <m.span
+          key={value}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="today-kpi-value"
+        >
           {value}
         </m.span>
         <span className="today-kpi-hint">{hint}</span>
@@ -246,24 +445,61 @@ function FollowUpsCard({ today }: { today: Today }) {
         ) : undefined
       }
     >
-      <ul className="today-figures">
-        <li>
-          <Link href="/follow-ups" className="today-figure today-figure-brand">
-            <span className="today-figure-label">Follow-ups due</span>
-            <span className="today-figure-value">{today.follow_ups_pending}</span>
-          </Link>
-        </li>
-        {today.messages_failed !== null && (
+      {today.messages_failed === null ? (
+        // M10-P5b: a doctor has no clinic message count, so the follow-ups are one row.
+        <Link href="/follow-ups" className="today-due-row">
+          <span className="min-w-0">
+            <span className="today-due-label">
+              <span
+                aria-hidden="true"
+                className={cx("today-dot", TONES.done.dot)}
+              />
+              Follow-ups due
+            </span>
+            <span className="today-due-hint">
+              Past their follow-up date, not yet seen
+            </span>
+          </span>
+          <span className="today-due-value">
+            {today.follow_ups_pending}
+            <ChevronRight aria-hidden="true" className="size-5" />
+          </span>
+        </Link>
+      ) : (
+        <ul className="today-figures">
           <li>
-            <div className={cx("today-figure", today.messages_failed > 0 && "today-figure-danger")}>
-              <span className="today-figure-label">Messages failed today</span>
-              <span className="today-figure-value">{today.messages_failed}</span>
-            </div>
+            <Link
+              href="/follow-ups"
+              className="today-figure today-figure-brand"
+            >
+              <span className="today-figure-label">Follow-ups due</span>
+              <span className="today-figure-value">
+                {today.follow_ups_pending}
+              </span>
+            </Link>
           </li>
-        )}
-      </ul>
+          {today.messages_failed !== null && (
+            <li>
+              <div
+                className={cx(
+                  "today-figure",
+                  today.messages_failed > 0 && "today-figure-danger",
+                )}
+              >
+                <span className="today-figure-label">
+                  Messages failed today
+                </span>
+                <span className="today-figure-value">
+                  {today.messages_failed}
+                </span>
+              </div>
+            </li>
+          )}
+        </ul>
+      )}
       {(today.bookings_to_move !== null && today.bookings_to_move > 0) ||
-      (today.booking_requests_open !== null && today.booking_requests_open > 0) ||
+      (today.booking_requests_open !== null &&
+        today.booking_requests_open > 0) ||
       (answered !== null && expired !== null && answered + expired > 0) ? (
         <ul className="-mx-3 mt-3 space-y-0.5">
           {today.bookings_to_move !== null && today.bookings_to_move > 0 && (
@@ -277,17 +513,18 @@ function FollowUpsCard({ today }: { today: Today }) {
               href="/bookings-to-move"
             />
           )}
-          {today.booking_requests_open !== null && today.booking_requests_open > 0 && (
-            // M6b-P5 (R45): what patients asked for on the clinic page, waiting for an answer.
-            <StatTile
-              layout="row"
-              label="Booking requests waiting"
-              value={today.booking_requests_open}
-              hint="Answer before the reply-by time"
-              tone="waiting"
-              href="/booking-requests"
-            />
-          )}
+          {today.booking_requests_open !== null &&
+            today.booking_requests_open > 0 && (
+              // M6b-P5 (R45): what patients asked for on the clinic page, waiting for an answer.
+              <StatTile
+                layout="row"
+                label="Booking requests waiting"
+                value={today.booking_requests_open}
+                hint="Answer before the reply-by time"
+                tone="waiting"
+                href="/booking-requests"
+              />
+            )}
           {answered !== null && expired !== null && answered + expired > 0 && (
             // R46: the share answered before the deadline; owners only.
             <StatTile
@@ -300,6 +537,46 @@ function FollowUpsCard({ today }: { today: Today }) {
           )}
         </ul>
       ) : null}
+    </Card>
+  );
+}
+
+/**
+ * M10-P5b: the doctor's latest completed visit, who and when only (developer's Q3: Today shows no
+ * clinical content), with the way back to it.
+ */
+function LastConsultationCard({
+  last,
+  timeZone,
+}: {
+  last: NonNullable<Today["last_consultation"]>;
+  timeZone: string;
+}) {
+  return (
+    <Card
+      title="Last consultation"
+      action={
+        <StatusBadge tone="done">
+          {last.locked ? "Completed · locked" : "Completed"}
+        </StatusBadge>
+      }
+    >
+      <div className="today-last">
+        <Avatar name={last.patient_first_name} />
+        <p className="min-w-0 flex-1">
+          <span className="today-last-name">{last.patient_first_name}</span>{" "}
+          <span className="today-last-code">{last.patient_code}</span>
+          <span className="today-last-when">
+            {formatDateTime(last.completed_at, timeZone)}
+          </span>
+        </p>
+        <Link href={`/visits/${last.visit_id}`} className="today-view">
+          Open
+          <span className="sr-only">
+            : {last.patient_first_name}&apos;s consultation
+          </span>
+        </Link>
+      </div>
     </Card>
   );
 }
@@ -317,7 +594,9 @@ function DuesCard({ dues }: { dues: NonNullable<Today["dues"]> }) {
           <h2 id="today-dues" className="today-dues-label">
             Pending dues
           </h2>
-          <span className="today-dues-value">{formatPaise(dues.total_paise)}</span>
+          <span className="today-dues-value">
+            {formatPaise(dues.total_paise)}
+          </span>
           <span className="today-dues-who">
             {who} <span aria-hidden="true">→</span>
           </span>
@@ -330,9 +609,21 @@ function DuesCard({ dues }: { dues: NonNullable<Today["dues"]> }) {
   );
 }
 
-function SessionsCard({ today, timeZone, canSchedule }: { today: Today; timeZone: string; canSchedule: boolean }) {
+function SessionsCard({
+  today,
+  timeZone,
+  canSchedule,
+}: {
+  today: Today;
+  timeZone: string;
+  canSchedule: boolean;
+}) {
   const open = today.sessions.filter((s) => s.status === "OPEN").length;
-  const modes = [...new Set(today.sessions.map((s) => (s.mode === "SLOTS" ? "slots" : "tokens")))];
+  const modes = [
+    ...new Set(
+      today.sessions.map((s) => (s.mode === "SLOTS" ? "slots" : "tokens")),
+    ),
+  ];
   return (
     <Card
       title={today.scope === "DOCTOR" ? "Your sessions" : "Today's sessions"}
@@ -340,7 +631,8 @@ function SessionsCard({ today, timeZone, canSchedule }: { today: Today; timeZone
       action={
         today.sessions.length > 0 ? (
           <span className="today-meta">
-            {open} open {open === 1 ? "session" : "sessions"} · {modes.join(" and ")} mode
+            {open} open {open === 1 ? "session" : "sessions"} ·{" "}
+            {modes.join(" and ")} mode
           </span>
         ) : undefined
       }
@@ -351,7 +643,10 @@ function SessionsCard({ today, timeZone, canSchedule }: { today: Today; timeZone
           title="No sessions today"
           action={
             canSchedule ? (
-              <Link href="/settings/schedule" className={buttonClasses("secondary", "sm")}>
+              <Link
+                href="/settings/schedule"
+                className={buttonClasses("secondary", "sm")}
+              >
                 Open schedule settings
               </Link>
             ) : undefined
@@ -374,8 +669,17 @@ function SessionsCard({ today, timeZone, canSchedule }: { today: Today; timeZone
  * One session: who and when, its status in words, how full it is and a way to its queue. The bar
  * repeats the "11 of 20 booked" line for the eye; the line is what screen readers read.
  */
-function SessionRow({ session: s, timeZone }: { session: TodaySession; timeZone: string }) {
-  const filled = s.capacity > 0 ? Math.min(100, Math.round((100 * s.counts.total) / s.capacity)) : 0;
+function SessionRow({
+  session: s,
+  timeZone,
+}: {
+  session: TodaySession;
+  timeZone: string;
+}) {
+  const filled =
+    s.capacity > 0
+      ? Math.min(100, Math.round((100 * s.counts.total) / s.capacity))
+      : 0;
   return (
     <li className="today-session">
       <div className="min-w-0">
@@ -386,17 +690,23 @@ function SessionRow({ session: s, timeZone }: { session: TodaySession; timeZone:
           </span>
           {/* Also in the doctor's own view: it confirms whose sessions these are (FR-UX-06). */}
           <span className="text-slate-700">· {s.doctor_name}</span>
-          <StatusBadge tone={SESSION_STATUS[s.status].tone}>{SESSION_STATUS[s.status].label}</StatusBadge>
+          <StatusBadge tone={SESSION_STATUS[s.status].tone}>
+            {SESSION_STATUS[s.status].label}
+          </StatusBadge>
         </div>
         <p className="mt-1 text-sm tabular-nums text-slate-700">
-          {s.counts.total} of {s.capacity} booked · {s.counts.waiting} waiting · {s.counts.completed} completed
+          {s.counts.total} of {s.capacity} booked · {s.counts.waiting} waiting ·{" "}
+          {s.counts.completed} completed
         </p>
         <div aria-hidden="true" className="today-fill">
           <div className="today-fill-bar" style={{ width: `${filled}%` }} />
         </div>
       </div>
       <Link href={`/queue?doctor=${s.doctor_id}`} className="today-view">
-        View queue<span className="sr-only">: {sessionHours(s, timeZone)}, {s.doctor_name}</span>
+        View queue
+        <span className="sr-only">
+          : {sessionHours(s, timeZone)}, {s.doctor_name}
+        </span>
       </Link>
     </li>
   );
@@ -408,15 +718,26 @@ function Week({ days }: { days: readonly Day[] }) {
   const withMessages = days.some((d) => d.messages_sent !== null);
   return (
     <Card title="Last 7 days" description="Appointments each day, oldest first">
-      <div aria-hidden="true" className="mb-5 flex h-36 items-end gap-2 border-b border-line pb-px">
+      <div
+        aria-hidden="true"
+        className="mb-5 flex h-36 items-end gap-2 border-b border-line pb-px"
+      >
         {days.map((d) => (
-          <div key={d.on_date} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-            <span className="text-xs font-semibold tabular-nums text-slate-700">{d.appointments}</span>
+          <div
+            key={d.on_date}
+            className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+          >
+            <span className="text-xs font-semibold tabular-nums text-slate-700">
+              {d.appointments}
+            </span>
             <m.div
               initial={{ scaleY: 0 }}
               animate={{ scaleY: 1 }}
               transition={{ duration: 0.3 }}
-              style={{ height: `${Math.max(4, (d.appointments / most) * 96)}px`, originY: 1 }}
+              style={{
+                height: `${Math.max(4, (d.appointments / most) * 96)}px`,
+                originY: 1,
+              }}
               className="w-full max-w-12 rounded-t-md bg-brand-500"
             />
           </div>
@@ -424,31 +745,52 @@ function Week({ days }: { days: readonly Day[] }) {
       </div>
       <div aria-hidden="true" className="-mt-4 mb-4 flex gap-2">
         {days.map((d) => (
-          <span key={d.on_date} className="flex-1 text-center text-xs text-slate-600">
+          <span
+            key={d.on_date}
+            className="flex-1 text-center text-xs text-slate-600"
+          >
             {formatDay(d.on_date).split(",")[0]}
           </span>
         ))}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[26rem] text-left text-sm">
-          <caption className="sr-only">Appointments, completed visits, no-shows and messages each day</caption>
+          <caption className="sr-only">
+            Appointments, completed visits, no-shows and messages each day
+          </caption>
           <thead className="bg-surface-muted text-slate-700">
             <tr>
-              <th scope="col" className="px-2 py-2 font-semibold">Day</th>
-              <th scope="col" className="px-2 py-2 font-semibold">Appointments</th>
-              <th scope="col" className="px-2 py-2 font-semibold">Completed</th>
-              <th scope="col" className="px-2 py-2 font-semibold">No-show rate</th>
-              {withMessages && <th scope="col" className="px-2 py-2 font-semibold">Messages sent</th>}
+              <th scope="col" className="px-2 py-2 font-semibold">
+                Day
+              </th>
+              <th scope="col" className="px-2 py-2 font-semibold">
+                Appointments
+              </th>
+              <th scope="col" className="px-2 py-2 font-semibold">
+                Completed
+              </th>
+              <th scope="col" className="px-2 py-2 font-semibold">
+                No-show rate
+              </th>
+              {withMessages && (
+                <th scope="col" className="px-2 py-2 font-semibold">
+                  Messages sent
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-line tabular-nums">
             {days.map((d) => (
               <tr key={d.on_date}>
-                <th scope="row" className="px-2 py-2 font-medium">{formatDay(d.on_date)}</th>
+                <th scope="row" className="px-2 py-2 font-medium">
+                  {formatDay(d.on_date)}
+                </th>
                 <td className="px-2 py-2">{d.appointments}</td>
                 <td className="px-2 py-2">{d.completed}</td>
                 <td className="px-2 py-2">{noShowRate(d)}</td>
-                {withMessages && <td className="px-2 py-2">{d.messages_sent ?? "–"}</td>}
+                {withMessages && (
+                  <td className="px-2 py-2">{d.messages_sent ?? "–"}</td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -469,7 +811,13 @@ const WORKSPACE_LINES: Readonly<Record<Workspace, string>> = {
  * under the title, as the front desk mockup draws them, each with an icon, its name and a line
  * saying what it does; the first is the page's one primary action.
  */
-function QuickActions({ workspace, openSessions }: { workspace: Workspace; openSessions: number | undefined }) {
+function QuickActions({
+  workspace,
+  hints,
+}: {
+  workspace: Workspace;
+  hints: Readonly<Record<string, string>>;
+}) {
   const openRegister = useRegisterPatient();
   return (
     <nav aria-label="Quick actions" className="today-actions-nav">
@@ -477,12 +825,7 @@ function QuickActions({ workspace, openSessions }: { workspace: Workspace; openS
         {QUICK_ACTIONS[workspace].map((action, index) => {
           const look = ACTION_LOOKS[action.label];
           const Icon = look?.icon ?? ArrowRight;
-          const hint =
-            action.label === "Book an appointment" && openSessions !== undefined
-              ? openSessions === 0
-                ? "No open session left today"
-                : `Choose a time in ${openSessions} open ${openSessions === 1 ? "session" : "sessions"}`
-              : look?.hint;
+          const hint = hints[action.label] ?? look?.hint;
           const body = (
             <>
               <span aria-hidden="true" className="today-action-icon">
@@ -490,22 +833,34 @@ function QuickActions({ workspace, openSessions }: { workspace: Workspace; openS
               </span>
               <span className="today-action-text">
                 <span className="today-action-title">{action.label}</span>
-                {hint !== undefined && <span className="today-action-hint">{hint}</span>}
+                {hint !== undefined && (
+                  <span className="today-action-hint">{hint}</span>
+                )}
               </span>
               <ArrowRight aria-hidden="true" className="today-action-arrow" />
             </>
           );
-          const className = cx("today-action", index === 0 && "today-action-primary");
+          const className = cx(
+            "today-action",
+            index === 0 && "today-action-primary",
+          );
           return (
             <li key={action.label}>
               {action.kind === "register" ? (
                 openRegister !== null && (
-                  <button type="button" className={className} onClick={() => openRegister()}>
+                  <button
+                    type="button"
+                    className={className}
+                    onClick={() => openRegister()}
+                  >
                     {body}
                   </button>
                 )
               ) : (
-                <Link href={action.kind === "link" ? action.href : "/queue"} className={className}>
+                <Link
+                  href={action.kind === "link" ? action.href : "/queue"}
+                  className={className}
+                >
                   {body}
                 </Link>
               )}
@@ -518,15 +873,23 @@ function QuickActions({ workspace, openSessions }: { workspace: Workspace; openS
 }
 
 /** What each quick action shows beside its name (by its label, as QUICK_ACTIONS names them). */
-const ACTION_LOOKS: Readonly<Record<string, { readonly icon: LucideIcon; readonly hint: string }>> = {
+const ACTION_LOOKS: Readonly<
+  Record<string, { readonly icon: LucideIcon; readonly hint: string }>
+> = {
   "Register a patient": { icon: UserPlus, hint: "Create a new patient record" },
-  "Book an appointment": { icon: CalendarPlus, hint: "Choose a time in a session" },
+  "Book an appointment": {
+    icon: CalendarPlus,
+    hint: "Choose a time in a session",
+  },
   "Add a walk-in": { icon: Footprints, hint: "Check in straight to the queue" },
   "Open my queue": { icon: ListOrdered, hint: "Your patients today" },
   "My patients": { icon: Users, hint: "Everyone you have seen" },
   "My follow-ups": { icon: CalendarClock, hint: "Due for a review" },
   "Invite someone": { icon: UserPlus, hint: "Add a doctor or front desk" },
-  "Schedule settings": { icon: CalendarDays, hint: "Hours, leave and extra sessions" },
+  "Schedule settings": {
+    icon: CalendarDays,
+    hint: "Hours, leave and extra sessions",
+  },
   "See the queue": { icon: ListOrdered, hint: "Today's patients, live" },
 };
 
@@ -540,7 +903,11 @@ function TeamCard() {
   const [state, setState] = useState<
     | { readonly kind: "loading" }
     | { readonly kind: "failed"; readonly error: unknown }
-    | { readonly kind: "ready"; readonly active: number; readonly invited: number }
+    | {
+        readonly kind: "ready";
+        readonly active: number;
+        readonly invited: number;
+      }
   >({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => {
@@ -580,10 +947,20 @@ function TeamCard() {
           <Skeleton className="mt-2 h-12" />
         </div>
       ) : state.kind === "failed" ? (
-        <ErrorNotice error={state.error} onRetry={retry} message="The team could not be loaded." />
+        <ErrorNotice
+          error={state.error}
+          onRetry={retry}
+          message="The team could not be loaded."
+        />
       ) : (
         <ul aria-label="Team" className="-mx-3 -my-1 space-y-0.5">
-          <StatTile layout="row" label="Team members" value={state.active} hint="Active in this clinic" href="/team" />
+          <StatTile
+            layout="row"
+            label="Team members"
+            value={state.active}
+            hint="Active in this clinic"
+            href="/team"
+          />
           <StatTile
             layout="row"
             label="Invitations open"

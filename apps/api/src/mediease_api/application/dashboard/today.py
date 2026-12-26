@@ -16,7 +16,8 @@ zone. It is shaped by who asks:
 - The **7-day strip** comes only with ``USAGE_METRICS_VIEW`` (owners and doctors), for the same
   scope; a doctor's has no message count, because messages belong to the clinic.
 
-Pending follow-ups are the clinic's, as ``/follow-ups`` lists them. Nothing here is clinical:
+Pending follow-ups are the clinic's, as ``/follow-ups`` lists them; in the doctor's scope only
+theirs (M10-P5b), as their sidebar badge and their follow-ups list count. Nothing here is clinical:
 codes, first names, times, statuses and numbers only. Like the queue, reading today generates
 today's sessions first, so the two screens always agree.
 """
@@ -164,7 +165,7 @@ class GetToday:
                 sessions=per_session,
                 next_patients=tuple(reads.next_patients(ids, limit=NEXT_LIMIT)),
                 follow_ups_pending=reads.pending_follow_up_count(
-                    today=today, timezone=clinic.timezone
+                    today=today, timezone=clinic.timezone, doctor_id=doctor_id
                 ),
                 bookings_to_move=(
                     tenant.appointments.count_to_move(from_date=today)

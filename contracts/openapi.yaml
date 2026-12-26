@@ -14662,7 +14662,12 @@ components:
           maxItems: 3
           items:
             $ref: '#/components/schemas/DashboardNextPatient'
-        follow_ups_pending: {type: integer, minimum: 0}
+        follow_ups_pending:
+          type: integer
+          minimum: 0
+          description: |
+            Follow-ups past their date with no visit since (FR-REM-07): the clinic's in scope
+            CLINIC; from M10-P5b only the doctor's in scope DOCTOR, as GET /clinic/counts.
         bookings_to_move:
           type: ['integer', 'null']
           minimum: 0
