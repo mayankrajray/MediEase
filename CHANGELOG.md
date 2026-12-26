@@ -23,6 +23,19 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #110 (M10-P5b): the doctor's screens rebuilt to the developer's design
+  (`mediease_doctor_redesign.html`), in P5a's clinic frame. Today: the *Today | Last 7 days* switch
+  beside the title, the quick actions with the doctor's figures (sessions and bookings, patients
+  seen, follow-ups overdue), the follow-ups as one row, and a *Last consultation* card (first
+  name, code, when, whether it is locked, *Open*). My patients: the search and *Register* beside
+  the title, the total under it, *Open* on each row. The consultation: earlier visits as cards, a
+  read-only *Messages consent* card with the number to call, the date of birth in the header; read
+  only, the notes and vitals as tiles and addenda beside reports. *My bills* without the Doctor
+  column for a doctor; the assistant's quick prompt ("Show today's queue"). Today's follow-up count
+  is the doctor's own, as their badge and list already were. The API gains `total` on
+  `GET /api/v1/my-patients` and `last_consultation` on `GET /api/v1/dashboard/today` (contract
+  0.58.0). `make seed` gives the sample doctor a locked consultation with a failed follow-up
+  reminder and an addendum (`seed_doctor.py`).
 - #108 (M10-P5a): the front desk screens and the clinic frame rebuilt to the developer's design
   (`mediease_front_desk_redesign.html`). The frame, shared by every clinic role: the clinic's name
   and role in the header, the patient search in the middle (`/` focuses it), *Register patient*,
