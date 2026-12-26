@@ -78,3 +78,45 @@
 .consult-call a:hover {
   text-decoration: underline;
 }
+
+/* Read only: the notes written and the vitals recorded, one tile each. */
+.consult-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+.consult-tiles-vitals {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+.consult-tile {
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-surface-muted) 60%, transparent);
+  padding: 0.625rem 0.875rem;
+}
+.consult-tile dt {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-slate-600);
+}
+.consult-tile dd {
+  margin-top: 0.125rem;
+  white-space: pre-line;
+  color: var(--color-slate-900);
+  overflow-wrap: anywhere;
+}
+.consult-tiles-vitals dd {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Addenda beside reports when the column has room for both; one under the other otherwise. */
+.consult-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  align-items: start;
+  gap: 1.5rem;
+}

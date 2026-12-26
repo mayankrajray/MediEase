@@ -47,7 +47,8 @@ type Load =
  * the left, earlier visits as cards and the patient's messages consent, read-only (developer's
  * Q6), with the phone to call. The phone is shown in full only there, where staff dial it
  * (apps/web/CLAUDE.md), not in the header as the mockup draws it. The notes, vitals and
- * prescription keep their forms and keys.
+ * prescription keep their forms and keys. Read only, the notes and vitals are tiles; addenda and
+ * reports sit side by side.
  */
 export function ConsultationScreen({ visitId }: Readonly<{ visitId: string }>) {
   const clinic = useClinic();
@@ -233,8 +234,11 @@ export function ConsultationScreen({ visitId }: Readonly<{ visitId: string }>) {
               <p className="text-slate-700">{draft !== undefined ? "Being written by the doctor; not issued yet." : "No prescription for this visit."}</p>
             </section>
           )}
-          <Addenda visit={visit} canAdd={writer && locked} timeZone={clinic.timezone} onAdded={reload} />
-          <AttachmentsPanel visitId={visit.id} canShare={writer} timeZone={clinic.timezone} />
+          {/* M10-P5b: side by side where the column has room for both (consultation.css). */}
+          <div className="consult-pair">
+            <Addenda visit={visit} canAdd={writer && locked} timeZone={clinic.timezone} onAdded={reload} />
+            <AttachmentsPanel visitId={visit.id} canShare={writer} timeZone={clinic.timezone} />
+          </div>
         </div>
       </div>
 
