@@ -12,7 +12,7 @@ Legend: `▶ ACTIVE` · `☐ todo` · `✅ done` · `⏸ blocked` · Requirement
 | Field | Value |
 |---|---|
 | Active milestone | **M10 — Frontend polish** (per-surface phases; P1 to P4, P5a and P5b merged; P5c on issue #114, branch `m10/114-owner`). M9's code is done and merged; its only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
-| Active phase | **M10-P5c — the owner's screens** (planned 26 Dec 2026): every owner screen as drawn in `mediease_owner_redesign.html` in P5a's frame, the sidebar as six hubs with tabs (issue #114). Plan awaiting the developer's answers (Q1-Q7) |
+| Active phase | **M10-P5c — the owner's screens** (planned 26 Dec 2026): every owner screen as drawn in `mediease_owner_redesign.html` in P5a's frame, the sidebar as six hubs with tabs (issue #114). Plan approved with the recommended answers to Q1-Q7 |
 | Design notes | `docs/milestones/M10-frontend-polish.md` (active); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 designed in `docs/milestones/M8-multi-clinic-whatsapp.md` (skipped for now by the developer) |
 | Approved plan | `NEXT_STEPS_PLAN.md` §0 (M9-P2..P5); M9-P1, M7e, M7d, M7c and M7 below it as history. **The developer's own steps (VM, Console, accounts): `docs/DEVELOPER_ACTIONS.md`** |
 | Workflow | One issue, one branch, one PR per milestone; phases land as logical commits on that branch; PR is a draft until the milestone is done → CODEOWNERS review → maintainer merge (ADR-0010, ADR-0011) |
