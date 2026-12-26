@@ -721,3 +721,19 @@ Answered 25 Dec 2026: the recommendation for each (developer).
 6. Consultation: the issued and locked view.
 7. Queue, Follow-ups, Schedule, Bills, Assistant, Notifications: the mockup's spacing.
 8. e2e, screenshots at 1440 and 360 for review, docs (CHANGELOG, TASKS), CI green.
+
+**Built (26 Dec 2026):** steps 1-8 on the branch, each pushed (PR #111). Where it departs from the
+mockup or the plan above, besides the answers to Q1-Q7:
+- The phone is not in the consultation's header. The web guide shows phones masked except where
+  staff must dial them, so the full number is only in *Messages consent*'s call link.
+- *Earlier visits* lists the earlier visits; the mockup also lists the current one, which the
+  right column already shows.
+- Today's follow-up count in the doctor's view is now the doctor's own. It counted the clinic's,
+  so it disagreed with the doctor's badge and *My follow-ups* list.
+- *My bills* drops the Doctor column for a doctor only (the API gives them only their own); a
+  practising owner sees the clinic's bills and keeps it.
+- The assistant offers one prompt, "Show today's queue": it has no tool for follow-ups or the
+  weekly schedule (Q7).
+- While a visit is open its forms keep their look: they were already the mockup's cards.
+- The follow-up reminder chip keeps its shape: it is shared with the patient profile.
+- Queue, My follow-ups, My schedule and Notifications needed no change after P5a.
