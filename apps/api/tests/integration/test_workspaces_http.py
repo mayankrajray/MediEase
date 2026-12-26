@@ -15,8 +15,9 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 from werkzeug.test import TestResponse
 
-from tests.conftest import World
+from tests.conftest import UowFactory, World
 from tests.integration.test_appointments_http import _patient
+from tests.integration.test_reminders_http import _past_prescription
 from tests.sessions_now import running_session
 
 TODAY = "/api/v1/dashboard/today"
@@ -241,6 +242,21 @@ def test_m10_p5b_today_names_the_doctors_last_consultation_and_whether_it_is_loc
         db.commit()
     last = doctor.get(TODAY).get_json()["last_consultation"]
     assert (last["visit_id"], last["locked"]) == (latest, True)
+
+
+def test_m10_p5b_a_doctors_today_counts_only_their_own_follow_ups(
+    world: World, uow_factory: UowFactory
+) -> None:
+    owner, _ = _practising_owner(world)
+    desk = world.client_for(world.a.desk)
+    _past_prescription(
+        uow_factory, world, _patient(desk, "Due Patient"), days_ago=20, follow_up_after=7
+    )
+
+    # Clinic A's doctor wrote it: theirs, and the clinic's; not the practising owner's own.
+    assert world.client_for(world.a.doctor_user).get(TODAY).get_json()["follow_ups_pending"] == 1
+    assert owner.get(TODAY).get_json()["follow_ups_pending"] == 1
+    assert owner.get(f"{TODAY}?view=doctor").get_json()["follow_ups_pending"] == 0
 
 
 # --- My follow-ups -------------------------------------------------------------------------------

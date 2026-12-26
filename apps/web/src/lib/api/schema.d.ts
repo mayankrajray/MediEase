@@ -7681,6 +7681,10 @@ export interface components {
             readonly counts: components["schemas"]["DashboardCounts"];
             readonly sessions: readonly components["schemas"]["DashboardSession"][];
             readonly next_patients: readonly components["schemas"]["DashboardNextPatient"][];
+            /**
+             * @description Follow-ups past their date with no visit since (FR-REM-07): the clinic's in scope
+             *     CLINIC; from M10-P5b only the doctor's in scope DOCTOR, as GET /clinic/counts.
+             */
             readonly follow_ups_pending: number;
             /** @description M6a-P8 live bookings in closed sessions from today on; null in scope DOCTOR */
             readonly bookings_to_move: number | null;
