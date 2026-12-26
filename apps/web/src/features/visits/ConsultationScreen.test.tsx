@@ -411,6 +411,27 @@ describe("consultation screen (M4-P6, spec §6)", () => {
     await waitFor(() => expect(api.calls.find((c) => c.path === `${VISIT}/addenda`)?.body).toEqual({ body: "Lab result normal" }));
   });
 
+  it("M10-P5b: read only, the notes written and the vitals recorded are tiles", async () => {
+    const locked = visit({
+      status: "COMPLETED",
+      chief_complaint: "Fever",
+      diagnosis: "Viral fever",
+      vitals: { bp_systolic: 128, temp_c: 38.2 },
+      completed_at: "2026-10-16T05:00:00+00:00",
+      locked_at: "2026-10-17T05:00:00+00:00",
+      is_locked: true,
+    });
+    mockApi(screenRoutes(consultation({ visit: locked })));
+    await open();
+
+    const notes = screen.getByRole("region", { name: "Clinical notes and vitals" });
+    expect(within(notes).getAllByRole("term").map((t) => t.textContent)).toEqual(["Chief complaint", "Diagnosis", "BP systolic", "Temperature"]);
+    expect(within(notes).getAllByRole("definition").map((d) => d.textContent)).toEqual(["Fever", "Viral fever", "128 mmHg", "38.2 °C"]);
+    expect(within(notes).getByRole("heading", { name: "Vitals" })).toBeInTheDocument();
+    // Nothing recorded is not shown as an empty tile.
+    expect(within(notes).queryByText("Findings")).not.toBeInTheDocument();
+  });
+
   it("spec §2: another doctor's visit reads, and nothing can be changed", async () => {
     mockApi({
       ...screenRoutes(),

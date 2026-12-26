@@ -81,6 +81,9 @@ export function changeOf(notes: Notes): Omit<VisitChange, "revision"> {
 /**
  * The visit's notes and vitals (FR-VIS-02), saved as the doctor types (decision 2A) with the
  * revision guard (VIS_STALE). Read only once locked (FR-VIS-05) or for anyone but its doctor.
+ *
+ * M10-P5b (issue #110), to mediease_doctor_redesign.html: read only, it is *Clinical notes and
+ * vitals* as tiles (the notes written, then one tile per vital recorded; consultation.css).
  */
 export function VisitNotes({
   visit,
@@ -112,26 +115,38 @@ export function VisitNotes({
   }
 
   if (!editable) {
+    const written = TEXTS.filter((t) => notes[t.key] !== "");
+    const measured = VITALS.filter((v) => notes.vitals[v.key] !== "");
     return (
       <section aria-labelledby="notes-heading" className={CARD}>
         <h2 id="notes-heading" className={CARD_TITLE}>
           <NotebookPen aria-hidden="true" className="size-5 text-brand-700" />
-          Notes
+          Clinical notes and vitals
         </h2>
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
-          {TEXTS.map((t) => (
-            <div key={t.key} className="contents">
-              <dt className="text-sm font-semibold text-slate-700">{t.label}</dt>
-              <dd className="-mt-1 whitespace-pre-line text-slate-900 [overflow-wrap:anywhere] sm:mt-0">{notes[t.key] === "" ? "—" : notes[t.key]}</dd>
-            </div>
-          ))}
-          <dt className="text-sm font-semibold text-slate-700">Vitals</dt>
-          <dd className="-mt-1 text-slate-900 sm:mt-0">
-            {VITALS.filter((v) => notes.vitals[v.key] !== "")
-              .map((v) => `${v.label} ${notes.vitals[v.key]} ${v.unit}`)
-              .join(" · ") || "—"}
-          </dd>
-        </dl>
+        {written.length === 0 && measured.length === 0 && <p className="text-slate-700">No notes or vitals were recorded.</p>}
+        {written.length > 0 && (
+          <dl className="consult-tiles">
+            {written.map((t) => (
+              <div key={t.key} className="consult-tile">
+                <dt>{t.label}</dt>
+                <dd>{notes[t.key]}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {measured.length > 0 && <h3 className="sr-only">Vitals</h3>}
+        {measured.length > 0 && (
+          <dl className="consult-tiles consult-tiles-vitals">
+            {measured.map((v) => (
+              <div key={v.key} className="consult-tile">
+                <dt>{v.label}</dt>
+                <dd>
+                  {notes.vitals[v.key]} {v.unit}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </section>
     );
   }
