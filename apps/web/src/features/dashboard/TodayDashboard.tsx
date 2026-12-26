@@ -404,8 +404,9 @@ function LastConsultationCard({ last, timeZone }: { last: NonNullable<Today["las
           <span className="today-last-code">{last.patient_code}</span>
           <span className="today-last-when">{formatDateTime(last.completed_at, timeZone)}</span>
         </p>
-        <Link href={`/visits/${last.visit_id}`} className="today-view">
-          Open<span className="sr-only">: {last.patient_first_name}&apos;s consultation</span>
+        {/* An aria-label: hidden text after "Open" gets a stray space in Chromium's name. */}
+        <Link href={`/visits/${last.visit_id}`} aria-label={`Open: ${last.patient_first_name}'s consultation`} className="today-view">
+          Open
         </Link>
       </div>
     </Card>
