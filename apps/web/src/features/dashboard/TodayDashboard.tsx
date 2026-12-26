@@ -65,6 +65,11 @@ import { useToday, type Today } from "./useToday";
  * beside the title; the doctor's quick actions carry their figures (sessions and bookings, patients
  * seen, follow-ups overdue); a doctor's follow-ups are one row; *Last consultation* names their
  * latest completed visit (first name, code, when, whether it is locked) with *Open*.
+ *
+ * M10-P5c (issue #114), to mediease_owner_redesign.html: the owner's quick actions start with *See
+ * the queue* (the open sessions and the booking mode); *Follow-ups and messages* shows the answer
+ * rate as a third figure, with the requests that expired under them; *Pending dues* and the team
+ * are two tiles side by side (developer's Q4), after the follow-ups.
  */
 export function TodayDashboard() {
   const clinic = useClinic();
@@ -168,6 +173,11 @@ function actionHints(today: Today, patientsSeen: number | undefined): Readonly<R
         ? "None overdue"
         : `${today.follow_ups_pending} overdue ${today.follow_ups_pending === 1 ? "patient" : "patients"} to call`,
   };
+  if (today.scope === "CLINIC" && sessions > 0) {
+    // M10-P5c: the owner's first action, as the owner mockup words it.
+    const modes = [...new Set(today.sessions.map((s) => (s.mode === "SLOTS" ? "slots" : "tokens")))];
+    hints["See the queue"] = `${open} open ${open === 1 ? "session" : "sessions"} · ${modes.join(" and ")} mode`;
+  }
   if (today.scope === "DOCTOR" && sessions > 0) {
     hints["Open my queue"] = `${sessions} ${sessions === 1 ? "session" : "sessions"} · ${booked} of ${capacity} booked`;
   }
@@ -264,10 +274,14 @@ function Overview({
         </div>
 
         <div className="today-side">
-          {showTeam && <TeamCard />}
           <FollowUpsCard today={today} />
           {today.last_consultation !== null && <LastConsultationCard last={today.last_consultation} timeZone={timeZone} />}
-          {today.dues !== null && <DuesCard dues={today.dues} />}
+          {(today.dues !== null || showTeam) && (
+            <div className="today-pair">
+              {today.dues !== null && <DuesCard dues={today.dues} />}
+              {showTeam && <TeamTile />}
+            </div>
+          )}
           {/* M7e-E1: install the app once, Add to Home Screen on an iPhone, Update when ready. */}
           <AppPromptsGate language="en" />
         </div>
@@ -335,19 +349,35 @@ function FollowUpsCard({ today }: { today: Today }) {
               <span className="today-figure-value">{today.follow_ups_pending}</span>
             </Link>
           </li>
+          {answered !== null && expired !== null && (
+            // M10-P5c: owners see the answer rate beside the follow-ups (R46).
+            <li>
+              <div className={cx("today-figure", expired > 0 && "today-figure-warning")}>
+                <span className="today-figure-label">Answered in time</span>
+                <span className="today-figure-value">
+                  {answered + expired === 0 ? "–" : `${Math.round((100 * answered) / (answered + expired))}%`}
+                </span>
+              </div>
+            </li>
+          )}
           {today.messages_failed !== null && (
             <li>
               <div className={cx("today-figure", today.messages_failed > 0 && "today-figure-danger")}>
-                <span className="today-figure-label">Messages failed today</span>
+                <span className="today-figure-label">{answered !== null ? "Failed today" : "Messages failed today"}</span>
                 <span className="today-figure-value">{today.messages_failed}</span>
               </div>
             </li>
           )}
         </ul>
       )}
+      {answered !== null && expired !== null && (
+        <p className="today-note">
+          Last 30 days: {expired} booking {expired === 1 ? "request" : "requests"} expired unanswered. A patient&apos;s profile shows
+          each message.
+        </p>
+      )}
       {(today.bookings_to_move !== null && today.bookings_to_move > 0) ||
-      (today.booking_requests_open !== null && today.booking_requests_open > 0) ||
-      (answered !== null && expired !== null && answered + expired > 0) ? (
+      (today.booking_requests_open !== null && today.booking_requests_open > 0) ? (
         <ul className="-mx-3 mt-3 space-y-0.5">
           {today.bookings_to_move !== null && today.bookings_to_move > 0 && (
             // M6a-P8 (FR-APT-09): closed by leave or a schedule change; move or cancel each.
@@ -369,16 +399,6 @@ function FollowUpsCard({ today }: { today: Today }) {
               hint="Answer before the reply-by time"
               tone="waiting"
               href="/booking-requests"
-            />
-          )}
-          {answered !== null && expired !== null && answered + expired > 0 && (
-            // R46: the share answered before the deadline; owners only.
-            <StatTile
-              layout="row"
-              label="Requests answered in time"
-              value={`${Math.round((100 * answered) / (answered + expired))}%`}
-              hint={`Last 30 days · ${expired} expired unanswered`}
-              tone={expired > 0 ? "waiting" : "done"}
             />
           )}
         </ul>
@@ -629,7 +649,7 @@ const ACTION_LOOKS: Readonly<Record<string, { readonly icon: LucideIcon; readonl
   "Open my queue": { icon: ListOrdered, hint: "Your patients today" },
   "My patients": { icon: Users, hint: "Everyone you have seen" },
   "My follow-ups": { icon: CalendarClock, hint: "Due for a review" },
-  "Invite someone": { icon: UserPlus, hint: "Add a doctor or front desk" },
+  "Invite someone": { icon: UserPlus, hint: "Add a doctor, front desk or owner" },
   "Schedule settings": { icon: CalendarDays, hint: "Hours, leave and extra sessions" },
   "See the queue": { icon: ListOrdered, hint: "Today's patients, live" },
 };
@@ -637,8 +657,9 @@ const ACTION_LOOKS: Readonly<Record<string, { readonly icon: LucideIcon; readonl
 /**
  * The owner's view of their staff (FR-UX-01): who is active, and invitations still open. Its own
  * section: it loads, fails and retries without touching the rest of Today (DESIGN.md §8a).
+ * M10-P5c (developer's Q4): a tile beside Pending dues, in the same look, opening Team.
  */
-function TeamCard() {
+function TeamTile() {
   const api = useTeamApi();
   const { endSession } = useSession();
   const [state, setState] = useState<
@@ -674,30 +695,33 @@ function TeamCard() {
   }, [api, endSession, attempt]);
 
   return (
-    <Card title="Team">
-      {state.kind === "loading" ? (
-        <div>
-          <p role="status" className="sr-only">
-            Loading the team…
-          </p>
-          <Skeleton className="h-12" />
-          <Skeleton className="mt-2 h-12" />
-        </div>
-      ) : state.kind === "failed" ? (
+    <section aria-labelledby="today-team" className="today-dues">
+      {state.kind === "failed" ? (
         <ErrorNotice error={state.error} onRetry={retry} message="The team could not be loaded." />
       ) : (
-        <ul aria-label="Team" className="-mx-3 -my-1 space-y-0.5">
-          <StatTile layout="row" label="Team members" value={state.active} hint="Active in this clinic" href="/team" />
-          <StatTile
-            layout="row"
-            label="Invitations open"
-            value={state.invited}
-            hint="Not accepted yet"
-            tone={state.invited > 0 ? "waiting" : "neutral"}
-            href="/team"
-          />
-        </ul>
+        <Link href="/team" className="today-dues-link">
+          <span className="min-w-0">
+            <h2 id="today-team" className="today-dues-label">
+              Team members
+            </h2>
+            {state.kind === "loading" ? (
+              <>
+                <span role="status" className="sr-only">
+                  Loading the team…
+                </span>
+                <Skeleton className="mt-1 h-8 w-12" />
+              </>
+            ) : (
+              <>
+                <span className="today-dues-value">{state.active}</span>
+                <span className="today-team-invited">
+                  {state.invited} {state.invited === 1 ? "invitation" : "invitations"} open
+                </span>
+              </>
+            )}
+          </span>
+        </Link>
       )}
-    </Card>
+    </section>
   );
 }

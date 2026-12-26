@@ -501,6 +501,13 @@ dialog.me-dialog > h2:first-child {
     transform: scaleX(1);
   }
 }
+/* On a phone it floats at the bottom, clear of the title and the search. */
+@media (width < 40rem) {
+  .trial-toast {
+    top: auto;
+    bottom: 1rem;
+  }
+}
 /* Less motion: the card appears and leaves without sliding; the line still counts down. */
 @media (prefers-reduced-motion: reduce) {
   .trial-toast,

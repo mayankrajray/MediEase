@@ -171,10 +171,11 @@ export type QuickAction =
 
 /** Today's three quick actions per workspace (decision 4A, FR-UX-05). */
 export const QUICK_ACTIONS: Readonly<Record<Workspace, readonly QuickAction[]>> = {
+  // M10-P5c: in the owner mockup's order, the queue first.
   OWNER: [
+    { kind: "link", label: "See the queue", href: "/queue" },
     { kind: "link", label: "Invite someone", href: "/team?invite=1" },
     { kind: "link", label: "Schedule settings", href: "/settings/schedule" },
-    { kind: "link", label: "See the queue", href: "/queue" },
   ],
   DOCTOR: [
     { kind: "link", label: "Open my queue", href: "/queue" },

@@ -233,6 +233,34 @@ describe("Today (M6-P1)", () => {
     expect(rows[5]).toHaveTextContent("8625%5"); // 8 appointments, 6 completed, 25% no-shows, 5 sent
   });
 
+  it("M10-P5c: the owner's follow-ups show the answer rate, and the team is a tile beside dues", async () => {
+    const ownerAll = membership(CLINIC_A, "Alpha Clinic", "OWNER", {
+      permissions: ["CLINIC_VIEW", "DOCTORS_VIEW", "PATIENTS_MANAGE", "USAGE_METRICS_VIEW", "STAFF_MANAGE", "COLLECTION_VIEW"],
+    });
+    mockApi({
+      ...workspaceRoutes,
+      "GET /api/v1/me": () => json(200, person([ownerAll])),
+      "GET /api/v1/clinic/staff": () =>
+        json(200, { items: [{ status: "ACTIVE" }, { status: "ACTIVE" }, { status: "INVITED" }].map((m, i) => ({ membership_id: `m${i}`, user_id: `u${i}`, full_name: `P ${i}`, role: "FRONT_DESK", status: m.status })) }),
+      [URL]: () =>
+        json(200, todayOf({ requests_answered_30d: 9, requests_expired_30d: 1, dues: { total_paise: 412_000, patients: 3, bills: 5 } })),
+    });
+
+    renderInWorkspace(<TodayDashboard />);
+    await shown();
+
+    const quick = screen.getByRole("navigation", { name: "Quick actions" });
+    expect(within(quick).getByRole("link", { name: /^See the queue/ })).toHaveTextContent("1 open session · tokens mode");
+    const figures = screen.getByRole("region", { name: "Follow-ups and messages" });
+    expect(figures).toHaveTextContent("Answered in time90%");
+    expect(figures).toHaveTextContent("Failed today1");
+    expect(figures).toHaveTextContent("Last 30 days: 1 booking request expired unanswered.");
+    const team = await screen.findByRole("region", { name: "Team members" });
+    expect(await within(team).findByText("1 invitation open")).toBeInTheDocument();
+    expect(within(team).getByRole("link")).toHaveAttribute("href", "/team");
+    expect(screen.getByRole("region", { name: "Pending dues" }).parentElement).toBe(team.parentElement);
+  });
+
   it("shows a skeleton while loading, then the numbers", async () => {
     // Every request waits until the test answers; then all of them, and any later one, get the day.
     // (The polling restarts when the workspace settles, so the first request may not be the last.)
