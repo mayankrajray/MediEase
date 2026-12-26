@@ -23,6 +23,20 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #114 (M10-P5c): the owner's screens rebuilt to the developer's design
+  (`mediease_owner_redesign.html`), in P5a's clinic frame. The owner's sidebar is grouped into
+  hubs: Today, *Queue & Requests* (Queue, Booking requests), Patients, Follow-ups, *Billing*
+  (Bills, Dues, Collection), *Clinic & Team* (Team, Schedule, Fees, Directory, Plan, Audit log,
+  Notifications, Appearance) and the assistant. A hub's pages are tabs at the top of the page,
+  each a link that keeps its URL; tab names carry the counts (*Booking requests (N)*, *Dues
+  (₹N)*). With the sidebar collapsed, the dues badge becomes a dot. Today:
+  *See the queue* first, *Follow-ups and messages* with three figures ("Answered in time" shows
+  "–" when there were no requests), and a Team tile beside Pending dues. *Invite someone* opens as
+  a centred dialog. The trial notice floats with a 12-second blue line and closes itself (it
+  pauses on hover or focus, and a closed notice stays closed for the session). The audit log's
+  Details column reads in words: doctors and members by name, other IDs hidden, statuses as
+  "Booked → Arrived"; the CSV export is unchanged. The front desk's and the doctor's screens are
+  unchanged. No API or seed change.
 - #110 (M10-P5b): the doctor's screens rebuilt to the developer's design
   (`mediease_doctor_redesign.html`), in P5a's clinic frame. Today: the *Today | Last 7 days* switch
   beside the title, the quick actions with the doctor's figures (sessions and bookings, patients
