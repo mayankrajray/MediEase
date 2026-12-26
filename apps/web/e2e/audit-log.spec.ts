@@ -31,7 +31,8 @@ test("FR-AUD-03: the owner reads who cancelled what, and exports the log", async
   const table = page.getByRole("table", { name: "Audit log entries, newest first" });
   const row = table.getByRole("row").filter({ hasText: "Cancelled an appointment" }).first();
   await expect(row).toContainText("Front desk");
-  await expect(row).toContainText("cancel reason: PATIENT_REQUEST");
+  // M10-P5c: the details in words.
+  await expect(row).toContainText("Cancel reason: Patient request");
   await expect(table).not.toContainText("Registered a patient");
 
   const download = page.waitForEvent("download");

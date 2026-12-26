@@ -67,6 +67,9 @@ function one(key: string, value: string, names: AuditNames): string | null {
       return MODES[value] ?? words(value);
     case "token_number":
       return `Token ${value}`;
+    case "from_status":
+      // A cancellation or no-show records only where it came from.
+      return `Was ${(STATUSES[value] ?? words(value)).toLowerCase()}`;
     case "delivery":
       return `Sent by ${words(value).toLowerCase()}`;
     case "via":
