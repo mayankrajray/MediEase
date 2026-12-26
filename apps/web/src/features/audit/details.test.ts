@@ -35,6 +35,8 @@ describe("the audit log's details in words (M10-P5c)", () => {
 
   it("an enum becomes words; a name no longer known is left out, never shown as an ID", () => {
     expect(detailsText({ cancel_reason: "PATIENT_REQUEST" }, names)).toBe("Cancel reason: Patient request");
+    // A cancellation keeps only where it came from.
+    expect(detailsText({ cancel_reason: "PATIENT_REQUEST", from_status: "BOOKED" }, names)).toBe("Cancel reason: Patient request · Was booked");
     expect(detailsText({ doctor_id: DOCTOR, patient_id: "x-id" }, none)).toBe("–");
   });
 });
