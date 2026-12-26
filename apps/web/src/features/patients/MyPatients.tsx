@@ -1,13 +1,12 @@
 "use client";
 
-import { Search, SearchX, Users } from "lucide-react";
+import { Search, SearchX, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { INPUT, LABEL } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ListSkeleton } from "@/components/ui/Skeleton";
 import { TABLE, TABLE_WRAP, TD, TH, TR } from "@/components/ui/table";
@@ -19,14 +18,16 @@ import { sessionGet } from "@/lib/auth/refresh";
 import { formatDateTime } from "@/lib/format/time";
 
 import { SEX_LABELS, ageText } from "./fields";
+import "./patients.css";
 import { patientPath } from "./RegisterPatientDrawer";
+import { useRegisterPatient } from "./RegisterPatientProvider";
 
 export type MyPatient = components["schemas"]["MyPatient"];
 export const MY_PATIENTS_PAGE = 50;
 
 type Load =
   | { readonly status: "loading" }
-  | { readonly status: "ready"; readonly items: readonly MyPatient[]; readonly more: boolean }
+  | { readonly status: "ready"; readonly items: readonly MyPatient[]; readonly total: number; readonly more: boolean }
   | { readonly status: "failed"; readonly error: unknown };
 
 /**
@@ -34,6 +35,9 @@ type Load =
  * here, latest visit first, 50 at a time, narrowed by name, code or phone like the lookup box.
  * Who and when only; each row opens the patient's profile. For doctors and practising owners:
  * anyone else is told so by the API.
+ *
+ * M10-P5b (issue #110), to mediease_doctor_redesign.html: the search and *Register* beside the
+ * title, the total in the line under it, and an *Open* button on each row for the record.
  */
 export function MyPatients() {
   const clinic = useClinic();
@@ -45,21 +49,22 @@ export function MyPatients() {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
   const searchId = useId();
+  const openRegister = useRegisterPatient();
 
   const page = useCallback(
     (offset: number) =>
       sessionGet("/api/v1/my-patients", {
         ...(clinicId === undefined ? {} : { clinicId }),
         query: { q: q === "" ? undefined : q, limit: String(MY_PATIENTS_PAGE), offset: String(offset) },
-      }).then(({ data }) => data.items),
+      }).then(({ data }) => data),
     [clinicId, q],
   );
 
   useEffect(() => {
     let cancelled = false;
     page(0).then(
-      (items) => {
-        if (!cancelled) setLoad({ status: "ready", items, more: items.length === MY_PATIENTS_PAGE });
+      ({ items, total }) => {
+        if (!cancelled) setLoad({ status: "ready", items, total, more: items.length < total });
       },
       (failure: unknown) => {
         if (!cancelled && !endSession(failure)) setLoad({ status: "failed", error: failure });
@@ -81,8 +86,9 @@ export function MyPatients() {
   async function showMore(current: readonly MyPatient[]) {
     setLoadingMore(true);
     try {
-      const next = await page(current.length);
-      setLoad({ status: "ready", items: [...current, ...next], more: next.length === MY_PATIENTS_PAGE });
+      const { items: next, total } = await page(current.length);
+      const items = [...current, ...next];
+      setLoad({ status: "ready", items, total, more: next.length > 0 && items.length < total });
     } catch (failure) {
       if (!endSession(failure)) setLoad({ status: "failed", error: failure });
     } finally {
@@ -92,26 +98,34 @@ export function MyPatients() {
 
   return (
     <section className="space-y-4">
-      <PageHeader title="My patients" description="Patients you have seen in this clinic, latest visit first." />
-      <form role="search" onSubmit={search} className="flex max-w-xl flex-wrap items-end gap-2 rounded-card border border-line bg-surface p-3 shadow-card">
-        <div className="min-w-0 flex-1">
-          <label htmlFor={searchId} className={LABEL}>
-            Find one of my patients
-          </label>
-          <input
-            id={searchId}
-            type="search"
-            value={text}
-            maxLength={100}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="Name, code or phone"
-            className={`${INPUT} mt-1.5`}
-          />
-        </div>
-        <Button type="submit" icon={<Search className="size-4" />}>
-          Search
-        </Button>
-      </form>
+      <PageHeader
+        title="My patients"
+        description={`Patients you have seen in this clinic, latest visit first${countLine(load, q)}.`}
+        actions={
+          <div className="mine-tools">
+            <form role="search" onSubmit={search} className="patients-search mine-search">
+              <label htmlFor={searchId} className="sr-only">
+                Find one of my patients
+              </label>
+              <Search aria-hidden="true" className="patients-search-icon" />
+              <input
+                id={searchId}
+                type="search"
+                value={text}
+                maxLength={100}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="Name, code or phone"
+                className="patients-search-input"
+              />
+            </form>
+            {openRegister !== null && (
+              <Button variant="primary" icon={<UserPlus className="size-4" />} onClick={() => openRegister()}>
+                Register
+              </Button>
+            )}
+          </div>
+        }
+      />
 
       {load.status === "loading" && <ListSkeleton label="Loading your patients…" rows={4} />}
       {load.status === "failed" && (
@@ -143,6 +157,7 @@ export function MyPatients() {
                 <th role="columnheader" scope="col" className={TH}>Age and sex</th>
                 <th role="columnheader" scope="col" className={TH}>Last visit</th>
                 <th role="columnheader" scope="col" className={TH}>Visits</th>
+                <th role="columnheader" scope="col" className={`${TH} text-right`}>Record</th>
               </tr>
             </thead>
             <tbody role="rowgroup">
@@ -168,6 +183,12 @@ export function MyPatients() {
                   <td role="cell" data-label="Visits" className={`${TD} tabular-nums`}>
                     {p.visits}
                   </td>
+                  <td role="cell" data-label="" className={`${TD} md:text-right`}>
+                    {/* The name starts with the word shown, so voice control finds it (WCAG 2.5.3). */}
+                    <Link href={patientPath(p.id)} aria-label={`Open ${p.full_name}'s record`} className={buttonClasses("secondary", "sm")}>
+                      Open
+                    </Link>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -183,4 +204,10 @@ export function MyPatients() {
       )}
     </section>
   );
+}
+
+/** " (16 total)", " (3 matches)": nothing until the list has loaded. */
+function countLine(load: Load, q: string): string {
+  if (load.status !== "ready") return "";
+  return q === "" ? ` (${load.total} total)` : ` (${load.total} ${load.total === 1 ? "match" : "matches"})`;
 }
