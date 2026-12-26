@@ -88,7 +88,7 @@ describe("each workspace's shell and home (FR-UX-04, FR-UX-05)", () => {
     await screen.findByRole("navigation", { name: "Quick actions" }, { timeout: 5000 });
 
     // M10-P5c: the owner's six hubs (those its permissions reach).
-    expect(labels()).toEqual(["Today", "Queue & Requests", "Patients & Follow-ups", "Clinic & Team"]);
+    expect(labels()).toEqual(["Today", "Queue & Requests", "Patients", "Follow-ups", "Clinic & Team"]);
     expect(actions()).toEqual(["Invite someone", "Schedule settings", "See the queue"]);
     expect(await screen.findByRole("list", { name: "Team" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument();

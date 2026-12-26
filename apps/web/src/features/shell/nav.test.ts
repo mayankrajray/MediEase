@@ -31,7 +31,7 @@ describe("visibleNav", () => {
 describe("each workspace's navigation (M6a-P6, decision 3A; FR-UX-04)", () => {
   it("M10-P5c: the owner's six hubs, each linking to the first page the role may see", () => {
     const owner = visibleNav(OWNER, WORKSPACE_NAV.OWNER);
-    expect(owner.map((i) => i.label)).toEqual(["Today", "Queue & Requests", "Patients & Follow-ups", "Clinic & Team", "Assistant"]);
+    expect(owner.map((i) => i.label)).toEqual(["Today", "Queue & Requests", "Patients", "Follow-ups", "Clinic & Team", "Assistant"]);
     // Billing is left out: these permissions see none of its pages.
     const clinic = owner.find((i) => i.label === "Clinic & Team");
     expect(clinic?.href).toBe("/team");
@@ -39,10 +39,10 @@ describe("each workspace's navigation (M6a-P6, decision 3A; FR-UX-04)", () => {
   });
 
   it("M10-P5c: a hub links to its first visible tab, and the path finds the current hub", () => {
-    const patients = visibleNav(["REMINDERS_SCHEDULE", "PATIENTS_MANAGE"], WORKSPACE_NAV.OWNER).find((i) => i.label === "Patients & Follow-ups");
-    expect(patients?.href).toBe("/follow-ups");
-    const directoryOnly = visibleNav(["PATIENTS_MANAGE"], WORKSPACE_NAV.OWNER).find((i) => i.label === "Patients & Follow-ups");
-    expect(directoryOnly?.href).toBe("/patients");
+    const billing = visibleNav(["BILLING_MANAGE", "COLLECTION_VIEW"], WORKSPACE_NAV.OWNER).find((i) => i.label === "Billing");
+    expect(billing?.href).toBe("/bills");
+    const duesOnly = visibleNav(["COLLECTION_VIEW"], WORKSPACE_NAV.OWNER).find((i) => i.label === "Billing");
+    expect([duesOnly?.href, duesOnly?.tabs?.map((t) => t.label)]).toEqual(["/dues", ["Dues", "Collection"]]);
     const owner = visibleNav(OWNER, WORKSPACE_NAV.OWNER);
     expect(currentHub(owner, "/settings/audit")?.label).toBe("Clinic & Team");
     expect(currentHub(owner, "/booking-requests")?.label).toBe("Queue & Requests");
