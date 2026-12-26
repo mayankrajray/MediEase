@@ -662,8 +662,9 @@ the mockup's quick prompts as chips above the message box (Q7).
 - `GET /api/v1/my-patients` gains `total` (the count the list would have without `limit` and
   `offset`). Same permission and scope; contract minor bump.
 - `GET /api/v1/dashboard/today` gains `last_consultation` for the doctor's scope (null for the
-  clinic's scope and when there is none): `{visit_id, first_name, patient_code, completed_at,
-  locked}`. First name and code only, like *Next up*; no complaint or diagnosis (Q3).
+  clinic's scope and when there is none): the latest completed visit by when it started,
+  `{visit_id, patient_code, patient_first_name, completed_at, locked}`. First name and code only,
+  like *Next up*; no complaint or diagnosis (Q3). Contract 0.58.0.
 - Local seed (`make seed`, `APP_ENV=local`): the sample doctor gets one consultation completed
   more than 24 hours ago (so locked) with an issued prescription, a follow-up whose reminder
   failed and an addendum, so the locked view shows each part. Idempotent.

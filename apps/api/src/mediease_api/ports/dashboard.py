@@ -59,6 +59,17 @@ class NextPatient:
 
 
 @dataclass(frozen=True, slots=True)
+class LastConsultation:
+    """M10-P5b: a doctor's latest completed visit; who and when, never what."""
+
+    visit_id: UUID
+    patient_code: str
+    patient_first_name: str
+    completed_at: datetime
+    locked_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class DayTotals:
     """One day of the 7-day strip. ``messages_sent`` is None when the caller sees one doctor."""
 
@@ -84,6 +95,10 @@ class DashboardReads(Protocol):
         self, *, today: date, timezone: str, doctor_id: UUID | None = None
     ) -> int:
         """How many patients ``GET /follow-ups/pending`` would list (FR-REM-07)."""
+        ...
+
+    def last_consultation(self, doctor_id: UUID) -> LastConsultation | None:
+        """The doctor's latest completed visit (by when it started), or None."""
         ...
 
     def failed_message_count(self, *, since: datetime, until: datetime) -> int:

@@ -103,6 +103,17 @@ def today_body(view: TodayView) -> dict[str, Any]:
             if view.dues is not None
             else None
         ),
+        "last_consultation": (
+            {
+                "visit_id": str(view.last_consultation.visit_id),
+                "patient_code": view.last_consultation.patient_code,
+                "patient_first_name": view.last_consultation.patient_first_name,
+                "completed_at": view.last_consultation.completed_at.isoformat(),
+                "locked": view.last_consultation.locked,
+            }
+            if view.last_consultation is not None
+            else None
+        ),
     }
 
 

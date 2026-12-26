@@ -54,6 +54,11 @@ def _practising_owner(world: World) -> tuple[FlaskClient, str]:
 
 def _seen(world: World, doctor: FlaskClient, session_id: str, name: str) -> str:
     """A patient booked into ``session_id`` (running now) and seen: the visit is started."""
+    return _started(world, doctor, session_id, name)[0]
+
+
+def _started(world: World, doctor: FlaskClient, session_id: str, name: str) -> tuple[str, str]:
+    """As ``_seen``; returns the patient's and the started visit's IDs."""
     desk = world.client_for(world.a.desk)
     patient = _patient(desk, name)
     booked = _send(
@@ -71,7 +76,7 @@ def _seen(world: World, doctor: FlaskClient, session_id: str, name: str) -> str:
         assert moved.status_code == 200, moved.get_json()
     visit = _send(doctor, "POST", "/api/v1/visits", {"appointment_id": appointment})
     assert visit.status_code == 201, visit.get_json()
-    return patient
+    return patient, str(visit.get_json()["id"])
 
 
 def _membership(client: FlaskClient) -> dict[str, Any]:
@@ -148,7 +153,7 @@ def test_fr_ux_02_my_patients_lists_only_the_patients_this_doctor_saw(world: Wor
     assert resp.headers["Cache-Control"] == "no-store"
     body = resp.get_json()
     assert [p["id"] for p in body["items"]] == [second, first]  # latest visit first
-    assert (body["limit"], body["offset"]) == (50, 0)
+    assert (body["limit"], body["offset"], body["total"]) == (50, 0, 2)
     item = body["items"][0]
     assert set(item) == {
         "id",
@@ -165,8 +170,14 @@ def test_fr_ux_02_my_patients_lists_only_the_patients_this_doctor_saw(world: Wor
     # The practising owner sees their own, not the colleague's.
     assert [p["full_name"] for p in owner.get(MINE).get_json()["items"]] == ["Owner Patient"]
     # q narrows by name prefix; a page can be asked for.
-    assert [p["id"] for p in doctor.get(f"{MINE}?q=mine f").get_json()["items"]] == [first]
-    assert doctor.get(f"{MINE}?limit=1&offset=1").get_json()["items"][0]["id"] == first
+    narrowed = doctor.get(f"{MINE}?q=mine f").get_json()
+    assert ([p["id"] for p in narrowed["items"]], narrowed["total"]) == ([first], 1)
+    page = doctor.get(f"{MINE}?limit=1&offset=1").get_json()
+    assert (page["items"][0]["id"], page["total"]) == (first, 2)
+    # M10-P5b: the total counts every match, even past the last page; nobody matches as 0.
+    past = doctor.get(f"{MINE}?offset=5").get_json()
+    assert (past["items"], past["total"]) == ([], 2)
+    assert doctor.get(f"{MINE}?q=nobody").get_json()["total"] == 0
 
 
 def test_my_patients_is_for_doctors(world: World) -> None:
@@ -186,6 +197,50 @@ def test_nfr_08_another_clinics_visits_never_appear(world: World) -> None:
     session = running_session(world.client_for(world.a.owner), world.a.doctor.id)["id"]
     _seen(world, doctor_a, session, "Alpha Only")
     assert all(p["full_name"] != "Alpha Only" for p in doctor_b.get(MINE).get_json()["items"])
+
+
+# --- Today's last consultation (M10-P5b) ----------------------------------------------------------
+
+
+def test_m10_p5b_today_names_the_doctors_last_consultation_and_whether_it_is_locked(
+    world: World, session_factory: SessionFactory
+) -> None:
+    owner, profile = _practising_owner(world)
+    doctor = world.client_for(world.a.doctor_user)
+    session = running_session(owner, world.a.doctor.id)["id"]
+    assert doctor.get(TODAY).get_json()["last_consultation"] is None  # none completed yet
+
+    _, older = _started(world, doctor, session, "Earlier Patient")
+    _, latest = _started(world, doctor, session, "Latest Patient")
+    _seen(world, owner, running_session(owner, profile)["id"], "Owner Patient")  # not completed
+    for visit in (older, latest):
+        assert _send(doctor, "POST", f"/api/v1/visits/{visit}/complete").status_code == 200
+
+    last = doctor.get(TODAY).get_json()["last_consultation"]
+    assert set(last) == {"visit_id", "patient_code", "patient_first_name", "completed_at", "locked"}
+    assert (last["visit_id"], last["patient_first_name"], last["locked"]) == (
+        latest,
+        "Latest",
+        False,
+    )
+    # Another doctor's visit is never theirs; the clinic's view has none.
+    assert owner.get(f"{TODAY}?view=doctor").get_json()["last_consultation"] is None
+    assert owner.get(TODAY).get_json()["last_consultation"] is None
+    assert world.client_for(world.a.desk).get(TODAY).get_json()["last_consultation"] is None
+
+    # Two days later the visit is locked (24 hours after completion).
+    with session_factory() as db:
+        db.execute(
+            text(
+                "UPDATE visits SET started_at = started_at - interval '2 days',"
+                " completed_at = completed_at - interval '2 days',"
+                " locked_at = locked_at - interval '2 days' WHERE id IN (:a, :b)"
+            ),
+            {"a": older, "b": latest},
+        )
+        db.commit()
+    last = doctor.get(TODAY).get_json()["last_consultation"]
+    assert (last["visit_id"], last["locked"]) == (latest, True)
 
 
 # --- My follow-ups -------------------------------------------------------------------------------

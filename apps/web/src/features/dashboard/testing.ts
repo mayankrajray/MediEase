@@ -9,8 +9,19 @@ export const SESSION_ID = "0192f0a0-0000-7000-8000-0000000000e1";
 export const DOCTOR_ID = "0192f0a0-0000-7000-8000-0000000000d1";
 
 const counts = (overrides: Partial<Today["counts"]> = {}): Today["counts"] => {
-  const c = { not_arrived: 2, waiting: 3, in_consultation: 1, completed: 4, no_show: 1, ...overrides };
-  return { ...c, total: c.not_arrived + c.waiting + c.in_consultation + c.completed + c.no_show };
+  const c = {
+    not_arrived: 2,
+    waiting: 3,
+    in_consultation: 1,
+    completed: 4,
+    no_show: 1,
+    ...overrides,
+  };
+  return {
+    ...c,
+    total:
+      c.not_arrived + c.waiting + c.in_consultation + c.completed + c.no_show,
+  };
 };
 
 export function todayOf(overrides: Partial<Today> = {}): Today {
@@ -63,12 +74,17 @@ export function todayOf(overrides: Partial<Today> = {}): Today {
     requests_answered_30d: null,
     requests_expired_30d: null,
     dues: null,
+    last_consultation: null,
     ...overrides,
   };
 }
 
 /** Seven days ending on the clinic's today, oldest first. */
-export function weekOf(perDay: (i: number) => Partial<NonNullable<Today["week"]>[number]> = () => ({})) {
+export function weekOf(
+  perDay: (
+    i: number,
+  ) => Partial<NonNullable<Today["week"]>[number]> = () => ({}),
+) {
   const end = clinicDay();
   return Array.from({ length: 7 }, (_, i) => ({
     on_date: addDays(end, i - 6),

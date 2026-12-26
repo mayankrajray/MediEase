@@ -6,6 +6,8 @@ the lookup box's rules (phone, then code, then name prefix). The answer is who a
 what: no complaint, finding, diagnosis or medicine. Like the lookup, it is not audited; opening
 a visit is.
 
+M10-P5b: the page comes with ``total``, how many patients match without the page's limits.
+
 For a doctor and for a practising owner alike, whatever workspace they are in: the route needs
 ``CLINICAL_VIEW``, and a caller with no doctor profile here gets ``CLN_NO_DOCTOR_PROFILE``.
 """
@@ -50,6 +52,12 @@ class MyPatientView:
         return f"MyPatientView(code={self.code!r})"
 
 
+@dataclass(frozen=True, slots=True)
+class MyPatientPage:
+    items: Sequence[MyPatientView]
+    total: int
+
+
 class ListMyPatients:
     def __init__(self, *, uow: UnitOfWork, clock: ClockPort) -> None:
         self._uow = uow
@@ -57,7 +65,7 @@ class ListMyPatients:
 
     def execute(
         self, ctx: RequestContext, *, q: str | None, limit: int, offset: int
-    ) -> Sequence[MyPatientView]:
+    ) -> MyPatientPage:
         if not 1 <= limit <= MY_PATIENTS_MAX_LIMIT:
             raise InvalidValue("limit", f"must be 1-{MY_PATIENTS_MAX_LIMIT}")
         if offset < 0:
@@ -72,13 +80,14 @@ class ListMyPatients:
             if profile is None or (ctx.role is Role.OWNER and not profile.is_active):
                 raise NoDoctorProfile()
             if nobody:
-                return []
+                return MyPatientPage(items=[], total=0)
             seen = tenant.visits.patients_seen_by(
                 profile.id, match=match, limit=limit, offset=offset
             )
+            total = tenant.visits.count_patients_seen_by(profile.id, match=match)
             today = local_date(self._clock.now(), clinic.timezone)
         logger.info("patient.my_patients", results=len(seen), filtered=match is not None)
-        return [
+        items = [
             MyPatientView(
                 id=s.patient.id,
                 code=s.patient.code,
@@ -91,6 +100,7 @@ class ListMyPatients:
             )
             for s in seen
         ]
+        return MyPatientPage(items=items, total=total)
 
 
 def _match(q: str | None) -> tuple[bool, PatientMatch | None]:

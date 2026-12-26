@@ -461,6 +461,10 @@ class VisitRepository(Protocol):
         """M6a-P6 *My Patients*: patients with a visit by this doctor, latest visit first."""
         ...
 
+    def count_patients_seen_by(self, doctor_id: UUID, *, match: PatientMatch | None) -> int:
+        """M10-P5b: how many patients ``patients_seen_by`` lists with no limit or offset."""
+        ...
+
     def recent_patients(self, *, since: datetime, per_doctor: int) -> Sequence[RecentPatient]:
         """M10-P5a: patients with a visit started at or after ``since``, per doctor, latest
         visit first, at most ``per_doctor`` each; ordered by doctor, then latest visit."""
