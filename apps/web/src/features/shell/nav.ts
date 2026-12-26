@@ -13,6 +13,11 @@ export interface NavItem {
   readonly group?: string;
   /** Shown only to roles holding this permission. Omitted = every signed-in member. */
   readonly requires?: Permission;
+  /**
+   * M10-P5c (issue #114): a hub's pages, shown as tabs above each of them (the owner's sidebar).
+   * The hub links to the first tab the role may see, and is left out when it may see none.
+   */
+  readonly tabs?: readonly NavItem[];
 }
 
 /**
@@ -24,5 +29,20 @@ export interface NavItem {
  * does not exist yet.
  */
 export function visibleNav(permissions: readonly Permission[], items: readonly NavItem[]): readonly NavItem[] {
-  return items.filter((item) => item.requires === undefined || permissions.includes(item.requires));
+  return items.flatMap((item) => {
+    if (item.tabs === undefined) return item.requires === undefined || permissions.includes(item.requires) ? [item] : [];
+    const tabs = visibleNav(permissions, item.tabs);
+    const first = tabs[0];
+    return first === undefined ? [] : [{ ...item, href: first.href, tabs }];
+  });
+}
+
+/** This path is the page itself or one under it (`/bills` and `/bills/<id>`). */
+export function onPath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** M10-P5c: the hub this path belongs to, if it is one of a hub's pages. */
+export function currentHub(items: readonly NavItem[], pathname: string): NavItem | undefined {
+  return items.find((item) => item.tabs?.some((tab) => onPath(pathname, tab.href)) === true);
 }

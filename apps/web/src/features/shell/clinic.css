@@ -364,3 +364,54 @@ dialog.me-dialog > h2:first-child {
 .chat-prompt:hover {
   border-color: color-mix(in srgb, var(--color-primary) 60%, transparent);
 }
+
+/* M10-P5c (issue #114): the pages of one of the owner's hubs, as tabs above each of them. */
+.hub-tabs {
+  margin-bottom: 1.25rem;
+}
+.hub-tabs-list {
+  display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface-muted);
+  padding: 0.25rem;
+}
+.hub-tab {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  border-radius: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--color-slate-700);
+  transition:
+    background-color 200ms var(--ease-brand),
+    color 200ms var(--ease-brand);
+}
+.hub-tab:hover {
+  background-color: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  color: var(--color-slate-900);
+}
+.hub-tab[aria-current="page"] {
+  background-color: var(--color-surface);
+  font-weight: 600;
+  color: var(--color-brand-800);
+  box-shadow: var(--shadow-card);
+}
+
+/* M10-P5c: the owner's longer hub names ("Patients & Follow-ups") wrap beside their badge rather
+   than being cut short. */
+.clinic-frame .nav-label {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  line-height: 1.25rem;
+}
+.clinic-frame .nav-word {
+  white-space: nowrap;
+}
