@@ -12,24 +12,19 @@ import { ROLE_LABELS } from "@/features/auth/labels";
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
 import type { Role } from "@/features/auth/landing";
 import { useSession } from "@/features/auth/SessionProvider";
+import { useAppointmentApi } from "@/features/appointments/api";
+import { useTeamApi } from "@/features/team/api";
 import { clinicToday } from "@/features/patients/fields";
 import { useClinic } from "@/features/shell/ClinicGate";
 import { addDays, formatDateTime } from "@/lib/format/time";
 
 import { useAuditApi, type AuditCategory, type AuditEntry, type AuditPage, type AuditQuery } from "./api";
+import { detailsText, type AuditNames } from "./details";
 
 type Load =
   | { readonly status: "loading" }
   | { readonly status: "ready"; readonly page: AuditPage; readonly items: readonly AuditEntry[] }
   | { readonly status: "failed"; readonly error: unknown };
-
-/** "cancel_reason: PATIENT_REQUEST · on_date: 2026-10-24": IDs, codes and enums only. */
-function details(metadata: Readonly<Record<string, string>>): string {
-  return Object.entries(metadata)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `${k.replaceAll("_", " ")}: ${v}`)
-    .join(" · ");
-}
 
 function record(entry: AuditEntry): string {
   if (entry.patient_code !== null) return `Patient ${entry.patient_code}`;
@@ -40,6 +35,10 @@ function record(entry: AuditEntry): string {
  * The clinic's audit log for its owners (M6a-P8, FR-AUD-03, decision 8A): who did what and when,
  * newest first, 50 at a time, by day range (the last 7 days unless chosen; at most 92) and
  * category. *Export CSV* downloads the whole range; the export is itself recorded here.
+ *
+ * M10-P5c: the Details column in words (details.ts): the doctor's and team member's names for
+ * their IDs, statuses and reasons as words, other IDs left out. The names come from the clinic's
+ * doctors and team; if they cannot be loaded, those parts are simply not shown.
  */
 export function AuditLog() {
   const clinic = useClinic();
@@ -58,6 +57,7 @@ export function AuditLog() {
   const [actionError, setActionError] = useState<unknown>(null);
   const [message, setMessage] = useState("");
   const ids = { from: useId(), to: useId(), category: useId() };
+  const names = useAuditNames(allowed);
 
   useEffect(() => {
     if (!allowed) return;
@@ -228,7 +228,7 @@ export function AuditLog() {
                       {record(entry)}
                     </td>
                     <td role="cell" className={`${TD} text-sm text-slate-700`} data-label="Details">
-                      {details(entry.metadata)}
+                      {detailsText(entry.metadata, names)}
                     </td>
                   </tr>
                 ))}
@@ -244,4 +244,31 @@ export function AuditLog() {
       )}
     </section>
   );
+}
+
+const NO_NAMES: AuditNames = { doctors: new Map(), members: new Map() };
+
+/** The clinic's doctors and team, by ID, for the Details column; empty until (or unless) loaded. */
+function useAuditNames(allowed: boolean): AuditNames {
+  const doctorsApi = useAppointmentApi();
+  const teamApi = useTeamApi();
+  const [names, setNames] = useState<AuditNames>(NO_NAMES);
+  useEffect(() => {
+    if (!allowed) return;
+    let cancelled = false;
+    void Promise.all([
+      doctorsApi.doctors().catch(() => []),
+      teamApi.list().catch(() => []),
+    ]).then(([doctors, members]) => {
+      if (cancelled) return;
+      setNames({
+        doctors: new Map(doctors.map((d) => [d.id, d.display_name])),
+        members: new Map(members.map((m) => [m.user_id, m.full_name])),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [allowed, doctorsApi, teamApi]);
+  return names;
 }
