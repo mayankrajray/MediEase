@@ -38,7 +38,7 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 | P2c | Ops console rebuilt to `mediease_ops_redesign.html`: every screen, real data, seeded locally | ✅ merged 24 Dec 2026 (issue #102, PR #103) |
 | P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ✅ merged 24 Dec 2026 (issue #104, PR #105) |
 | P4 | Patient portal rebuilt to `mediease_patient_redesign.html`, dark mode, real data seeded locally (300 KB budget) | ✅ merged 25 Dec 2026 (issue #106, PR #107) |
-| P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 26 Dec 2026: P5a merged (#109), P5b merged (#111); P5c planned (issue #114, `m10/114-owner`) |
+| P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 26 Dec 2026: P5a merged (#109), P5b merged (#111); P5c built (issue #114, PR #115 in review) |
 
 Per-phase detail is added here when the developer describes each phase.
 
@@ -840,3 +840,26 @@ Answered 26 Dec 2026: the recommendation for each (developer).
 5. Clinic & Team: Team (and the invite dialog), Schedule, Fees.
 6. Clinic & Team: Directory, Plan, Audit log, Notifications, Appearance; the assistant.
 7. e2e, screenshots at 1440 and 360 for review, docs (CHANGELOG, TASKS), CI green.
+
+**Built (26 Dec 2026):** steps 1-7 on the branch, each pushed (PR #115). Where it departs from the
+mockup or the plan above, besides the answers to Q1-Q7:
+- The developer asked for four changes while it was built:
+  - *Patients* and *Follow-ups* are two plain sidebar links, not one hub with tabs, because the
+    two did not fit on one line.
+  - With the sidebar collapsed, the dues badge ("₹4k") covered the Billing icon; it is now a dot.
+  - The trial notice is a floating notice with a *Dismiss* button and a blue line that runs for
+    12 seconds and closes it. It pauses while hovered or focused (WCAG 2.2.1), does not slide
+    when the system asks for reduced motion, sits at the bottom on phones, and once closed stays
+    closed for the browser session.
+  - The audit log's *Details* read in words: doctor and member IDs become names (from the
+    doctors and staff lists), other IDs are hidden, and statuses read "Booked → Arrived" or "Was
+    booked". The CSV export keeps the raw details.
+- "Answered in time" shows "–" when no requests came in the 30 days, not the mockup's "100%".
+- Step 1 added nothing to the seed: booking requests expire within hours, and the mockup itself
+  shows "No open requests" and "0 invitations open".
+- Steps 4 and 6 needed no code: Queue, Booking requests, Patients, Follow-ups, Bills, Dues,
+  Collection, Directory, Plan, Notifications, Appearance and the assistant already matched the
+  mockup in P5a's styles. Moving each page's buttons onto the tab row was left out, because the
+  pages are shared with the front desk and the doctor.
+- Only *Booking requests (N)* and *Dues (₹N)* carry counts. *Team (N)* has none, because the
+  frame does not load the team (the Today tile shows it); Follow-ups is no longer a tab.
