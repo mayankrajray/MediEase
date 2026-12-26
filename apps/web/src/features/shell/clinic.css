@@ -415,3 +415,96 @@ dialog.me-dialog > h2:first-child {
 .clinic-frame .nav-word {
   white-space: nowrap;
 }
+
+/* M10-P5c (developer, 26 Dec 2026): the ended-trial notice as a floating card under the header,
+   with Dismiss. A blue line fills from left to right over 12 s, then the card leaves; pointing at
+   it or tabbing into it pauses the line, so it can be read at any pace (WCAG 2.2.1). */
+.trial-toast {
+  position: fixed;
+  z-index: 40;
+  top: 4.75rem;
+  right: 1rem;
+  left: 1rem;
+  display: flex;
+  max-width: 26rem;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-left: auto;
+  overflow: hidden;
+  border: 1px solid var(--color-info-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  padding: 0.875rem 0.75rem 1.125rem 1rem;
+  box-shadow: var(--shadow-pop);
+  animation: trial-toast-in 300ms var(--ease-brand) both;
+}
+.trial-toast[data-leaving] {
+  animation: trial-toast-out 250ms var(--ease-brand) both;
+}
+.trial-toast-text {
+  flex: 1;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--color-slate-900);
+}
+.trial-toast-link {
+  font-weight: 600;
+  color: var(--color-info);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.trial-toast-close {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: var(--color-slate-600);
+  transition: background-color 200ms var(--ease-brand);
+}
+.trial-toast-close:hover {
+  background-color: var(--color-surface-muted);
+  color: var(--color-slate-900);
+}
+.trial-toast-timer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  transform-origin: left;
+  background-color: var(--color-info);
+  animation: trial-toast-timer 12s linear forwards;
+}
+.trial-toast:hover .trial-toast-timer,
+.trial-toast:focus-within .trial-toast-timer {
+  animation-play-state: paused;
+}
+@keyframes trial-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+@keyframes trial-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+@keyframes trial-toast-timer {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* Less motion: the card appears and leaves without sliding; the line still counts down. */
+@media (prefers-reduced-motion: reduce) {
+  .trial-toast,
+  .trial-toast[data-leaving] {
+    animation-name: none;
+  }
+}
