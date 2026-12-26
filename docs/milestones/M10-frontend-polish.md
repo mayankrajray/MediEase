@@ -38,7 +38,7 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 | P2c | Ops console rebuilt to `mediease_ops_redesign.html`: every screen, real data, seeded locally | ✅ merged 24 Dec 2026 (issue #102, PR #103) |
 | P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ✅ merged 24 Dec 2026 (issue #104, PR #105) |
 | P4 | Patient portal rebuilt to `mediease_patient_redesign.html`, dark mode, real data seeded locally (300 KB budget) | ✅ merged 25 Dec 2026 (issue #106, PR #107) |
-| P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 25 Dec 2026: P5a merged (#109); P5b planned (issue #110, `m10/110-doctor`) |
+| P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 26 Dec 2026: P5a merged (#109), P5b merged (#111); P5c planned (issue #114, `m10/114-owner`) |
 
 Per-phase detail is added here when the developer describes each phase.
 
@@ -737,3 +737,105 @@ mockup or the plan above, besides the answers to Q1-Q7:
 - While a visit is open its forms keep their look: they were already the mockup's cards.
 - The follow-up reminder chip keeps its shape: it is shared with the patient profile.
 - Queue, My follow-ups, My schedule and Notifications needed no change after P5a.
+
+## M10-P5c — The owner's screens (issue #114)
+
+**Requirement:** DESIGN.md; FR-UX-01, FR-UX-04, FR-UX-05 (the owner's workspace), FR-BIL-03-05,
+FR-AUD-03; NFR-10. **Source of truth:**
+`.exports/mediease_redesign_all_portals/mediease_owner_redesign.html` (local, not committed).
+Screenshots of the mockup beside today's screens: `.exports/screens/clinic-owner/` (`ROLE=owner
+shoot-clinic.sh`). Branch `m10/114-owner`. Builds on P5a's frame, which the owner already has.
+A practising owner's Doctor workspace is P5b's and does not change.
+
+### What is already there
+Comparing the screenshots at 1440 px with the seeded owner:
+- Every page the mockup shows exists, in P5a's styles: Today, Queue, Booking requests, Patients,
+  Follow-ups, Bills, Dues, Collection, Team, Schedule, Fees, Directory, Plan, Audit log, the
+  assistant and Notifications.
+- The difference is mostly **navigation**: the owner's sidebar has 15 links in five groups; the
+  mockup has six hubs, each hub's pages as tabs at the top of the page.
+
+### Screens, part by part, and their data
+**Sidebar (owner only, Q1):** Today; *Queue & Requests* (Queue, Booking requests); *Patients &
+Follow-ups* (Pending follow-ups, Patient directory); *Billing* (Bills, Dues, Collection); *Clinic &
+Team* (Team, Schedule, Fees, Directory, Plan, Audit log, Notifications, Appearance); Assistant.
+Badges as the mockup: Queue & Requests the queue still to see, Patients & Follow-ups the
+follow-ups due, Billing the dues ("₹4k due"), from `GET /clinic/counts` as today.
+
+**Hub tabs:** a row of links styled as tabs above each hub's page, the current one marked
+(`aria-current="page"`). Each tab keeps its own URL, so links, bookmarks, Back and the browser
+journeys work as now. The counts the mockup puts in tab names come from what the page already
+has: *Booking requests (N)*, *Pending follow-ups (N)*, *Dues (₹N)*, *Team (N)*.
+
+**Today:** the quick actions in the mockup's order (*See the queue* first: open sessions and the
+booking mode; *Invite someone*; *Schedule settings*). *Follow-ups and messages* with three
+figures: follow-ups due, requests answered in time (30 days), messages failed today, and the line
+on requests that expired. *Pending dues* and *Team* as two tiles side by side (Team: members and
+invitations open) instead of the Team card (Q4).
+
+**Queue & Requests, Patients & Follow-ups, Billing:** today's pages under their tabs. Follow-ups
+keeps its doctor filter; the mockup's reminder filter is Q3.
+
+**Clinic & Team:** Team, Schedule, Fees, Directory, Plan, Audit log and Notifications under their
+tabs, in the mockup's cards; behaviour unchanged. *Invite someone* opens as a centred dialog, as
+*Register patient* does (Q6).
+
+**Assistant:** the quick prompts as P5b (Q5).
+
+### API and data changes
+- None expected: every figure comes from an endpoint the pages already call (`/clinic/counts`,
+  `/dashboard/today`, the team list).
+- Local seed: step 1 checks that every owner card has data with `make seed` (an open booking
+  request, an open invitation, fees, a directory profile) and adds what is missing, synthetic and
+  idempotent, as P5a and P5b did.
+
+### How it is styled
+As P5a and P5b: plain CSS loaded by the clinic layout, not new Tailwind utilities, so patient
+pages stay under 300 KB.
+
+### Questions for the developer
+- **Q1, six hubs in the owner's sidebar.** Recommended: yes, for the owner only, with tabs that
+  keep each page's URL. The front desk keeps its P5a sidebar and the doctor their P5b one. Phones'
+  drawer shows the same six hubs. Appearance becomes the last tab of *Clinic & Team* (the mockup
+  has no place for it; the light/dark switch stays in the header).
+- **Q2, the tab counts.** The mockup puts counts in tab names (*Team (4)*, *Dues (₹4,000)*).
+  Recommended: yes, from figures the frame already loads; a count still loading shows no number.
+- **Q3, the follow-ups reminder filter** (All, Failed, No consent, None). The API filters by
+  doctor only, and the list is paged, so filtering in the browser would miss rows. Recommended:
+  leave it out of P5c; it needs a `reminder` filter on `GET /follow-ups/pending`, better as its own
+  change if wanted.
+- **Q4, Team on Today.** Recommended: the mockup's tile (members, invitations open) beside
+  Pending dues, replacing the Team card.
+- **Q5, the assistant's prompts.** The mockup has four: "Show today's queue and sessions", "Who
+  has pending follow-ups?", "Show unpaid dues summary", "Who is on the clinic team?". It has tools
+  for the queue and sessions only. Recommended: as P5b, only "Show today's queue".
+- **Q6, Invite someone.** Recommended: a centred dialog with rounded corners, as Book and
+  Register patient, instead of the side drawer.
+- **Q7, the bell.** The mockup's list sums up alerts and names the patients ("Anjali Gupta, Neha
+  Kapoor… have overdue follow-ups"). Recommended: keep today's bell, which lists one event per
+  notification; summaries would be a new notification kind.
+
+### Acceptance criteria
+1. Each owner screen matches the mockup at 1440 px, apart from the answers above, in light and
+   dark; phones keep the drawer, with the six hubs.
+2. Every figure comes from the API; with `make seed` every card has data.
+3. Everything that works today still works, at the same URLs: inviting, changing roles,
+   schedules, leave, fees, the directory, the plan, the audit log, bills, dues, collection,
+   follow-ups, booking requests, the queue.
+4. The front desk's and the doctor's screens and sidebars are unchanged.
+5. `axe` clean at 1366 and 360 px in light and dark; every patient page still under 300 KB.
+
+### Tests
+- Web unit: the owner's hubs and tabs (current tab, counts, other roles unchanged), Today's
+  figures and tiles, the invite dialog.
+- e2e: one owner journey per hub with the seeded clinic at 1366 and 360 px, light and dark; every
+  existing journey that signs in as the owner (the audit log's among them) still passes.
+
+### Order of work (one commit or more per step)
+1. Check and complete the seed for the owner's cards.
+2. The owner's sidebar hubs and the hub tabs.
+3. Today.
+4. Queue & Requests, Patients & Follow-ups, Billing under their tabs.
+5. Clinic & Team: Team (and the invite dialog), Schedule, Fees.
+6. Clinic & Team: Directory, Plan, Audit log, Notifications, Appearance; the assistant.
+7. e2e, screenshots at 1440 and 360 for review, docs (CHANGELOG, TASKS), CI green.
