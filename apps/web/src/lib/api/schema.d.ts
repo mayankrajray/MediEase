@@ -4154,7 +4154,8 @@ export interface paths {
          *     caller's own doctor profile in this clinic, most recent visit first. q narrows them by
          *     the lookup box's rules (phone, then code, then name prefix). Permission CLINICAL_VIEW
          *     (doctors and owners; front desk 403); a caller with no doctor profile here is 409
-         *     CLN_NO_DOCTOR_PROFILE. No clinical content; not audited, like the lookup.
+         *     CLN_NO_DOCTOR_PROFILE. No clinical content; not audited, like the lookup. M10-P5b:
+         *     `total` is how many patients match, ignoring limit and offset.
          */
         readonly get: operations["listMyPatients"];
         readonly put?: never;
@@ -6847,6 +6848,8 @@ export interface components {
         };
         readonly MyPatientList: {
             readonly items: readonly components["schemas"]["MyPatient"][];
+            /** @description M10-P5b. How many patients match q, ignoring limit and offset */
+            readonly total: number;
             readonly limit: number;
             readonly offset: number;
         };
@@ -7643,6 +7646,20 @@ export interface components {
             }[];
         };
         readonly DashboardToday: {
+            /**
+             * @description M10-P5b. The doctor's latest completed visit (by when it started): who and when,
+             *     never what. Scope DOCTOR only; null in scope CLINIC and when there is none.
+             */
+            readonly last_consultation: {
+                /** Format: uuid */
+                readonly visit_id: string;
+                readonly patient_code: string;
+                readonly patient_first_name: string;
+                /** Format: date-time */
+                readonly completed_at: string;
+                /** @description True from 24 hours after completion (changes are addenda then) */
+                readonly locked: boolean;
+            } | null;
             /**
              * @description M10-P5a. What patients owe on issued bills, across how many patients and bills;
              *     scope CLINIC with COLLECTION_VIEW (front desk and owners), else null.

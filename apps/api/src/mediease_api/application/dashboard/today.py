@@ -11,6 +11,8 @@ zone. It is shaped by who asks:
   messages.
 - **Dues** (M10-P5a): what patients owe on issued bills, across how many patients and bills, for
   the clinic scope with ``COLLECTION_VIEW`` (front desk and owners); ``None`` otherwise.
+- The **last consultation** (M10-P5b): the doctor's latest completed visit, its patient's code and
+  first name, when it was completed and whether it is locked, for the doctor's scope only.
 - The **7-day strip** comes only with ``USAGE_METRICS_VIEW`` (owners and doctors), for the same
   scope; a doctor's has no message count, because messages belong to the clinic.
 
@@ -22,7 +24,7 @@ today's sessions first, so the two screens always agree.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from uuid import UUID
 
@@ -65,6 +67,15 @@ class TodaySession:
 
 
 @dataclass(frozen=True, slots=True)
+class LastConsultationView:
+    visit_id: UUID
+    patient_code: str
+    patient_first_name: str
+    completed_at: datetime
+    locked: bool
+
+
+@dataclass(frozen=True, slots=True)
 class TodayView:
     on_date: date
     scope: Scope
@@ -87,6 +98,8 @@ class TodayView:
     requests_expired_30d: int | None = None
     # M10-P5a: CLINIC scope with COLLECTION_VIEW.
     dues: DuesSummary | None = None
+    # M10-P5b: DOCTOR scope only.
+    last_consultation: LastConsultationView | None = None
 
 
 class GetToday:
@@ -119,7 +132,19 @@ class GetToday:
             clinic_scope = scope is Scope.CLINIC
             request_counts = tenant.booking_requests.counts(now, days=30) if clinic_scope else None
             owner_metrics = request_counts is not None and ctx.allows(Permission.USAGE_METRICS_VIEW)
+            last = reads.last_consultation(doctor_id) if doctor_id is not None else None
             today_view = TodayView(
+                last_consultation=(
+                    LastConsultationView(
+                        visit_id=last.visit_id,
+                        patient_code=last.patient_code,
+                        patient_first_name=last.patient_first_name,
+                        completed_at=last.completed_at,
+                        locked=now >= last.locked_at,
+                    )
+                    if last is not None
+                    else None
+                ),
                 dues=(
                     tenant.bills.dues_summary()
                     if clinic_scope and ctx.allows(Permission.COLLECTION_VIEW)

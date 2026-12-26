@@ -16,7 +16,7 @@ from collections.abc import Collection, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
-from sqlalchemy import Select, delete, exists, func, or_, select, text, update
+from sqlalchemy import Select, Subquery, delete, exists, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
@@ -1438,6 +1438,25 @@ class SqlAlchemyVisitRepository(TenantScopedRepository[VisitRow]):
     def patients_seen_by(
         self, doctor_id: UUID, *, match: PatientMatch | None, limit: int, offset: int
     ) -> Sequence[SeenPatient]:
+        query, seen = self._seen_by(doctor_id, match)
+        query = (
+            query.order_by(seen.c.last_visit_at.desc(), PatientRow.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return [
+            SeenPatient(patient=_patient_from_row(row), last_visit_at=_utc(last), visits=count)
+            for row, last, count in self._session.execute(query)
+        ]
+
+    def count_patients_seen_by(self, doctor_id: UUID, *, match: PatientMatch | None) -> int:
+        query, _ = self._seen_by(doctor_id, match)
+        return int(self._session.scalar(select(func.count()).select_from(query.subquery())) or 0)
+
+    def _seen_by(
+        self, doctor_id: UUID, match: PatientMatch | None
+    ) -> tuple[Select[PatientRow, datetime, int], Subquery]:
+        """The doctor's patients and their visits, filtered as the lookup box does; unordered."""
         # Both tables scoped to this clinic; ix_visits_clinic_id_doctor_id_started_at (0022)
         # serves the aggregate.
         seen = (
@@ -1462,15 +1481,7 @@ class SqlAlchemyVisitRepository(TenantScopedRepository[VisitRow]):
         elif match is not None and match.name_prefix is not None:
             pattern = _like_prefix(match.name_prefix.lower())
             query = query.where(func.lower(PatientRow.full_name).like(pattern, escape="\\"))
-        query = (
-            query.order_by(seen.c.last_visit_at.desc(), PatientRow.id.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        return [
-            SeenPatient(patient=_patient_from_row(row), last_visit_at=_utc(last), visits=count)
-            for row, last, count in self._session.execute(query)
-        ]
+        return query, seen
 
     def recent_patients(self, *, since: datetime, per_doctor: int) -> Sequence[RecentPatient]:
         # Both tables scoped to this clinic; ix_visits_clinic_id_doctor_id_started_at serves it.

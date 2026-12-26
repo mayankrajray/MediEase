@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.57.0
+  version: 0.58.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -8055,7 +8055,8 @@ paths:
         caller's own doctor profile in this clinic, most recent visit first. q narrows them by
         the lookup box's rules (phone, then code, then name prefix). Permission CLINICAL_VIEW
         (doctors and owners; front desk 403); a caller with no doctor profile here is 409
-        CLN_NO_DOCTOR_PROFILE. No clinical content; not audited, like the lookup.
+        CLN_NO_DOCTOR_PROFILE. No clinical content; not audited, like the lookup. M10-P5b:
+        `total` is how many patients match, ignoring limit and offset.
       security:
         - sessionCookie: []
       parameters:
@@ -13082,13 +13083,17 @@ components:
           minimum: 1
     MyPatientList:
       type: object
-      required: [items, limit, offset]
+      required: [items, total, limit, offset]
       properties:
         items:
           type: array
           maxItems: 100
           items:
             $ref: '#/components/schemas/MyPatient'
+        total:
+          type: integer
+          minimum: 0
+          description: M10-P5b. How many patients match q, ignoring limit and offset
         limit: {type: integer}
         offset: {type: integer}
     PatientCandidate:
@@ -14606,7 +14611,25 @@ components:
         - requests_answered_30d
         - requests_expired_30d
         - dues
+        - last_consultation
       properties:
+        last_consultation:
+          description: |
+            M10-P5b. The doctor's latest completed visit (by when it started): who and when,
+            never what. Scope DOCTOR only; null in scope CLINIC and when there is none.
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [visit_id, patient_code, patient_first_name, completed_at, locked]
+              properties:
+                visit_id: {type: string, format: uuid}
+                patient_code: {type: string}
+                patient_first_name: {type: string}
+                completed_at: {type: string, format: date-time}
+                locked:
+                  type: boolean
+                  description: True from 24 hours after completion (changes are addenda then)
+            - type: 'null'
         dues:
           description: |
             M10-P5a. What patients owe on issued bills, across how many patients and bills;

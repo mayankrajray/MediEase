@@ -15,12 +15,18 @@ from uuid import UUID
 from sqlalchemy import and_, case, func, select, text
 from sqlalchemy.orm import Session
 
-from mediease_api.adapters.db.models import AppointmentRow, MessageRow, PatientRow, SessionRow
+from mediease_api.adapters.db.models import (
+    AppointmentRow,
+    MessageRow,
+    PatientRow,
+    SessionRow,
+    VisitRow,
+)
 from mediease_api.adapters.db.reminders import PENDING_COUNT
 from mediease_api.domain.appointments.status import AppointmentStatus
 from mediease_api.domain.messaging.message import MessageStatus
 from mediease_api.domain.shared.time import local_day_start
-from mediease_api.ports.dashboard import DayTotals, NextPatient, StatusCounts
+from mediease_api.ports.dashboard import DayTotals, LastConsultation, NextPatient, StatusCounts
 
 _STILL_TO_SEE = (AppointmentStatus.ARRIVED.value, AppointmentStatus.BOOKED.value)
 
@@ -92,6 +98,41 @@ class SqlAlchemyDashboardReads:
             )
             for session_id, counts in raw.items()
         }
+
+    def last_consultation(self, doctor_id: UUID) -> LastConsultation | None:
+        # Both tables scoped to this clinic; ix_visits_clinic_id_doctor_id_started_at serves it.
+        row = self._session.execute(
+            select(
+                VisitRow.id,
+                VisitRow.completed_at,
+                VisitRow.locked_at,
+                PatientRow.code,
+                PatientRow.full_name,
+            )
+            .join(
+                PatientRow,
+                and_(
+                    PatientRow.id == VisitRow.patient_id,
+                    PatientRow.clinic_id == self._clinic_id,
+                ),
+            )
+            .where(
+                VisitRow.clinic_id == self._clinic_id,
+                VisitRow.doctor_id == doctor_id,
+                VisitRow.completed_at.is_not(None),
+            )
+            .order_by(VisitRow.started_at.desc(), VisitRow.id.desc())
+            .limit(1)
+        ).one_or_none()
+        if row is None:
+            return None
+        return LastConsultation(
+            visit_id=row.id,
+            patient_code=row.code,
+            patient_first_name=first_name(row.full_name),
+            completed_at=row.completed_at,
+            locked_at=row.locked_at,
+        )
 
     def next_patients(self, session_ids: Sequence[UUID], *, limit: int) -> Sequence[NextPatient]:
         if not session_ids:

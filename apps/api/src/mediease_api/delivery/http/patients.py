@@ -283,11 +283,16 @@ def create_my_patients_blueprint(use_cases: MyPatientsUseCases) -> Blueprint:
             raise InvalidValue("q", f"must be at most {MAX_QUERY_LENGTH} characters")
         limit = _int_arg("limit", MY_PATIENTS_PAGE)
         offset = _int_arg("offset", 0)
-        items = use_cases.list_my_patients().execute(
+        page = use_cases.list_my_patients().execute(
             current_context(), q=q, limit=limit, offset=offset
         )
         return jsonify(
-            {"items": [my_patient_body(i) for i in items], "limit": limit, "offset": offset}
+            {
+                "items": [my_patient_body(i) for i in page.items],
+                "total": page.total,
+                "limit": limit,
+                "offset": offset,
+            }
         )
 
     return bp
