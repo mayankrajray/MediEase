@@ -1,6 +1,6 @@
 /*
  * M10-P5a (issue #108): the Patients screen, to mediease_front_desk_redesign.html. Imported by
- * PatientResults only (a clinic screen), as plain CSS: Tailwind utilities would land in the global
+ * PatientResults and MyPatients (clinic screens), as plain CSS: Tailwind utilities would land in the global
  * sheet the patient pages share (NFR-02). Colours are the theme's variables, so dark mode follows.
  */
 
@@ -169,5 +169,27 @@
 @media (prefers-reduced-motion: reduce) {
   .patients-card {
     transition: none;
+  }
+}
+
+/* M10-P5b (issue #110): My patients, to mediease_doctor_redesign.html: the search and Register
+   beside the title (they wrap under it on a phone). */
+.mine-tools {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mine-search {
+  flex: 1 1 16rem;
+}
+@media (width >= 48rem) {
+  .mine-tools {
+    width: auto;
+  }
+  .mine-search {
+    width: 16rem;
+    flex: none;
   }
 }

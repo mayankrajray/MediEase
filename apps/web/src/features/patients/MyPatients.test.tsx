@@ -67,11 +67,25 @@ describe("My patients (M6a-P6, decision 5A)", () => {
     renderInWorkspace(<MyPatients />);
     expect(await screen.findByText("You have not seen any patients here yet.", undefined, { timeout: 5000 })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Find one of my patients"), { target: { value: " bin " } });
-    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    const box = screen.getByLabelText("Find one of my patients");
+    fireEvent.change(box, { target: { value: " bin " } });
+    fireEvent.submit(box);
 
     expect(await screen.findByRole("row", { name: /Bina Shah/ })).toBeInTheDocument();
     expect(api.calls.at(-1)?.search.get("q")).toBe("bin");
+    expect(screen.getByText(/latest visit first \(1 match\)\.$/)).toBeInTheDocument();
+  });
+
+  it("M10-P5b: the total under the title, Register beside the search, and Open on each row", async () => {
+    mockApi({ ...routes, [URL]: () => json(200, { items: [mine()], total: 16, limit: 50, offset: 0 }) });
+    renderInWorkspace(<MyPatients />);
+
+    const row = await screen.findByRole("row", { name: /Bina Shah/ }, { timeout: 5000 });
+    expect(screen.getByText("Patients you have seen in this clinic, latest visit first (16 total).")).toBeInTheDocument();
+    expect(within(row).getByRole("link", { name: "Open Bina Shah's record" })).toHaveAttribute("href", `/patients/${PATIENT_ID}`);
+    expect(screen.getByRole("button", { name: "Register" })).toBeInTheDocument();
+    // One of 16 shown: more can be asked for.
+    expect(screen.getByRole("button", { name: "Show more" })).toBeInTheDocument();
   });
 
   it("explains, with the Ref, when I have no doctor profile", async () => {
