@@ -73,7 +73,8 @@ describe("dashboard shell", () => {
     expect(screen.queryByRole("combobox", { name: "Clinic" })).not.toBeInTheDocument();
     expect(screen.getByText(/Nothing here yet/)).toBeInTheDocument();
     expect(screen.getByText("Asia/Kolkata")).toBeInTheDocument(); // the clinic's own time zone
-    expect(screen.getByRole("link", { name: "Queue" })).toHaveAttribute("aria-current", "page");
+    // M10-P5c: the owner's Queue & Requests hub is current on the queue.
+    expect(screen.getByRole("link", { name: "Queue & Requests" })).toHaveAttribute("aria-current", "page");
     expect(api.calls.find((c) => c.path === "/api/v1/clinic")?.headers.has("X-Clinic-ID")).toBe(false);
   });
 
@@ -89,10 +90,12 @@ describe("dashboard shell", () => {
 
     renderWorkspace();
 
+    // M10-P5c: the owner's hubs; a patient's page is under Patients.
     const nav = await screen.findByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "Patients" })).toHaveAttribute("aria-current", "page");
-    expect(within(nav).getByRole("link", { name: "Queue" })).not.toHaveAttribute("aria-current");
-    expect(within(nav).getByRole("link", { name: "Schedule" })).not.toHaveAttribute("aria-current");
+    expect(within(nav).getByRole("link", { name: "Queue & Requests" })).not.toHaveAttribute("aria-current");
+    // Schedule is a tab of Clinic & Team.
+    expect(within(nav).getByRole("link", { name: "Clinic & Team" })).not.toHaveAttribute("aria-current");
   });
 
   it("shows the person's name and role but never their email or phone", async () => {

@@ -76,7 +76,8 @@ describe("the owner's audit log (M6a-P8, FR-AUD-03, decision 8A)", () => {
     expect(first).toHaveTextContent("Sample Desk");
     expect(first).toHaveTextContent("Front desk");
     expect(first).toHaveTextContent("Cancelled an appointment");
-    expect(first).toHaveTextContent("cancel reason: PATIENT_REQUEST");
+    // M10-P5c: the details in words.
+    expect(first).toHaveTextContent("Cancel reason: Patient request");
 
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(await within(table).findByText("Patient SC-0004")).toBeInTheDocument();

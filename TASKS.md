@@ -11,8 +11,8 @@ Legend: `▶ ACTIVE` · `☐ todo` · `✅ done` · `⏸ blocked` · Requirement
 
 | Field | Value |
 |---|---|
-| Active milestone | **M10 — Frontend polish** (per-surface phases; P1 to P4 and P5a merged; P5b on issue #110, branch `m10/110-doctor`). M9's code is done and merged; its only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
-| Active phase | **M10-P5b — the doctor's screens** (planned 25 Dec 2026): every doctor screen as drawn in `mediease_doctor_redesign.html` in P5a's frame, the consultation in two columns, a locked consultation seeded locally (issue #110). Built; PR #111 in review |
+| Active milestone | **M10 — Frontend polish** (per-surface phases; P1 to P4, P5a and P5b merged; P5c on issue #114, branch `m10/114-owner`). M9's code is done and merged; its only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
+| Active phase | **M10-P5c — the owner's screens** (planned 26 Dec 2026): every owner screen as drawn in `mediease_owner_redesign.html` in P5a's frame, the sidebar as six hubs with tabs (issue #114). Plan approved with the recommended answers to Q1-Q7 |
 | Design notes | `docs/milestones/M10-frontend-polish.md` (active); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 designed in `docs/milestones/M8-multi-clinic-whatsapp.md` (skipped for now by the developer) |
 | Approved plan | `NEXT_STEPS_PLAN.md` §0 (M9-P2..P5); M9-P1, M7e, M7d, M7c and M7 below it as history. **The developer's own steps (VM, Console, accounts): `docs/DEVELOPER_ACTIONS.md`** |
 | Workflow | One issue, one branch, one PR per milestone; phases land as logical commits on that branch; PR is a draft until the milestone is done → CODEOWNERS review → maintainer merge (ADR-0010, ADR-0011) |
@@ -345,7 +345,7 @@ gone, a collapsible sidebar, and one unified sign-in entry. **Design:**
 | M10-P2c | Ops console rebuilt to the mockup: every screen, real API data, seeded locally | ✅ merged (#103) |
 | M10-P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ✅ merged (#105) |
 | M10-P4 | Patient portal rebuilt to the mockup, dark mode, seeded locally (300 KB budget) | ✅ merged (#107) |
-| M10-P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 26 Dec 2026: P5a merged (#109); P5b built, PR #111 in review (issue #110, branch `m10/110-doctor`); then P5c |
+| M10-P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 26 Dec 2026: P5a merged (#109), P5b merged (#111); P5c planned (issue #114, branch `m10/114-owner`) |
 
 ---
 
