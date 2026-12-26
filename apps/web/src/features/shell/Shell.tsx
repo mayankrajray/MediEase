@@ -271,6 +271,8 @@ function NavLink({ item, pathname, onNavigate }: { item: ShellLink; pathname: st
             <span
               aria-hidden="true"
               data-tone={item.badgeTone}
+              // M10-P5c: words, not a count ("₹1.4k"): a dot on the collapsed rail (sidebar.css).
+              data-kind={item.badgeText === undefined ? undefined : "text"}
               className="nav-badge shrink-0 rounded-full bg-amber-100 px-2 text-sm font-semibold tabular-nums text-amber-950 ring-1 ring-inset ring-amber-300"
             >
               {item.badgeText ?? (item.badge > 99 ? "99+" : item.badge)}
