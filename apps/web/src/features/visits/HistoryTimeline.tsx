@@ -15,7 +15,8 @@ import { visitPath } from "./paths";
  * The patient's earlier visits (FR-VIS-03, spec §6), newest first: the complaint, the diagnosis
  * and the medicines issued. "Repeat" copies a visit's medicines into the prescription being
  * written; the doctor then edits them like any other line. M7c-P7 (M8): a timeline, one dot per
- * visit, the medicines as a quiet list and *Repeat* as a small button.
+ * visit, the medicines as a quiet list and *Repeat* as a small button. M10-P5b (issue #110): each
+ * visit is a quiet card instead, as mediease_doctor_redesign.html draws them (consultation.css).
  */
 export function HistoryTimeline({
   history,
@@ -30,24 +31,21 @@ export function HistoryTimeline({
       </h2>
       {history.length === 0 && <p className="text-slate-700">This is the first visit.</p>}
       {history.length > 0 && (
-        <ol className="relative space-y-4 border-l-2 border-line pl-4">
+        <ol className="consult-visits">
           {history.map((v) => {
             const when = formatDateTime(v.started_at, timeZone);
             return (
-              <li key={v.id} className="relative space-y-1">
-                <span aria-hidden="true" className="absolute -left-[1.4rem] top-1.5 size-3 rounded-full border-2 border-surface bg-brand-600 ring-1 ring-brand-200" />
-                <Link href={visitPath(v.id)} className="font-semibold text-brand-800 underline-offset-4 hover:underline">
+              <li key={v.id} className="consult-visit">
+                <Link href={visitPath(v.id)} className="consult-visit-when">
                   {when}
                 </Link>
-                {v.chief_complaint !== null && <p className="text-sm text-slate-800 [overflow-wrap:anywhere]">Complaint: {v.chief_complaint}</p>}
-                {v.diagnosis !== null && <p className="text-sm text-slate-800 [overflow-wrap:anywhere]">Diagnosis: {v.diagnosis}</p>}
+                {v.chief_complaint !== null && <p className="consult-visit-text">Complaint: {v.chief_complaint}</p>}
+                {v.diagnosis !== null && <p className="consult-visit-text">Diagnosis: {v.diagnosis}</p>}
                 {v.prescription !== null && v.prescription.items.length > 0 && (
                   <>
-                    <ul className="space-y-0.5 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800">
+                    <ul className="consult-visit-meds">
                       {v.prescription.items.map((item, i) => (
-                        <li key={i} className="[overflow-wrap:anywhere]">
-                          {lineSummary(item)}
-                        </li>
+                        <li key={i}>{lineSummary(item)}</li>
                       ))}
                     </ul>
                     {onRepeat !== undefined && (

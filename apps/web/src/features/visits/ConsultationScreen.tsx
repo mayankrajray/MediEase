@@ -28,6 +28,8 @@ import { useClinic } from "@/features/shell/ClinicGate";
 import { Addenda } from "./Addenda";
 import { HistoryTimeline } from "./HistoryTimeline";
 import { CARD_TITLE } from "./card";
+import "./consultation.css";
+import { MessagesConsent } from "./MessagesConsent";
 import { VisitNotes } from "./VisitNotes";
 
 type Load =
@@ -40,6 +42,12 @@ type Load =
  * patient and their earlier visits on the left; notes, vitals and the prescription on the
  * right. Only the visit's own doctor writes (CLINICAL_WRITE and the visit's doctor profile);
  * others with CLINICAL_VIEW read. Each load is one audited read on the API (R16).
+ *
+ * M10-P5b (issue #110), to mediease_doctor_redesign.html: the header adds the date of birth; on
+ * the left, earlier visits as cards and the patient's messages consent, read-only (developer's
+ * Q6), with the phone to call. The phone is shown in full only there, where staff dial it
+ * (apps/web/CLAUDE.md), not in the header as the mockup draws it. The notes, vitals and
+ * prescription keep their forms and keys.
  */
 export function ConsultationScreen({ visitId }: Readonly<{ visitId: string }>) {
   const clinic = useClinic();
@@ -169,6 +177,7 @@ export function ConsultationScreen({ visitId }: Readonly<{ visitId: string }>) {
             <p className="text-sm text-slate-700">
               {`${patient.code} · ${ageText(patient)} · ${SEX_LABELS[patient.sex]} · reads ${LANGUAGE_LABELS[patient.language]}`}
               {patient.is_minor && " · under 18"}
+              {patient.date_of_birth !== null && ` · Born ${birthDate(patient.date_of_birth)}`}
             </p>
           </div>
         </div>
@@ -197,6 +206,7 @@ export function ConsultationScreen({ visitId }: Readonly<{ visitId: string }>) {
             timeZone={clinic.timezone}
             onRepeat={rxEditable ? (v) => builder.current?.add((v.prescription?.items ?? []).map((item) => toLine(item))) : undefined}
           />
+          <MessagesConsent patient={patient} timeZone={clinic.timezone} />
         </aside>
         <div className="space-y-6">
           <VisitNotes key={`notes-${loaded}`} visit={visit} editable={writer && !locked} register={register} onReload={reload} />
@@ -243,4 +253,11 @@ export function ConsultationScreen({ visitId }: Readonly<{ visitId: string }>) {
       )}
     </article>
   );
+}
+
+/** "25 Jan 1971": a date of birth is a calendar date, so no zone shifts it. */
+function birthDate(isoDate: string): string {
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return "–";
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
 }
