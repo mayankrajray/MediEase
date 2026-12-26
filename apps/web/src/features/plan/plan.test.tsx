@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CLINIC_A, membership, person } from "@/features/auth/testing";
@@ -74,6 +74,34 @@ describe("plan and trial (M6d-P7, FR-SUB-01)", () => {
     expect(await screen.findByText(/Your free trial has ended/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See your plan" })).toHaveAttribute("href", "/settings/plan");
     expect(screen.getByText("Page content")).toBeInTheDocument();
+  });
+
+  it("M10-P5c: the trial notice floats with Dismiss, and stays gone for the session", async () => {
+    window.sessionStorage.clear();
+    mockApi(routes(subscription({ trial_state: "ENDED", trial_days_left: 0 })));
+    const { unmount } = renderInWorkspace(<p>Page content</p>);
+    const notice = (await screen.findByText(/Your free trial has ended/)).closest(".trial-toast");
+    expect(notice).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(screen.queryByText(/Your free trial has ended/)).not.toBeInTheDocument());
+    unmount();
+
+    renderInWorkspace(<p>Next page</p>);
+    expect(await screen.findByText("Next page")).toBeInTheDocument();
+    expect(screen.queryByText(/Your free trial has ended/)).not.toBeInTheDocument();
+    window.sessionStorage.clear();
+  });
+
+  it("M10-P5c: the notice leaves by itself when its blue line has filled", async () => {
+    window.sessionStorage.clear();
+    mockApi(routes(subscription({ trial_state: "ENDED", trial_days_left: 0 })));
+    renderInWorkspace(<p>Page content</p>);
+    const text = await screen.findByText(/Your free trial has ended/);
+    const timer = text.closest(".trial-toast")?.querySelector(".trial-toast-timer");
+    expect(timer).not.toBeNull();
+    fireEvent.animationEnd(timer as Element);
+    await waitFor(() => expect(screen.queryByText(/Your free trial has ended/)).not.toBeInTheDocument());
+    window.sessionStorage.clear();
   });
 
   it("trial words", () => {
