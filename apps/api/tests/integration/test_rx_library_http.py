@@ -389,7 +389,10 @@ def test_suggestions_over_20000_issued_lines_answer_quickly(world: World, db: En
         )
         conn.execute(text("ALTER TABLE prescription_items ENABLE TRIGGER USER"))
         conn.execute(text("ALTER TABLE prescriptions ENABLE TRIGGER USER"))
+        # Both tables the query joins: statistics an earlier test left (thousands of seeded
+        # prescriptions, emptied since) would otherwise steer the planner to another index.
         conn.execute(text("ANALYZE prescription_items"))
+        conn.execute(text("ANALYZE prescriptions"))
         count = conn.execute(text("SELECT count(*) FROM prescription_items")).scalar()
     assert count is not None and count >= 20_000
 

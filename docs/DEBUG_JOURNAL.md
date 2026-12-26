@@ -29,6 +29,35 @@ Rules:
 
 ---
 
+### 2026-12-26 — The suggestion query's plan test fails on main after a seed test (stale statistics)
+
+- **Milestone / area:** M10-P5b / API tests (`tests/integration/test_rx_library_http.py`)
+- **Symptom:** CI on `main` failed after PR #111 merged (`fd80fde`, run 51945512529), and again on
+  a rerun: `test_suggestions_over_20000_issued_lines_answer_quickly` asserted the plan uses
+  `ix_prescription_items_clinic_id_medicine_name`; the plan used
+  `uq_prescription_items_prescription_id_position` with a merge join instead. The same code had
+  passed on the PR.
+- **Impact:** CI only; `main` red until fixed. The query and its index were fine.
+- **Reproduction:** `pytest tests/integration/test_seed_desk.py
+  tests/integration/test_rx_library_http.py::test_suggestions_over_20000_issued_lines_answer_quickly`
+  fails; the plan test alone, or after `test_seed_doctor.py`, passes.
+- **Investigation:** The merge commit's tree equals the PR head's, so no code changed. The PR's
+  run tests only what the change touches; `main` runs the whole suite under pytest-xdist, where
+  the order within a worker differs. Running the plan test after each new or recent test found the
+  one that breaks it: P5a's desk seed test.
+- **Root cause:** The test runs `ANALYZE prescription_items` but not `ANALYZE prescriptions`, the
+  other table in the query. The desk seed writes thousands of prescriptions; the fixture empties
+  the tables afterwards, but their statistics stay, and the planner chose another index from them.
+  Adding `test_seed_doctor.py` in P5b regrouped the workers so the two tests now share one.
+- **Fix:** `ANALYZE prescriptions` beside the existing `ANALYZE`, with a comment. The assertion
+  and the 150 ms budget are unchanged. Commit: see PR — issue #112
+- **Guard:** The plan test itself, now independent of what ran before it (3 of 3 after the desk
+  seed test, and alone).
+- **Prevention / follow-up:** A test that asserts a query plan must `ANALYZE` every table the
+  query reads after it writes its rows; earlier tests' statistics survive the fixture's truncate.
+- **Search keywords:** EXPLAIN, query plan, ANALYZE, planner, statistics, index, xdist, flaky,
+  test order, truncate
+
 ### 2026-11-13 — The first production start stops at migrate: PUBLIC_BASE_URL never reached the containers (`CFG_INVALID`)
 
 - **Milestone / area:** M9-P1 / deployment (`docker-compose.yml`, `x-api-environment`)
