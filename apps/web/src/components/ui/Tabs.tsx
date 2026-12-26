@@ -41,26 +41,22 @@ export function Tabs({
         header === undefined && "mb-4",
       )}
     >
-      {items.map((item) => (
-        <RadixTabs.Trigger
-          key={item.value}
-          value={item.value}
-          className="min-h-9 rounded-md px-3 py-1.5 font-medium text-slate-700 transition-colors hover:bg-slate-100 motion-reduce:transition-none data-[state=active]:bg-primary data-[state=active]:text-white"
-        >
-          {item.label}
-        </RadixTabs.Trigger>
-      ))}
+        {items.map((item) => (
+          <RadixTabs.Trigger
+            key={item.value}
+            value={item.value}
+            className="min-h-9 rounded-md px-3 py-1.5 font-medium text-slate-700 transition-colors hover:bg-slate-100 motion-reduce:transition-none data-[state=active]:bg-primary data-[state=active]:text-white"
+          >
+            {item.label}
+          </RadixTabs.Trigger>
+        ))}
     </RadixTabs.List>
   );
   return (
     <RadixTabs.Root defaultValue={defaultValue ?? items[0]?.value}>
       {header === undefined ? list : header(list)}
       {items.map((item) => (
-        <RadixTabs.Content
-          key={item.value}
-          value={item.value}
-          className="focus-visible:outline-offset-4"
-        >
+        <RadixTabs.Content key={item.value} value={item.value} className="focus-visible:outline-offset-4">
           {item.content}
         </RadixTabs.Content>
       ))}
