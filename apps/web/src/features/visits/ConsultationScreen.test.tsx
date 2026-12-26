@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { person } from "@/features/auth/testing";
-import { renderInWorkspace } from "@/features/patients/testing";
+import { patient, renderInWorkspace } from "@/features/patients/testing";
 import { doctor } from "@/features/queue/testing";
 import { resetRefreshState } from "@/lib/auth/refresh";
 import { apiError, json, mockApi, type Recorded } from "@/test/api";
@@ -58,7 +58,7 @@ describe("consultation screen (M4-P6, spec §6)", () => {
     const heading = await open();
 
     expect(heading).toHaveTextContent("Bina Shah");
-    expect(screen.getByText(/SC-0004 · about 47 years · Female · reads English/)).toBeInTheDocument();
+    expect(screen.getByText(/SC-0004 · about 47 years · Female · reads English$/)).toBeInTheDocument();
     const history = screen.getByRole("region", { name: "Earlier visits" });
     expect(within(history).getByText("Complaint: Earlier complaint")).toBeInTheDocument();
     expect(within(history).getByText("Tablet Sample · 1 · 1-0-1 · after food · 3 days")).toBeInTheDocument();
@@ -423,6 +423,41 @@ describe("consultation screen (M4-P6, spec §6)", () => {
     expect(screen.queryByLabelText("Chief complaint")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "New medicine" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Complete visit" })).not.toBeInTheDocument();
+  });
+
+  it("M10-P5b: messages consent, read-only, with the phone to call; the date of birth in the header", async () => {
+    mockApi(
+      screenRoutes(
+        consultation({
+          patient: patient({
+            date_of_birth: "1971-01-25",
+            whatsapp_consent: true,
+            whatsapp_allowed: true,
+            consent_recorded_at: "2026-11-06T04:00:00+00:00",
+          }),
+        }),
+      ),
+    );
+    await open();
+
+    const consent = screen.getByRole("region", { name: "Messages consent" });
+    expect(consent).toHaveTextContent("Allowed: WhatsApp");
+    expect(consent).toHaveTextContent("Recorded 6 Nov 2026, 09:30 IST.");
+    expect(within(consent).getByRole("link", { name: "+91 90000 00102" })).toHaveAttribute("href", "tel:+919000000102");
+    expect(consent).toHaveTextContent("Call the patient on +91 90000 00102 if a message that did not arrive mattered.");
+    // Read-only here: consent is changed on the patient's profile.
+    expect(within(consent).queryByRole("button")).not.toBeInTheDocument();
+    // The header does not show the phone (masked except where staff dial it).
+    expect(screen.getByText(/· Born 25 Jan 1971$/)).not.toHaveTextContent("90000");
+  });
+
+  it("M10-P5b: a minor's consent card names the parent or guardian; never asked reads so", async () => {
+    mockApi(screenRoutes(consultation({ patient: patient({ is_minor: true, guardian_name: "Asha Shah" }) })));
+    await open();
+
+    const consent = screen.getByRole("region", { name: "Messages consent" });
+    expect(consent).toHaveTextContent("Not asked yet");
+    expect(consent).toHaveTextContent("Call the parent or guardian on +91 90000 00102");
   });
 
   it("an unknown or other clinic's visit reads 'Visit not found'", async () => {
