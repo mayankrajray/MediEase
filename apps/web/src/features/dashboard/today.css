@@ -309,10 +309,11 @@
   background-color: var(--color-surface-muted);
 }
 
-/* Follow-ups and messages: two figures side by side (the number above its words). */
+/* Follow-ups and messages: two figures side by side (the number above its words); the owner's
+   three (M10-P5c) share the row the same way. */
 .today-figures {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   gap: 0.75rem;
 }
 .today-figure {
@@ -421,6 +422,40 @@ a.today-figure:hover {
 }
 .today-last-when {
   display: block;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-600);
+}
+
+/* M10-P5c: the owner's answer rate when some requests expired unanswered. */
+.today-figure-warning {
+  border-color: var(--color-warning-line);
+  background-color: var(--color-warning-soft);
+}
+.today-note {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--color-slate-600);
+}
+
+/* M10-P5c: Pending dues and the team as two tiles side by side (one under the other if narrow). */
+.today-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1.25rem;
+}
+/* Side by side the tiles match in height, and the dues' wallet icon gives its room to the words. */
+.today-pair > section,
+.today-pair .today-dues-link {
+  height: 100%;
+}
+.today-pair .today-dues-icon {
+  display: none;
+}
+.today-team-invited {
+  display: block;
+  margin-top: 0.125rem;
   font-size: 0.75rem;
   line-height: 1rem;
   color: var(--color-slate-600);

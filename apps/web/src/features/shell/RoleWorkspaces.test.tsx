@@ -89,8 +89,9 @@ describe("each workspace's shell and home (FR-UX-04, FR-UX-05)", () => {
 
     // M10-P5c: the owner's six hubs (those its permissions reach).
     expect(labels()).toEqual(["Today", "Queue & Requests", "Patients", "Follow-ups", "Clinic & Team"]);
-    expect(actions()).toEqual(["Invite someone", "Schedule settings", "See the queue"]);
-    expect(await screen.findByRole("list", { name: "Team" })).toBeInTheDocument();
+    // M10-P5c: the owner mockup's order, and the team as a tile beside Pending dues.
+    expect(actions()).toEqual(["See the queue", "Invite someone", "Schedule settings"]);
+    expect(await screen.findByRole("region", { name: "Team members" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument();
   });
 

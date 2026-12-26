@@ -48,7 +48,7 @@ test("FR-UX-05: the owner, the doctor and the front desk each get their own home
   expect(seen["owner"]).toEqual({
     // M10-P5c: six hubs; each hub's pages are tabs above them.
     nav: ["Today", "Queue & Requests", "Patients", "Follow-ups", "Billing", "Clinic & Team", "Assistant"],
-    actions: ["Invite someone", "Schedule settings", "See the queue"],
+    actions: ["See the queue", "Invite someone", "Schedule settings"],
   });
   expect(seen["doctor"]).toEqual({
     nav: ["Today", "My queue", "My patients", "My follow-ups", "My schedule", "My bills", "Assistant", "Notifications", "Appearance"],
