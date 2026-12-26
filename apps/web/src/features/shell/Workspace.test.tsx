@@ -90,9 +90,9 @@ describe("dashboard shell", () => {
 
     renderWorkspace();
 
-    // M10-P5c: the owner's hubs; a patient's page is under Patients & Follow-ups.
+    // M10-P5c: the owner's hubs; a patient's page is under Patients.
     const nav = await screen.findByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Patients & Follow-ups" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Patients" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Queue & Requests" })).not.toHaveAttribute("aria-current");
     // Schedule is a tab of Clinic & Team.
     expect(within(nav).getByRole("link", { name: "Clinic & Team" })).not.toHaveAttribute("aria-current");

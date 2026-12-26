@@ -79,8 +79,9 @@ const PATIENTS_AND_BILLING = "Patients and billing";
 const CLINIC_AND_HELP = "Clinic and help";
 
 export const WORKSPACE_NAV: Readonly<Record<Workspace, readonly NavItem[]>> = {
-  // M10-P5c (issue #114, developer's Q1), to mediease_owner_redesign.html: six hubs, each hub's
-  // pages as tabs above them (HubTabs). Every page keeps its own URL and permission.
+  // M10-P5c (issue #114, developer's Q1), to mediease_owner_redesign.html: hubs, each hub's pages
+  // as tabs above them (HubTabs). Every page keeps its own URL and permission. Patients and
+  // Follow-ups are two links rather than the mockup's one hub (developer, 26 Dec 2026).
   OWNER: [
     { href: "/today", label: "Today", icon: LayoutDashboard, group: DAY },
     {
@@ -94,16 +95,8 @@ export const WORKSPACE_NAV: Readonly<Record<Workspace, readonly NavItem[]>> = {
         { href: "/booking-requests", label: "Booking requests", requires: "APPOINTMENTS_MANAGE" },
       ],
     },
-    {
-      href: "/follow-ups",
-      label: "Patients & Follow-ups",
-      icon: Users,
-      group: PATIENTS_AND_BILLING,
-      tabs: [
-        { href: "/follow-ups", label: "Pending follow-ups", requires: "REMINDERS_SCHEDULE" },
-        { href: "/patients", label: "Patient directory", requires: "PATIENTS_MANAGE" },
-      ],
-    },
+    { href: "/patients", label: "Patients", requires: "PATIENTS_MANAGE", icon: Users, group: PATIENTS_AND_BILLING },
+    { href: "/follow-ups", label: "Follow-ups", requires: "REMINDERS_SCHEDULE", icon: CalendarClock, group: PATIENTS_AND_BILLING },
     {
       href: "/bills",
       label: "Billing",
