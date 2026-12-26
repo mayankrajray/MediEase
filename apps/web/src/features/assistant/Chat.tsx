@@ -58,6 +58,9 @@ interface Line {
  * `fill` (the staff page, M10-P5a): the card takes the page's whole height and only the
  * conversation scrolls, the latest message at the bottom (the clinic frame's clinic.css). The
  * patient page leaves it off: its sheet does not load that CSS.
+ *
+ * `prompts` (the staff page, M10-P5b): quick prompts above the message box; one puts its words in
+ * the box, to send as they are or change first. Styled in clinic.css, so the patient page has none.
  */
 export function Chat({
   s,
@@ -65,12 +68,14 @@ export function Chat({
   confirm,
   onLeave,
   fill = false,
+  prompts = [],
 }: Readonly<{
   s: ChatStrings;
   send: (messages: readonly AssistantMessage[]) => Promise<AssistantReply>;
   confirm: (token: string) => Promise<AssistantReply>;
   onLeave?: (error: unknown) => boolean;
   fill?: boolean;
+  prompts?: readonly string[];
 }>) {
   const [lines, setLines] = useState<readonly Line[]>([]);
   const [draft, setDraft] = useState("");
@@ -222,6 +227,23 @@ export function Chat({
       )}
 
       <form onSubmit={(event) => void submit(event)} className="space-y-2 border-t border-line bg-surface p-3 sm:p-4">
+        {prompts.length > 0 && (
+          <div role="group" aria-label="Quick prompts" className="chat-prompts">
+            {prompts.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                className="chat-prompt"
+                onClick={() => {
+                  setDraft(prompt);
+                  document.getElementById("assistant-message")?.focus();
+                }}
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        )}
         <label htmlFor="assistant-message" className={LABEL}>
           {s.message}
         </label>

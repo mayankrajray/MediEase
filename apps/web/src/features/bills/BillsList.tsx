@@ -39,11 +39,16 @@ export function balanceText(bill: Pick<BillSummary, "balance_paise">): string {
  *
  * M10-P5a (issue #108), to mediease_front_desk_redesign.html: the state filter beside *New bill*,
  * the count shown in the line under the title, the table in one card (billing.css).
+ *
+ * M10-P5b (issue #110): for a doctor, *My bills* without the Doctor column, as the doctor mockup
+ * draws it: the API gives a doctor only their own bills. A practising owner sees the clinic's, so
+ * keeps the column whichever workspace they are in.
  */
 export function BillsList() {
   const api = useBillsApi();
   const router = useRouter();
-  const { endSession } = useSession();
+  const { clinic, endSession } = useSession();
+  const mine = clinic.kind === "active" && clinic.membership.role === "DOCTOR";
   const [status, setStatus] = useState<BillStatus | "">("");
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [more, setMore] = useState(false);
@@ -91,7 +96,7 @@ export function BillsList() {
   return (
     <section className="space-y-4">
       <PageHeader
-        title="Bills"
+        title={mine ? "My bills" : "Bills"}
         description={
           load.status === "ready" && load.items.length > 0
             ? `${load.items.length}${load.next !== null ? "+" : ""} ${load.items.length === 1 ? "bill" : "bills"} shown, newest first. Correct an issued bill with a credit note.`
@@ -133,7 +138,7 @@ export function BillsList() {
           {status === "" ? "New bill starts one for a patient." : "No bill is in this state."}
         </EmptyState>
       )}
-      {load.status === "ready" && load.items.length > 0 && <BillTable items={load.items} />}
+      {load.status === "ready" && load.items.length > 0 && <BillTable items={load.items} caption={mine ? "My bills" : "Bills"} showDoctor={!mine} />}
       {load.status === "ready" && load.next !== null && (
         <Button loading={more} onClick={() => void loadMore(load.next as string, load.items)}>
           Show more
@@ -143,14 +148,18 @@ export function BillsList() {
   );
 }
 
-export function BillTable({ items, caption = "Bills" }: Readonly<{ items: readonly BillSummary[]; caption?: string }>) {
+export function BillTable({
+  items,
+  caption = "Bills",
+  showDoctor = true,
+}: Readonly<{ items: readonly BillSummary[]; caption?: string; showDoctor?: boolean }>) {
   return (
     <div className={`billing-card ${TABLE_WRAP}`}>
       <table className={TABLE} role="table">
         <caption className="sr-only">{caption}</caption>
         <thead role="rowgroup">
           <tr role="row">
-            {["Bill", "Date", "Patient", "Doctor", "Total", "Balance", "State"].map((h) => (
+            {["Bill", "Date", "Patient", ...(showDoctor ? ["Doctor"] : []), "Total", "Balance", "State"].map((h) => (
               <th key={h} role="columnheader" scope="col" className={TH}>
                 {h}
               </th>
@@ -178,9 +187,11 @@ export function BillTable({ items, caption = "Bills" }: Readonly<{ items: readon
                   </>
                 )}
               </td>
-              <td role="cell" data-label="Doctor" className={TD}>
-                {b.doctor?.display_name ?? "–"}
-              </td>
+              {showDoctor && (
+                <td role="cell" data-label="Doctor" className={TD}>
+                  {b.doctor?.display_name ?? "–"}
+                </td>
+              )}
               <td role="cell" data-label="Total" className={`${TD} font-semibold tabular-nums text-slate-900`}>
                 {formatPaise(b.total_paise)}
               </td>

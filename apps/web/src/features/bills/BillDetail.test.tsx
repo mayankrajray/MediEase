@@ -213,6 +213,19 @@ describe("the bills list (M6d-P2, billing R22)", () => {
     expect(screen.getByText("Who is the bill for?")).toBeInTheDocument();
   });
 
+  it("M10-P5b: a doctor sees My bills, without the Doctor column (theirs only)", async () => {
+    mockApi({
+      ...workspaceRoutes,
+      "GET /api/v1/me": () => json(200, person([membership(CLINIC_A, "Alpha Clinic", "DOCTOR", { permissions: ["CLINIC_VIEW", "BILLING_MANAGE", "CLINICAL_VIEW"] })])),
+      "GET /api/v1/clinic/bills": () => json(200, { items: [bill({ status: "ISSUED", number: "SC/26-27/0001" })], next_cursor: null }),
+    });
+    renderInWorkspace(<BillsList />);
+    const table = await screen.findByRole("table", { name: "My bills" });
+    expect(screen.getByRole("heading", { level: 1, name: "My bills" })).toBeInTheDocument();
+    expect(within(table).queryByRole("columnheader", { name: "Doctor" })).not.toBeInTheDocument();
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Bill", "Date", "Patient", "Total", "Balance", "State"]);
+  });
+
   it("says when there are no bills", async () => {
     mockApi({
       ...workspaceRoutes,
