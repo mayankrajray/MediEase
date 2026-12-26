@@ -794,6 +794,7 @@ As P5a and P5b: plain CSS loaded by the clinic layout, not new Tailwind utilitie
 pages stay under 300 KB.
 
 ### Questions for the developer
+Answered 26 Dec 2026: the recommendation for each (developer).
 - **Q1, six hubs in the owner's sidebar.** Recommended: yes, for the owner only, with tabs that
   keep each page's URL. The front desk keeps its P5a sidebar and the doctor their P5b one. Phones'
   drawer shows the same six hubs. Appearance becomes the last tab of *Clinic & Team* (the mockup
