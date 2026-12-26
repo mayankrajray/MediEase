@@ -87,7 +87,8 @@ describe("each workspace's shell and home (FR-UX-04, FR-UX-05)", () => {
     render(owner);
     await screen.findByRole("navigation", { name: "Quick actions" }, { timeout: 5000 });
 
-    expect(labels()).toEqual(["Today", "Queue", "Patients", "Follow-ups", "Team", "Schedule", "Audit log", "Notifications", "Appearance"]);
+    // M10-P5c: the owner's six hubs (those its permissions reach).
+    expect(labels()).toEqual(["Today", "Queue & Requests", "Patients & Follow-ups", "Clinic & Team"]);
     expect(actions()).toEqual(["Invite someone", "Schedule settings", "See the queue"]);
     expect(await screen.findByRole("list", { name: "Team" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "View" })).not.toBeInTheDocument();
@@ -116,7 +117,7 @@ describe("the practising owner's switch (FR-UX-06, decision 6A)", () => {
     const api = render(practising);
     const view = await screen.findByRole("group", { name: "View" }, { timeout: 5000 });
     expect(within(view).getByRole("radio", { name: "Owner" })).toBeChecked();
-    expect(labels()).toContain("Team");
+    expect(labels()).toContain("Clinic & Team");
 
     fireEvent.click(within(view).getByRole("radio", { name: "Doctor" }));
 
@@ -129,7 +130,7 @@ describe("the practising owner's switch (FR-UX-06, decision 6A)", () => {
     expect(window.localStorage.getItem(`mediease.workspace.${CLINIC_A}`)).toBe("DOCTOR");
 
     fireEvent.click(within(screen.getByRole("group", { name: "View" })).getByRole("radio", { name: "Owner" }));
-    await waitFor(() => expect(labels()).toContain("Team"));
+    await waitFor(() => expect(labels()).toContain("Clinic & Team"));
   });
 
   it("opens in the Doctor view when that was the last choice in this clinic", async () => {

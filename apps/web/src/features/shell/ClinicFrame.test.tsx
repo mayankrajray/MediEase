@@ -7,8 +7,10 @@ import { resetRefreshState } from "@/lib/auth/refresh";
 import { json, mockApi } from "@/test/api";
 import { resetNavigation } from "@/test/navigation";
 
-import { clinicDay, withBadges } from "./AppShell";
+import { clinicDay, hubTabs, withBadges } from "./AppShell";
 import { EmptyQueue } from "./EmptyQueue";
+import { HubTabs } from "./HubTabs";
+import type { NavItem } from "./nav";
 import type { ShellLink } from "./Shell";
 import { shortRupees } from "./useClinicCounts";
 import { WorkspaceGuard } from "./WorkspaceGuard";
@@ -128,6 +130,41 @@ describe("the frame's helpers", () => {
       { href: "/queue", label: "My queue", badge: 2, badgeLabel: "still to see" },
       { href: "/follow-ups", label: "My follow-ups", badge: 1, badgeLabel: "due", badgeTone: "brand" },
     ]);
+  });
+
+  it("M10-P5c: a hub is current on any of its tabs; Billing badges the dues; tabs carry their counts", () => {
+    const hubs: NavItem[] = [
+      { href: "/queue", label: "Queue & Requests", tabs: [{ href: "/queue", label: "Queue" }, { href: "/booking-requests", label: "Booking requests" }] },
+      { href: "/bills", label: "Billing", tabs: [{ href: "/bills", label: "Bills" }, { href: "/dues", label: "Dues" }] },
+    ];
+    const counts = { queue_remaining: 3, booking_requests_open: 2, follow_ups_due: 0, dues_paise: 412_000 };
+    expect(withBadges(hubs, undefined).map((l) => l.match)).toEqual([["/queue", "/booking-requests"], ["/bills", "/dues"]]);
+    const [queue, billing] = withBadges(hubs, counts);
+    expect([queue?.badge, queue?.badgeLabel]).toEqual([3, "still to see"]);
+    expect([billing?.badgeText, billing?.badgeLabel]).toEqual(["₹4.1k", "owed"]);
+    expect(hubTabs(hubs[0]?.tabs ?? [], counts)).toEqual([
+      { href: "/queue", label: "Queue" },
+      { href: "/booking-requests", label: "Booking requests", count: "2" },
+    ]);
+    expect(hubTabs(hubs[1]?.tabs ?? [], counts)[1]).toEqual({ href: "/dues", label: "Dues", count: "₹4,120" });
+    // Still loading: no number rather than a wrong one.
+    expect(hubTabs(hubs[0]?.tabs ?? [], undefined)[1]).toEqual({ href: "/booking-requests", label: "Booking requests" });
+  });
+
+  it("M10-P5c: the hub's tabs mark the page shown", () => {
+    render(
+      <HubTabs
+        label="Clinic & Team"
+        pathname="/settings/audit"
+        tabs={[
+          { href: "/team", label: "Team" },
+          { href: "/settings/audit", label: "Audit log" },
+        ]}
+      />,
+    );
+    const tabs = screen.getByRole("navigation", { name: "Clinic & Team" });
+    expect(within(tabs).getByRole("link", { name: "Audit log" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "Team" })).not.toHaveAttribute("aria-current");
   });
 
   it("names the clinic's own day, in its time zone", () => {

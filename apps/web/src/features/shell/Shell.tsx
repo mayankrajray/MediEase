@@ -3,7 +3,7 @@
 import { Menu as MenuIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 
 import { Drawer } from "@/components/Drawer";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +22,8 @@ export interface ShellLink {
   readonly label: string;
   /** Current only on this exact path (a section whose pages are its siblings' parent, like /ops). */
   readonly exact?: boolean;
+  /** M10-P5c: other pages that make it current (a hub's tabs). */
+  readonly match?: readonly string[];
   /** M6b-P5 (R45): a count waiting there, shown beside the label and read as words. */
   readonly badge?: number;
   /** M10-P2c: what the badge counts, for screen readers ("waiting" when not given). */
@@ -231,7 +233,10 @@ function NavLinks({
 }
 
 function NavLink({ item, pathname, onNavigate }: { item: ShellLink; pathname: string; onNavigate?: () => void }) {
-  const current = pathname === item.href || (item.exact !== true && pathname.startsWith(`${item.href}/`));
+  const current =
+    pathname === item.href ||
+    (item.exact !== true && pathname.startsWith(`${item.href}/`)) ||
+    item.match?.some((href) => pathname === href || pathname.startsWith(`${href}/`)) === true;
   const Icon = item.icon;
   return (
     <li>
@@ -249,7 +254,16 @@ function NavLink({ item, pathname, onNavigate }: { item: ShellLink; pathname: st
         {Icon !== undefined && (
           <Icon aria-hidden="true" className={cx("size-[1.125rem] shrink-0", current ? "text-brand-700" : "text-slate-500")} />
         )}
-        <span className="nav-label min-w-0 flex-1 truncate">{item.label}</span>
+        <span className="nav-label min-w-0 flex-1 truncate">
+          {/* M10-P5c: each word whole, so a label that wraps (clinic.css) breaks between words,
+              never after a word's hyphen ("Follow-" / "ups"). The spaces keep the name intact. */}
+          {item.label.split(" ").map((word, i) => (
+            <Fragment key={i}>
+              {i > 0 && " "}
+              <span className="nav-word">{word}</span>
+            </Fragment>
+          ))}
+        </span>
         {item.badge !== undefined && item.badge > 0 && (
           <>
             <span className="sr-only">{`, ${item.badgeText ?? item.badge} ${item.badgeLabel ?? "waiting"}`}</span>

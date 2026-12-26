@@ -1,6 +1,7 @@
 "use client";
 
 import { UserPlus } from "lucide-react";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ROLE_LABELS } from "@/features/auth/labels";
@@ -14,7 +15,8 @@ import { RegisterPatientProvider, useRegisterPatient } from "@/features/patients
 import "./clinic.css";
 import { useOptionalClinic } from "./ClinicGate";
 import { ClinicSwitcher } from "./ClinicSwitcher";
-import { visibleNav } from "./nav";
+import { HubTabs, type HubTab } from "./HubTabs";
+import { currentHub, visibleNav, type NavItem } from "./nav";
 import { ProfileCard } from "./ProfileCard";
 import { displayName, RolePill, Shell, type ShellLink } from "./Shell";
 import { shortRupees, useClinicCounts, type ClinicCounts } from "./useClinicCounts";
@@ -34,6 +36,9 @@ import { WorkspaceSwitch } from "./WorkspaceSwitch";
  * clinic's date and time zone. The sidebar's badges come from `GET /clinic/counts`: Queue (still
  * to see), Booking requests (open), Follow-ups (due) and Dues (the total, rounded). Phones keep
  * the menu drawer (decision D5).
+ *
+ * M10-P5c (issue #114): the owner's sidebar is six hubs; the pages of the current one are tabs
+ * above the page (HubTabs), with the counts the frame already has (Q2).
  */
 export function AppShell({ membership, children }: { membership: Membership; children: ReactNode }) {
   const { identity, selectClinic } = useSession();
@@ -43,7 +48,10 @@ export function AppShell({ membership, children }: { membership: Membership; chi
   const view = useWorkspace();
   const workspace = view?.workspace ?? membership.role;
   const counts = useClinicCounts(clinicReady, view?.canSwitch === true && workspace === "DOCTOR" ? "doctor" : undefined);
-  const links = withBadges(visibleNav(membership.permissions, WORKSPACE_NAV[workspace]), counts);
+  const items = visibleNav(membership.permissions, WORKSPACE_NAV[workspace]);
+  const links = withBadges(items, counts);
+  const pathname = usePathname();
+  const hub = currentHub(items, pathname);
   const name = displayName(identity.user.full_name);
   const role = ROLE_LABELS[membership.role];
 
@@ -86,16 +94,28 @@ export function AppShell({ membership, children }: { membership: Membership; chi
           ) : undefined
         }
       >
+        {hub?.tabs !== undefined && hub.tabs.length > 1 && <HubTabs label={hub.label} tabs={hubTabs(hub.tabs, counts)} pathname={pathname} />}
         {children}
       </Shell>
     </RegisterPatientProvider>
   );
 }
 
-/** The sidebar's counts on their links; none is shown before the first answer or at zero. */
-export function withBadges(items: readonly ShellLink[], counts: ClinicCounts | undefined): readonly ShellLink[] {
-  if (counts === undefined) return items;
-  return items.map((item) => {
+/**
+ * The sidebar's counts on their links; none is shown before the first answer or at zero.
+ * M10-P5c: a hub is current on any of its tabs, shows its first page's count, and Billing shows
+ * the dues.
+ */
+export function withBadges(items: readonly NavItem[], counts: ClinicCounts | undefined): readonly ShellLink[] {
+  // Nothing to add before the first answer, unless a hub needs its tabs matched.
+  if (counts === undefined && items.every((item) => item.tabs === undefined)) return items;
+  return items.map((nav) => {
+    const { tabs, ...link } = nav;
+    const item: ShellLink = tabs === undefined ? link : { ...link, match: tabs.map((t) => t.href) };
+    if (counts === undefined) return item;
+    if (tabs?.some((t) => t.href === "/dues") === true && counts.dues_paise !== null) {
+      return { ...item, badge: counts.dues_paise, badgeText: shortRupees(counts.dues_paise), badgeLabel: "owed" };
+    }
     switch (item.href) {
       case "/queue":
         return { ...item, badge: counts.queue_remaining, badgeLabel: "still to see" };
@@ -110,6 +130,25 @@ export function withBadges(items: readonly ShellLink[], counts: ClinicCounts | u
       default:
         return item;
     }
+  });
+}
+
+/** M10-P5c (Q2): a hub's tabs with the counts the frame already loads; none while loading. */
+export function hubTabs(tabs: readonly NavItem[], counts: ClinicCounts | undefined): readonly HubTab[] {
+  return tabs.map((tab) => {
+    const count =
+      counts === undefined
+        ? undefined
+        : tab.href === "/booking-requests"
+          ? counts.booking_requests_open
+          : tab.href === "/follow-ups"
+            ? counts.follow_ups_due
+            : tab.href === "/dues"
+              ? counts.dues_paise
+              : null;
+    if (count === undefined || count === null) return { href: tab.href, label: tab.label };
+    const text = tab.href === "/dues" ? `₹${Math.round(count / 100).toLocaleString("en-IN")}` : String(count);
+    return { href: tab.href, label: tab.label, count: text };
   });
 }
 

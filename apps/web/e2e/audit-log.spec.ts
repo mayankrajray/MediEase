@@ -21,7 +21,9 @@ test("FR-AUD-03: the owner reads who cancelled what, and exports the log", async
   expect(cancelled.status(), await cancelled.text()).toBe(200);
 
   await signInAs(page, OWNER);
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Audit log" }).click();
+  // M10-P5c: the audit log is a tab of the owner's Clinic & Team hub.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Clinic & Team" }).click();
+  await page.getByRole("navigation", { name: "Clinic & Team" }).getByRole("link", { name: "Audit log" }).click();
   await expect(page).toHaveURL(/\/settings\/audit$/);
   await page.getByLabel("Category").selectOption("APPOINTMENTS");
   await page.getByRole("button", { name: "Show" }).click();

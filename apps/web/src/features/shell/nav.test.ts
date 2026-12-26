@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { visibleNav, type NavItem } from "./nav";
+import { currentHub, visibleNav, type NavItem } from "./nav";
 import { WORKSPACE_NAV } from "./workspace";
 
 const items: readonly NavItem[] = [
@@ -29,20 +29,24 @@ describe("visibleNav", () => {
 });
 
 describe("each workspace's navigation (M6a-P6, decision 3A; FR-UX-04)", () => {
-  it("the owner manages the clinic", () => {
-    expect(visibleNav(OWNER, WORKSPACE_NAV.OWNER).map((i) => i.label)).toEqual([
-      "Today",
-      "Queue",
-      "Booking requests",
-      "Patients",
-      "Follow-ups",
-      "Team",
-      "Schedule",
-      "Audit log",
-      "Assistant",
-      "Notifications",
-      "Appearance",
-    ]);
+  it("M10-P5c: the owner's six hubs, each linking to the first page the role may see", () => {
+    const owner = visibleNav(OWNER, WORKSPACE_NAV.OWNER);
+    expect(owner.map((i) => i.label)).toEqual(["Today", "Queue & Requests", "Patients & Follow-ups", "Clinic & Team", "Assistant"]);
+    // Billing is left out: these permissions see none of its pages.
+    const clinic = owner.find((i) => i.label === "Clinic & Team");
+    expect(clinic?.href).toBe("/team");
+    expect(clinic?.tabs?.map((t) => t.label)).toEqual(["Team", "Schedule", "Audit log", "Notifications", "Appearance"]);
+  });
+
+  it("M10-P5c: a hub links to its first visible tab, and the path finds the current hub", () => {
+    const patients = visibleNav(["REMINDERS_SCHEDULE", "PATIENTS_MANAGE"], WORKSPACE_NAV.OWNER).find((i) => i.label === "Patients & Follow-ups");
+    expect(patients?.href).toBe("/follow-ups");
+    const directoryOnly = visibleNav(["PATIENTS_MANAGE"], WORKSPACE_NAV.OWNER).find((i) => i.label === "Patients & Follow-ups");
+    expect(directoryOnly?.href).toBe("/patients");
+    const owner = visibleNav(OWNER, WORKSPACE_NAV.OWNER);
+    expect(currentHub(owner, "/settings/audit")?.label).toBe("Clinic & Team");
+    expect(currentHub(owner, "/booking-requests")?.label).toBe("Queue & Requests");
+    expect(currentHub(owner, "/today")).toBeUndefined();
   });
 
   it("the doctor works on their own day and patients", () => {

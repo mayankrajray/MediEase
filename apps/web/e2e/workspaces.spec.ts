@@ -46,7 +46,8 @@ test("FR-UX-05: the owner, the doctor and the front desk each get their own home
   }
 
   expect(seen["owner"]).toEqual({
-    nav: ["Today", "Queue", "Booking requests", "Patients", "Follow-ups", "Bills", "Dues", "Collection", "Team", "Schedule", "Audit log", "Directory", "Fees", "Plan", "Assistant", "Notifications", "Appearance"],
+    // M10-P5c: six hubs; each hub's pages are tabs above them.
+    nav: ["Today", "Queue & Requests", "Patients & Follow-ups", "Billing", "Clinic & Team", "Assistant"],
     actions: ["Invite someone", "Schedule settings", "See the queue"],
   });
   expect(seen["doctor"]).toEqual({
@@ -98,7 +99,7 @@ test("FR-UX-06: a practising owner switches to Doctor and sees only their own se
 
   await signInAs(page, FAMILY_OWNER);
   const owner = await home(page);
-  expect(owner.nav).toContain("Team");
+  expect(owner.nav).toContain("Clinic & Team");
   const view = page.getByRole("group", { name: "View" });
   await expect(view.getByRole("radio", { name: "Owner" })).toBeChecked();
 
@@ -117,7 +118,7 @@ test("FR-UX-06: a practising owner switches to Doctor and sees only their own se
 
   // Back to Owner: the owner's menu again, and the choice is remembered on reload.
   await page.getByRole("group", { name: "View" }).getByText("Owner", { exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Team" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Clinic & Team" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("group", { name: "View" }).getByRole("radio", { name: "Owner" })).toBeChecked();
 });
