@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -26,7 +26,14 @@ from mediease_api.application.messaging.booking import SendBookingConfirmation
 from mediease_api.application.messaging.opt_out import OptOutByReply
 from mediease_api.application.messaging.sender import MessageSender
 from mediease_api.application.messaging.webhooks import ProcessWebhookEvent
+from mediease_api.domain.invoicing.usage import billing_period
 from mediease_api.domain.messaging.message import Channel
+from mediease_api.domain.messaging.pricing import (
+    CONSOLE_PROVIDER,
+    SMS_CATEGORY,
+    Price,
+    PriceTable,
+)
 from tests.conftest import World
 from tests.integration.test_messaging_db import ScriptedProvider, _booked, _job, _messages
 from tests.integration.test_webhooks_http import CIPHER, _document, _event_id, _post, _status
@@ -199,3 +206,106 @@ def test_decision_7a_the_month_is_required_as_yyyy_mm(world: World, query: str) 
 def test_decision_7a_clinic_staff_cannot_read_the_ops_totals(world: World) -> None:
     resp = world.client_for(world.a.owner).get(f"{COSTS}?month=2026-10")
     assert resp.status_code == 403
+
+
+# --- M8-P5 rule 1: the usage ledger is written with the cost (FR-BIL-WA-02) ---------------------
+
+
+def _ledger(db: Engine, message_id: Any) -> list[Any]:
+    with db.connect() as conn:
+        return list(
+            conn.execute(
+                text("SELECT * FROM messaging_usage WHERE message_id = :m"), {"m": message_id}
+            )
+        )
+
+
+@dataclass
+class SmsScripted(ScriptedProvider):
+    @property
+    def channel(self) -> Channel:
+        return Channel.SMS
+
+    @property
+    def provider(self) -> str:
+        return "sms_scripted"
+
+
+@dataclass
+class ConsoleScripted(ScriptedProvider):
+    @property
+    def provider(self) -> str:
+        return CONSOLE_PROVIDER
+
+
+def test_m8_p5_a_delivered_whatsapp_message_enters_the_ledger_once(
+    hooks: FlaskClient, world: World, db: Engine, session_factory: sessionmaker[Session]
+) -> None:
+    session = running_session(world.client_for(world.a.owner), world.a.doctor.id)
+    paid = _sent(world, db, session_factory, session=session)
+    free = _sent(world, db, session_factory, session=session)
+    assert _ledger(db, paid.id) == []  # not delivered yet
+
+    pricing = {"category": "utility", "billable": True}
+    _deliver(
+        hooks,
+        db,
+        session_factory,
+        _status(paid.provider_message_id, "delivered", message_id=paid.id, pricing=pricing),
+        _status(
+            free.provider_message_id,
+            "delivered",
+            message_id=free.id,
+            pricing={"category": "utility", "billable": False},
+        ),
+    )
+    [row] = _ledger(db, paid.id)
+    now = datetime.now(UTC)
+    assert (row.clinic_id, row.channel, row.category, row.units) == (
+        world.a.clinic.id,
+        "WHATSAPP",
+        "utility",
+        1,
+    )
+    assert (row.cost_millipaise, row.markup_basis_points) == (11500, 2000)
+    assert row.billing_period == billing_period(now, world.a.clinic.timezone)
+    assert _ledger(db, free.id) == []  # free: nothing to bill
+    # A later status, or the same one again, never writes a second row.
+    _deliver(hooks, db, session_factory, _status(paid.provider_message_id, "read"))
+    _deliver(
+        hooks,
+        db,
+        session_factory,
+        _status(paid.provider_message_id, "delivered", message_id=paid.id, pricing=pricing),
+    )
+    assert len(_ledger(db, paid.id)) == 1
+
+
+def test_m8_p5_an_sms_enters_the_ledger_when_sent_and_a_console_message_never(
+    world: World, db: Engine, session_factory: sessionmaker[Session]
+) -> None:
+    prices = PriceTable([Price(Channel.SMS, SMS_CATEGORY, date(2026, 1, 1), 20000)])
+    session = running_session(world.client_for(world.a.owner), world.a.doctor.id)
+
+    def send(provider: ScriptedProvider) -> Any:
+        _, appointment_id = _booked(world, session=session)
+        key = f"booking_confirmed:{appointment_id}"
+        sender = MessageSender(
+            uow=SqlAlchemyUnitOfWork(session_factory),
+            clock=SystemClock(),
+            ids=IDS,
+            messaging=provider,
+            templates=YamlTemplateCatalog.from_package(),
+            phones=CIPHER,
+            prices=prices,
+        )
+        SendBookingConfirmation(sender=sender)(_job(db, key))
+        [row] = _messages(db, key)
+        return row
+
+    sms = send(SmsScripted())
+    [row] = _ledger(db, sms.id)
+    assert (row.channel, row.category, row.cost_millipaise) == ("SMS", "transactional", 20000)
+    console = send(ConsoleScripted())
+    assert console.cost_millipaise == 0
+    assert _ledger(db, console.id) == []

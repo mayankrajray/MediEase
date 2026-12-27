@@ -28,6 +28,7 @@ from uuid import UUID
 
 import structlog
 
+from mediease_api.application.invoicing.ledger import record_usage
 from mediease_api.domain.jobs.job import ClaimedJob
 from mediease_api.domain.jobs.retry import JobFailure
 from mediease_api.domain.messaging.errors import (
@@ -282,8 +283,11 @@ class MessageSender:
             change(message, now)
             # R18: an SMS (per segment), a console message or a failure is priced now; WhatsApp
             # waits for the delivery status.
-            message.settle_cost(self._prices.cost(message, units=units), now)
+            priced = message.settle_cost(self._prices.cost(message, units=units), now)
             tenant.messages.update(message)
+            if priced:
+                # M8-P5 rule 1: a billed message enters the usage ledger with its cost.
+                record_usage(uow, tenant, message, units=units, ids=self._ids, now=now)
             if after is not None:
                 after(uow, tenant, now)
             if failed is not None:
