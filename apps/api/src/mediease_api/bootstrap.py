@@ -161,6 +161,17 @@ from mediease_api.application.dashboard.today import GetToday
 from mediease_api.application.discovery.search import SearchClinics, SearchDoctors
 from mediease_api.application.identity.accept_invite import AcceptInvite, DescribeInvite
 from mediease_api.application.invoicing.drafts import DraftInvoice, SweepInvoiceDrafts
+from mediease_api.application.invoicing.emails import SendInvoiceEmail
+from mediease_api.application.invoicing.manage import (
+    DraftInvoiceAgain,
+    GetClinicInvoice,
+    GetOpsInvoice,
+    IssueInvoice,
+    ListClinicInvoices,
+    ListOpsInvoices,
+    MarkInvoicePaid,
+    VoidInvoice,
+)
 from mediease_api.application.jobs.purge import PurgeExpired
 from mediease_api.application.jobs.run import JobHandler, RunJob
 from mediease_api.application.jobs.schedule import ScheduleRecurring
@@ -345,6 +356,7 @@ from mediease_api.delivery.http.dashboard import create_dashboard_blueprint
 from mediease_api.delivery.http.fees import create_fees_blueprint
 from mediease_api.delivery.http.google import create_google_blueprint
 from mediease_api.delivery.http.invites import create_invite_blueprint
+from mediease_api.delivery.http.invoices import create_invoices_blueprint
 from mediease_api.delivery.http.listing import create_listing_blueprint
 from mediease_api.delivery.http.me import create_me_blueprint
 from mediease_api.delivery.http.notifications import create_notifications_blueprint
@@ -391,6 +403,7 @@ from mediease_api.domain.jobs.job import (
     AUTH_EMAIL_KIND,
     DRAFT_INVOICE_KIND,
     EXPIRE_REQUESTS_KIND,
+    INVOICE_EMAIL_KIND,
     INVOICE_SWEEP_KIND,
     MARK_NO_SHOWS_KIND,
     MEDICINE_DUE_SWEEP_KIND,
@@ -1291,6 +1304,31 @@ class _UseCases:
     def set_plan(self) -> SetPlan:
         return SetPlan(uow=self._uow(), clock=self.clock, ids=self.ids)
 
+    # --- M8-P5: MediEase's invoices to clinics --------------------------------------------------
+    def list_ops_invoices(self) -> ListOpsInvoices:
+        return ListOpsInvoices(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def get_ops_invoice(self) -> GetOpsInvoice:
+        return GetOpsInvoice(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def issue_invoice(self) -> IssueInvoice:
+        return IssueInvoice(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def mark_invoice_paid(self) -> MarkInvoicePaid:
+        return MarkInvoicePaid(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def void_invoice(self) -> VoidInvoice:
+        return VoidInvoice(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def draft_invoice_again(self) -> DraftInvoiceAgain:
+        return DraftInvoiceAgain(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def list_clinic_invoices(self) -> ListClinicInvoices:
+        return ListClinicInvoices(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def get_clinic_invoice(self) -> GetClinicInvoice:
+        return GetClinicInvoice(uow=self._uow(), clock=self.clock, ids=self.ids)
+
     # --- M6d-P6: reports on visits ------------------------------------------------------------
     def add_attachment(self) -> AddAttachment:
         return AddAttachment(
@@ -1623,6 +1661,12 @@ def build_worker(settings: AppSettings, stop: threading.Event) -> Worker:
             email=email,
             public_base_url=settings.PUBLIC_BASE_URL,
         ),
+        # M8-P5 (Q8): an owner's email that MediEase issued the clinic's invoice.
+        INVOICE_EMAIL_KIND: SendInvoiceEmail(
+            uow=SqlAlchemyUnitOfWork(factory),
+            email=email,
+            public_base_url=settings.PUBLIC_BASE_URL,
+        ),
         # M6a-P5: an owner's emailed staff invitation (the same secret adapter as the API's).
         STAFF_INVITE_KIND: SendStaffInvite(
             uow=SqlAlchemyUnitOfWork(factory),
@@ -1815,6 +1859,7 @@ def create_app(
     app.register_blueprint(create_visits_blueprint(use_cases))
     app.register_blueprint(create_attachments_blueprint(use_cases))
     app.register_blueprint(create_subscriptions_blueprint(use_cases))
+    app.register_blueprint(create_invoices_blueprint(use_cases))
     app.register_blueprint(
         create_prescriptions_blueprint(use_cases, public_base_url=settings.PUBLIC_BASE_URL)
     )

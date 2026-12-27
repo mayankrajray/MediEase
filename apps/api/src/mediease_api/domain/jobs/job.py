@@ -65,6 +65,8 @@ UPLOAD_KINDS: frozenset[str] = frozenset({PROCESS_UPLOAD_KIND, UPLOAD_SWEEP_KIND
 # job per clinic for the month that last ended in its zone; that job drafts its invoice once.
 INVOICE_SWEEP_KIND = "schedule_invoice_drafts"
 DRAFT_INVOICE_KIND = "draft_invoice"
+# M8-P5 (Q8): one owner's email that an invoice was issued; a clinic kind (no migration).
+INVOICE_EMAIL_KIND = "send_invoice_email"
 # R9d: the only kinds allowed to have no clinic. The database CHECK ``ck_jobs_system_kind`` lists
 # the same kinds; a test keeps the two in step, and adding a kind is a migration.
 SYSTEM_KINDS: frozenset[str] = frozenset(

@@ -2681,6 +2681,48 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/clinic/invoices": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The clinic's MediEase invoices
+         * @description M8-P5, FR-BIL-WA-02. Permission CLINIC_MANAGE (owners). Issued and paid invoices only,
+         *     newest month first; never a draft or a void one. Prices include GST; no tax line is
+         *     shown (M8 Q5).
+         */
+        readonly get: operations["listClinicInvoices"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/invoices/{invoice_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One of the clinic's MediEase invoices, with its lines
+         * @description M8-P5. Permission CLINIC_MANAGE. A draft, a void invoice or another clinic's is 404.
+         */
+        readonly get: operations["getClinicInvoice"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/clinic/subscription": {
         readonly parameters: {
             readonly query?: never;
@@ -2719,6 +2761,137 @@ export interface paths {
          */
         readonly put: operations["setOpsClinicPlan"];
         readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/invoices": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Every clinic's MediEase invoices
+         * @description M8-P5, FR-BIL-WA-02. Platform ops. Newest month first, then by clinic name; period
+         *     (YYYY-MM) keeps one month. Drafts show the month's unpriced and unrecorded messages for
+         *     ops to check before issuing.
+         */
+        readonly get: operations["listOpsInvoices"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/invoices/{invoice_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One clinic's invoice with its lines
+         * @description M8-P5. Platform ops. With the UPI reference once paid.
+         */
+        readonly get: operations["getOpsInvoice"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/invoices/{invoice_id}/issue": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Issue a draft invoice
+         * @description M8-P5 rule 4, Q7, Q8. Numbered in the financial year of the day it is issued
+         *     (ME/2026-27/0001), then frozen; the clinic's active owners are told in the app
+         *     (invoice.issued) and by email. 409 SUB_INVOICE_NOT_DRAFT unless a draft. Records
+         *     invoice.issued. Needs X-CSRF-Token.
+         */
+        readonly post: operations["issueOpsInvoice"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/invoices/{invoice_id}/mark-paid": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Mark an issued invoice paid
+         * @description M8-P5 rule 5, Q8. With the UPI reference the clinic paid with (1-100 characters; not
+         *     written to the audit log). 409 SUB_INVOICE_NOT_ISSUED unless issued and unpaid. Records
+         *     invoice.paid. Needs X-CSRF-Token.
+         */
+        readonly post: operations["markOpsInvoicePaid"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/invoices/{invoice_id}/void": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Discard a draft invoice
+         * @description M8-P5 rule 5. The month may then be drafted again. 409 SUB_INVOICE_NOT_DRAFT unless a
+         *     draft. Records invoice.voided. Needs X-CSRF-Token.
+         */
+        readonly post: operations["voidOpsInvoice"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/clinics/{clinic_id}/invoices": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Draft a clinic's month again
+         * @description M8-P5 rule 5. Builds the month's draft as the month-end job does: from the clinic's
+         *     own subscription and ledger only. 409 SUB_NOTHING_TO_INVOICE if the month already has
+         *     an open invoice or there is nothing to charge. Records invoice.drafted. Needs
+         *     X-CSRF-Token.
+         */
+        readonly post: operations["draftOpsInvoice"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -6790,7 +6963,7 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        readonly NotificationKind: "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.arrived" | "message.failed" | "staff.joined" | "schedule.bookings_to_move" | "booking.requested";
+        readonly NotificationKind: "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.arrived" | "message.failed" | "staff.joined" | "schedule.bookings_to_move" | "booking.requested" | "invoice.issued";
         readonly Notification: {
             /** Format: uuid */
             readonly id: string;
@@ -7103,6 +7276,113 @@ export interface components {
          * @enum {string}
          */
         readonly Plan: "SOLO" | "CLINIC" | "PLUS";
+        /**
+         * @description M8-P5. DRAFT and VOID are seen by ops only.
+         * @enum {string}
+         */
+        readonly InvoiceStatus: "DRAFT" | "ISSUED" | "PAID" | "VOID";
+        readonly InvoiceLine: {
+            readonly position: number;
+            /** @enum {string} */
+            readonly kind: "SUBSCRIPTION" | "WHATSAPP" | "SMS" | "MARKUP";
+            readonly description: string;
+            /** @description Days of the plan, messages (SMS segments), or 1 for the markup */
+            readonly quantity: number;
+            readonly amount_paise: number;
+        };
+        /**
+         * @description M8-P5. MediEase's monthly invoice to the clinic: the plan, messaging usage at cost and
+         *     the markup. Prices include GST; MediEase has no GSTIN yet, so there is no tax line (Q5).
+         */
+        readonly Invoice: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly period: string;
+            /** @description The period in words, e.g. "December 2026" */
+            readonly month: string;
+            readonly status: components["schemas"]["InvoiceStatus"];
+            /** @enum {string} */
+            readonly plan: "SOLO" | "CLINIC" | "PLUS";
+            readonly plan_name: string;
+            /** @description ME/2026-27/0001 once issued */
+            readonly number: string | null;
+            readonly total_paise: number;
+            /** @constant */
+            readonly prices_include_gst: true;
+            readonly lines: readonly components["schemas"]["InvoiceLine"][];
+            /** Format: date-time */
+            readonly issued_at: string | null;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        readonly InvoiceList: {
+            readonly items: readonly components["schemas"]["Invoice"][];
+        };
+        /** @description M8-P5. An invoice as ops see it, with the checks and the UPI reference. */
+        readonly OpsInvoice: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly period: string;
+            readonly month: string;
+            readonly status: components["schemas"]["InvoiceStatus"];
+            /** @enum {string} */
+            readonly plan: "SOLO" | "CLINIC" | "PLUS";
+            readonly plan_name: string;
+            readonly number: string | null;
+            readonly total_paise: number;
+            /** @constant */
+            readonly prices_include_gst: true;
+            readonly lines: readonly components["schemas"]["InvoiceLine"][];
+            /** Format: date-time */
+            readonly issued_at: string | null;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly paid_reference: string | null;
+            /** @description The month's delivered or sent messages whose cost is still unknown */
+            readonly unpriced_messages: number;
+            /** @description Priced messages missing from the usage ledger; anything but 0 is a fault */
+            readonly unrecorded_messages: number;
+            /** Format: date-time */
+            readonly voided_at: string | null;
+        };
+        readonly OpsInvoiceSummary: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly clinic_id: string;
+            readonly clinic_name: string;
+            readonly period: string;
+            readonly month: string;
+            readonly status: components["schemas"]["InvoiceStatus"];
+            /** @enum {string} */
+            readonly plan: "SOLO" | "CLINIC" | "PLUS";
+            readonly number: string | null;
+            readonly total_paise: number;
+            readonly unpriced_messages: number;
+            readonly unrecorded_messages: number;
+            /** Format: date-time */
+            readonly issued_at: string | null;
+            /** Format: date-time */
+            readonly paid_at: string | null;
+        };
+        readonly OpsInvoiceList: {
+            readonly items: readonly components["schemas"]["OpsInvoiceSummary"][];
+        };
+        readonly InvoicePaidInput: {
+            /** @description The UPI reference */
+            readonly reference: string;
+        };
+        readonly InvoiceDraftInput: {
+            readonly period: string;
+        };
         readonly PlanInput: {
             readonly plan: components["schemas"]["Plan"];
         };
@@ -12747,6 +13027,77 @@ export interface operations {
             readonly 422: components["responses"]["ConflictError"];
         };
     };
+    readonly listClinicInvoices: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Invoices */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["InvoiceList"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+        };
+    };
+    readonly getClinicInvoice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path: {
+                readonly invoice_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The invoice */
+            readonly 200: {
+                headers: {
+                    readonly "X-Request-ID": components["headers"]["RequestId"];
+                    readonly "Cache-Control": components["headers"]["NoStore"];
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            readonly 400: components["responses"]["PermissionError"];
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
     readonly getClinicSubscription: {
         readonly parameters: {
             readonly query?: never;
@@ -12809,6 +13160,203 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["AuthError"];
+        };
+    };
+    readonly listOpsInvoices: {
+        readonly parameters: {
+            readonly query?: {
+                readonly period?: string;
+            };
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Invoices */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OpsInvoiceList"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 422: components["responses"]["AuthError"];
+        };
+    };
+    readonly getOpsInvoice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly invoice_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The invoice */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OpsInvoice"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly issueOpsInvoice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly invoice_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The invoice as it now is */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OpsInvoice"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["AuthError"];
+        };
+    };
+    readonly markOpsInvoicePaid: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly invoice_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["InvoicePaidInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The invoice as it now is */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OpsInvoice"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["AuthError"];
+        };
+    };
+    readonly voidOpsInvoice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly invoice_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The invoice as it now is */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OpsInvoice"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["AuthError"];
+        };
+    };
+    readonly draftOpsInvoice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                /** @description The clinic an ops request is about (ops users have no membership to infer). */
+                readonly clinic_id: components["parameters"]["ClinicPath"];
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["InvoiceDraftInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The new draft */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OpsInvoice"];
                 };
             };
             readonly 401: components["responses"]["AuthError"];

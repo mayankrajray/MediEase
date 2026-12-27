@@ -110,3 +110,21 @@ def staff_invite(name: str, clinic_name: str, role_label: str, link: str) -> Ren
             [html.escape(hello), html.escape(invited), *lines], ("Accept the invitation", link)
         ),
     )
+
+
+def invoice_issued(
+    name: str, clinic_name: str, number: str, month: str, total: str, link: str
+) -> Rendered:
+    """M8-P5 (Q5, Q8): MediEase issued the clinic's monthly invoice; prices include GST."""
+    hello = f"Hello {name},"
+    issued = f"MediEase invoice {number} for {clinic_name}, {month}, is ready: {total}."
+    lines = [
+        "Prices include GST. Pay by UPI and keep the reference; MediEase marks the invoice paid"
+        " when the payment arrives.",
+        "Open the link to see each line and download the invoice.",
+    ]
+    return Rendered(
+        subject=f"MediEase invoice {number} for {month}",
+        text="\n\n".join([hello, issued, link, *lines, "MediEase"]),
+        html=_page([html.escape(hello), html.escape(issued), *lines], ("See the invoice", link)),
+    )

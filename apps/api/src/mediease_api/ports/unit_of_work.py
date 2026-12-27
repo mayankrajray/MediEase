@@ -27,6 +27,7 @@ from mediease_api.ports.booking import BookingRequestLookup, BookingRequestRepos
 from mediease_api.ports.dashboard import DashboardReads
 from mediease_api.ports.directory import DirectoryReader
 from mediease_api.ports.invoicing import (
+    InvoiceLookup,
     InvoiceRepository,
     InvoiceSeries,
     RateRepository,
@@ -245,6 +246,11 @@ class UnitOfWork(Protocol):
     @property
     def invoice_series(self) -> InvoiceSeries:
         """M8-P5: invoice numbers, one series per financial year (platform data)."""
+        ...
+
+    @property
+    def invoice_lookup(self) -> InvoiceLookup:
+        """M8-P5: every clinic's invoices for ops (a reviewed cross-clinic read)."""
         ...
 
     @property

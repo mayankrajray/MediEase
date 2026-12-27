@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID
@@ -10,6 +11,7 @@ from uuid import UUID
 from mediease_api.domain.invoicing.invoice import Invoice, InvoiceStatus
 from mediease_api.domain.invoicing.rates import RateBook
 from mediease_api.domain.invoicing.usage import UsageEntry
+from mediease_api.domain.subscriptions.subscription import Plan
 
 
 class RateRepository(Protocol):
@@ -53,6 +55,38 @@ class InvoiceRepository(Protocol):
 
     def list(self, statuses: Sequence[InvoiceStatus]) -> Sequence[Invoice]:
         """Newest month first."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class InvoiceSummary:
+    """One invoice as the ops list shows it: no lines, the clinic's name."""
+
+    invoice_id: UUID
+    clinic_id: UUID
+    clinic_name: str
+    period: str
+    status: InvoiceStatus
+    plan: Plan
+    number: str | None
+    total_paise: int
+    unpriced_messages: int
+    unrecorded_messages: int
+    issued_at: datetime | None
+    paid_at: datetime | None
+
+
+class InvoiceLookup(Protocol):
+    """Reviewed cross-clinic read (M8-P5): ops work on every clinic's invoices. It returns the
+    clinic of an invoice and summaries (amounts, states, the clinic's name), never a patient or a
+    message; each invoice is then read and changed through its clinic's repository."""
+
+    def clinic_of(self, invoice_id: UUID) -> UUID | None: ...
+
+    def summaries(
+        self, *, period: str | None, statuses: Sequence[InvoiceStatus]
+    ) -> Sequence[InvoiceSummary]:
+        """Newest month first, then by clinic name."""
         ...
 
 

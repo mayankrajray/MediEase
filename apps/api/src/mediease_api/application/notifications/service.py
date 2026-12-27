@@ -47,6 +47,7 @@ from mediease_api.domain.appointments.status import AppointmentSource
 from mediease_api.domain.booking.request import DecidedBy, RequestStatus
 from mediease_api.domain.clinics.clinic import Clinic
 from mediease_api.domain.identity.membership import MembershipStatus, Role
+from mediease_api.domain.invoicing.draft import month_name
 from mediease_api.domain.notifications.events import (
     AppointmentBooked,
     AppointmentCancelled,
@@ -56,6 +57,7 @@ from mediease_api.domain.notifications.events import (
     BookingRequestExpired,
     BookingsToMove,
     Event,
+    InvoiceIssued,
     MessageFailed,
     PatientArrived,
     PrescriptionIssued,
@@ -76,6 +78,7 @@ from mediease_api.domain.notifications.notification import (
     booking_requested_title,
     bookings_to_move_title,
     cancelled_title,
+    invoice_issued_title,
     message_failed_title,
     queue_link,
     rescheduled_title,
@@ -91,6 +94,9 @@ from mediease_api.ports.ids import IdPort
 from mediease_api.ports.unit_of_work import TenantRepositories, UnitOfWork
 
 logger = structlog.get_logger(__name__)
+
+# M8-P5: the owner's page of MediEase invoices (P6).
+INVOICES_LINK = "/settings/invoices"
 
 ROLE_WORDS = {Role.OWNER: "an owner", Role.DOCTOR: "a doctor", Role.FRONT_DESK: "front desk"}
 
@@ -229,6 +235,23 @@ class NotificationService:
                 | BookingRequestExpired(request_id=answered)
             ):
                 return self._booking_answered(uow, tenant, answered, now=now, request_id=request_id)
+            case InvoiceIssued(invoice_id=invoice_id):
+                # M8-P5 (Q8): the owners hear their invoice was issued; nobody else.
+                invoice = tenant.invoices.get(invoice_id)
+                if invoice is None or invoice.number is None:  # pragma: no cover - just issued
+                    return 0
+                return self._in_app(
+                    uow,
+                    tenant,
+                    NotificationKind.INVOICE_ISSUED,
+                    self._members(tenant, {Role.OWNER}),
+                    event_key=f"invoice.issued:{invoice.id}",
+                    title=invoice_issued_title(invoice.number, month_name(invoice.period)),
+                    link=INVOICES_LINK,
+                    entity=("invoice", invoice.id),
+                    now=now,
+                    actor=actor_user_id,
+                )
             case BookingsToMove(doctor_id=doctor_id, change_id=change_id, on_date=on_date):
                 return self._bookings_to_move(
                     uow, tenant, doctor_id, change_id, on_date, now=now, actor=actor_user_id

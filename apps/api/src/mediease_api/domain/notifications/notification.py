@@ -33,6 +33,8 @@ class NotificationKind(StrEnum):
     BOOKINGS_TO_MOVE = "schedule.bookings_to_move"
     # M6b-P4 (FR-BKG-03): a patient's online request for a time.
     BOOKING_REQUESTED = "booking.requested"
+    # M8-P5 (Q8): MediEase issued the clinic's monthly invoice; owners only.
+    INVOICE_ISSUED = "invoice.issued"
 
 
 class Channel(StrEnum):
@@ -61,6 +63,7 @@ KINDS: dict[NotificationKind, KindInfo] = {
     NotificationKind.STAFF_JOINED: KindInfo("Someone joined the team"),
     NotificationKind.BOOKINGS_TO_MOVE: KindInfo("Bookings need moving after a schedule change"),
     NotificationKind.BOOKING_REQUESTED: KindInfo("A patient asks for an appointment online"),
+    NotificationKind.INVOICE_ISSUED: KindInfo("MediEase issued the clinic's invoice"),
 }
 
 
@@ -135,6 +138,11 @@ def message_failed_title(patient: PatientRef) -> str:
 
 def staff_joined_title(person: PersonName, role: RoleLabel) -> str:
     return f"{person.text[:80]} joined the team as {role.text}"
+
+
+def invoice_issued_title(number: str, month: str) -> str:
+    """M8-P5: e.g. "MediEase invoice ME/2026-27/0001 for December 2026": a number and a month."""
+    return f"MediEase invoice {number[:30]} for {month[:20]}"
 
 
 def bookings_to_move_title(doctor: PersonName, count: int, on_date: date | None) -> str:

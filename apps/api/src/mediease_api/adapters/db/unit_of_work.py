@@ -29,6 +29,7 @@ from mediease_api.adapters.db.dashboard import SqlAlchemyDashboardReads
 from mediease_api.adapters.db.directory import SqlAlchemyDirectoryReader
 from mediease_api.adapters.db.fees import SqlAlchemyFeeRepository
 from mediease_api.adapters.db.invoicing import (
+    SqlAlchemyInvoiceLookup,
     SqlAlchemyInvoiceRepository,
     SqlAlchemyInvoiceSeries,
     SqlAlchemyRateRepository,
@@ -347,6 +348,8 @@ class _OpenUnit:
         # M8-P5: plan prices and the markup, and the invoice number series (platform data).
         self.rates = SqlAlchemyRateRepository(session)
         self.invoice_series = SqlAlchemyInvoiceSeries(session)
+        # Reviewed cross-clinic read: ops work on every clinic's invoices (summaries, IDs).
+        self.invoice_lookup = SqlAlchemyInvoiceLookup(session)
 
 
 class SqlAlchemyUnitOfWork:
@@ -423,6 +426,10 @@ class SqlAlchemyUnitOfWork:
     @property
     def invoice_series(self) -> SqlAlchemyInvoiceSeries:
         return self._require_open().invoice_series
+
+    @property
+    def invoice_lookup(self) -> SqlAlchemyInvoiceLookup:
+        return self._require_open().invoice_lookup
 
     @property
     def portal_lookup(self) -> SqlAlchemyPortalLookup:

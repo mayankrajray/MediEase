@@ -52,6 +52,13 @@ class StaffJoined:
 
 
 @dataclass(frozen=True, slots=True)
+class InvoiceIssued:
+    """M8-P5 (Q8): MediEase issued the clinic's monthly invoice; the owners are told."""
+
+    invoice_id: UUID
+
+
+@dataclass(frozen=True, slots=True)
 class BookingsToMove:
     """M6a-P8 (FR-APT-09): a schedule change closed sessions with live bookings.
 
@@ -97,4 +104,5 @@ Event = (
     | BookingRequested
     | BookingRequestAnswered
     | BookingRequestExpired
+    | InvoiceIssued
 )
