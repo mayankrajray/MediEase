@@ -40,7 +40,7 @@ dependencies = [
     # OCR. pdfium for the PDF text layer and page rendering (was dev-only since M4-P4), zxing-cpp
     # for the QR (dev-only since M7a-P1), and Pillow (already installed through WeasyPrint, now
     # named because the reader decodes JPEG and PNG with it under a pixel cap).
-    "pypdfium2==5.14.0",
+    "pypdfium2==5.16.0",
     "zxing-cpp==3.1.1",
     "pillow==13.0.0",
     # M7e-E3 (ADR-0025, design §1 decision 5): web push. pywebpush encrypts each message for the
