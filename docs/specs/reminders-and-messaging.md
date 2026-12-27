@@ -5,7 +5,7 @@
 | Requirements | FR-REM-01, 02, 04, 05, 06 (P5, behind a flag), 07; FR-MSG-01..05, 07; FR-APT-06; NFR-13 |
 | Milestone / phases | M5 / P1–P6 |
 | Status | Approved (developer sign-off 2026-10-18: the M5 plan with decisions 1A–5A and four refinements to the job queue, R9–R11 and R9a–R9e) |
-| Last updated | 2026-10-24 (M6a-P8: R21 appointment reminders and R22 the cancellation notice added, two templates, appointment reminders no longer out of scope); 2026-10-20 (M5-P6: R16 and §6 made precise for the screens; M5-P5: R14 and R18 made precise, R19 added for the SMS fallback; M5-P4: R2, R5 and R17 made precise; M5-P3: R15 rewritten — WhatsApp has no status lookup; M5-P2: R6 names P2's keys and the unknown-outcome rule; earlier: approved; §3 job lifecycle gains `cancelled` and drops `failed`; R9–R11 made precise; R9a–R9e, AC8–AC11 added) |
+| Last updated | 2026-12-26 (#120: R17's reminder filter); 2026-10-24 (M6a-P8: R21 appointment reminders and R22 the cancellation notice added, two templates, appointment reminders no longer out of scope); 2026-10-20 (M5-P6: R16 and §6 made precise for the screens; M5-P5: R14 and R18 made precise, R19 added for the SMS fallback; M5-P4: R2, R5 and R17 made precise; M5-P3: R15 rewritten — WhatsApp has no status lookup; M5-P2: R6 names P2's keys and the unknown-outcome rule; earlier: approved; §3 job lifecycle gains `cancelled` and drops `failed`; R9–R11 made precise; R9a–R9e, AC8–AC11 added) |
 
 ## 1. Context
 Post-visit follow-up depends on memory (A14); patients forget follow-ups and vaccination dates
@@ -153,6 +153,11 @@ window the patient's own STOP message opens:
   visit on or after that date, ordered by oldest first. M5-P4: one row per patient (their latest
   overdue follow-up, from the latest issued version of its chain), the visit's date read in the
   clinic's time zone, paginated (`limit` 1–100, `offset`), with that chain's reminder status.
+  M6a-P6: `doctor_id` keeps one doctor's. #120: `reminder` keeps those whose reminder status is
+  `FAILED` (the reminder's or its message's), `NO_CONSENT` (`SKIPPED_NO_CONSENT`) or `NONE` (no
+  reminder); `CANCELLED` and the rest are only in the full list. Both filters apply before
+  paging. The page offers them as *Reminder* and, for the owner and front desk with more than one
+  doctor, *Doctor*.
 - **R18** Each message records `cost_paise` from a configurable price table by channel and category;
   the ops console aggregates per clinic per month. M5-P5 (decisions 5A–7A): the cost is
   `cost_millipaise` (integer, 1 paisa = 1,000; Meta's utility rate is 11.5 paise), from

@@ -27,6 +27,11 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #120: Follow-ups can be filtered by reminder (All reminders, Failed, No consent, None) and, for
+  the owner and front desk in a clinic with more than one doctor, by doctor, as the owner's mockup
+  draws them. `GET /api/v1/follow-ups/pending` gains `reminder` (`FAILED`, `NO_CONSENT`, `NONE`),
+  applied before paging so *Show more* continues the filtered list (contract 0.59.0). A doctor
+  keeps *Only my patients*. The sidebar and Today counts are unchanged.
 - #114 (M10-P5c): the owner's screens rebuilt to the developer's design
   (`mediease_owner_redesign.html`), in P5a's clinic frame. The owner's sidebar is grouped into
   hubs: Today, *Queue & Requests* (Queue, Booking requests), Patients, Follow-ups, *Billing*
