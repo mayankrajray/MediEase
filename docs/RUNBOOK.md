@@ -55,6 +55,7 @@ Severity levels: **SEV1** patient data at risk or clinics cannot work · **SEV2*
 42. Log review for personal data (M9-P3)
 43. Patient data requests: export and erasure (M9-P3)
 44. Onboarding rehearsal: a test clinic end to end in under 60 minutes (M9-P5)
+45. Monthly invoices to clinics: check, issue, mark paid (M8-P5, P6)
 
 ---
 
@@ -1393,3 +1394,42 @@ reads it. Rehearse on the production VM, as a real pilot would run, with **inven
 3. Take the test clinic out of sight: ops **Clinics → Suspend…** on its row, reason *Other* with
    the note "onboarding rehearsal". It disappears from search, its page and booking; its rows
    stay (clinics are not deleted).
+
+### 45. Monthly invoices to clinics: check, issue, mark paid (M8-P5, P6)
+
+MediEase's own invoice to each clinic: its plan's price and its messaging usage with the markup.
+Design: `docs/milestones/M8-multi-clinic-whatsapp.md` §P5, §P6. Prices include GST and no tax line
+is shown while MediEase has no GSTIN (Q5). Your own steps are in `docs/DEVELOPER_ACTIONS.md` §M8.
+
+**What happens by itself.** In the first hour of each month (the clinic's zone), the worker drafts
+every active clinic's invoice for the month that just ended (`schedule_invoice_drafts`, then one
+`draft_invoice` job per clinic). A month inside a clinic's trial has nothing to charge and gets no
+draft. Nothing is sent to anyone until ops issue it.
+
+**Each month, after the 1st:**
+1. Ops console → **Billing → Invoices**, the month at the top. Every clinic with something to
+   charge has a **Draft**.
+2. Open each draft. Read its lines and total. A warning ("not priced yet" or "missing from the
+   ledger") means stop: unpriced messages may still be priced by a late delivery report, and a
+   message missing from the ledger is a fault (log `invoice.unrecorded_messages`). Ask the agent
+   before issuing that one.
+3. **Preview PDF** shows it as the clinic will see it, marked "Draft — not issued".
+4. **Issue…** → *Issue the invoice*. It gets the next number of the financial year
+   (`ME/2026-27/0001`) and can no longer change. The clinic's owners get a notice in the app and an
+   email with the number, the month and the total.
+5. When the clinic's UPI payment arrives: open the invoice → **Mark paid…** → the UPI reference →
+   *Mark paid*. The owner sees "Paid on …, UPI ref …"; the audit log records the payment without
+   the reference.
+
+**A clinic not yet paying** (still choosing a plan after its trial): **Void…** its draft. Nobody is
+told. If it should be billed after all, open the void one and **Draft again**: the month is
+drafted afresh from the clinic's plan and ledger.
+
+**Checks:**
+- `make config-check` lists `INVOICE_SELLER_NAME`, `…_ADDRESS`, `…_EMAIL` and `INVOICE_UPI_ID`.
+  An unset UPI ID leaves "How to pay" off the owner's page and "Pay by UPI" off the PDF.
+- An issued invoice cannot be changed or voided (409 `SUB_INVOICE_NOT_DRAFT`); a correction
+  (credit note) is not built yet. Ask the agent.
+- The PDF of an issued, then a paid, invoice is rendered once and kept (`invoice/<clinic>/<id>/`
+  in blob storage); deleting those files only makes the next download render it again.
+
