@@ -420,6 +420,81 @@ def test_r17_pending_follow_ups_lists_overdue_patients_oldest_first(
     )
 
 
+def _reminder_row(
+    db: Engine, world: World, patient_id: str, rx_id: UUID, status: str, error: str | None = None
+) -> None:
+    """A follow-up reminder on ``rx_id``'s chain, already settled with ``status``."""
+    now = datetime.now(UTC)
+    with db.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO reminders (id, clinic_id, patient_id, doctor_id, kind, source,"
+                " source_id, follow_up_date, due_at, status, revision, error_code, cancelled_at,"
+                " created_at, updated_at)"
+                " SELECT :id, :clinic, :patient, p.doctor_id, 'FOLLOW_UP', 'PRESCRIPTION', p.id,"
+                " p.follow_up_date, :now, :status, 1, :error,"
+                " CASE WHEN :status = 'CANCELLED' THEN CAST(:now AS timestamptz) END, :now, :now"
+                " FROM prescriptions p WHERE p.id = :rx"
+            ),
+            {
+                "id": new_id(),
+                "clinic": world.a.clinic.id,
+                "patient": patient_id,
+                "rx": rx_id,
+                "status": status,
+                "error": error,
+                "now": now,
+            },
+        )
+
+
+def test_120_pending_follow_ups_filter_by_reminder_status_before_paging(
+    world: World, db: Engine, uow_factory: UowFactory
+) -> None:
+    from tests.integration.test_appointments_http import _patient
+
+    desk = world.client_for(world.a.desk)
+    names = ("Asha Rao", "Bina Shah", "Chitra Das", "Divya Jain", "Esha Pal")
+    failed, failed_too, no_consent, cancelled, none = (_patient(desk, n) for n in names)
+    for days, patient in enumerate((failed, failed_too, no_consent, cancelled, none)):
+        rx = _past_prescription(uow_factory, world, patient, days_ago=40 - days, follow_up_after=5)
+        status = {
+            failed: "FAILED",
+            failed_too: "FAILED",
+            no_consent: "SKIPPED_NO_CONSENT",
+            cancelled: "CANCELLED",
+        }.get(patient)
+        if status is not None:
+            _reminder_row(db, world, patient, rx, status, "REM_CLINIC_PHONE_MISSING")
+
+    def listed(query: str) -> list[str]:
+        resp = desk.get(f"/api/v1/follow-ups/pending?limit=100{query}")
+        assert resp.status_code == 200, resp.get_json()
+        return [i["patient_id"] for i in resp.get_json()["items"]]
+
+    ours = {failed, failed_too, no_consent, cancelled, none}
+    assert [p for p in listed("") if p in ours] == [failed, failed_too, no_consent, cancelled, none]
+    assert [p for p in listed("&reminder=FAILED") if p in ours] == [failed, failed_too]
+    assert [p for p in listed("&reminder=NO_CONSENT") if p in ours] == [no_consent]
+    assert [p for p in listed("&reminder=NONE") if p in ours] == [none]
+    # Q1: a cancelled reminder is in no filter, only in the full list.
+    assert all(cancelled not in listed(f"&reminder={f}") for f in ("FAILED", "NO_CONSENT", "NONE"))
+
+    # Paging counts matching rows only, and the doctor filter combines with it.
+    every_failed = listed("&reminder=FAILED")
+    second = desk.get("/api/v1/follow-ups/pending?reminder=FAILED&limit=1&offset=1").get_json()
+    assert [i["patient_id"] for i in second["items"]] == every_failed[1:2]
+    mine = listed(f"&reminder=FAILED&doctor_id={world.a.doctor.id}")
+    assert [p for p in mine if p in ours] == [failed, failed_too]
+
+    bad = desk.get("/api/v1/follow-ups/pending?reminder=failed")
+    assert bad.status_code == 422
+    assert bad.get_json()["error"]["code"] == "REQ_VALIDATION_FAILED"
+    # Another clinic's desk sees none of them, filtered or not (ADR-0003).
+    other = world.client_for(world.b.desk)
+    assert other.get("/api/v1/follow-ups/pending?reminder=FAILED").get_json()["items"] == []
+
+
 # --- Automatic no-show (appointments R10, decision 4A) ------------------------------------------
 
 

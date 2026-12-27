@@ -4072,7 +4072,10 @@ export interface paths {
          * @description FR-REM-07; spec R17. One row per patient (their latest overdue follow-up), oldest
          *     follow-up date first. `reminder_status` is that chain's latest reminder's visible status.
          *     Permission REMINDERS_SCHEDULE. M6a-P6: doctor_id keeps one doctor's follow-ups (the
-         *     Doctor workspace's "My follow-ups").
+         *     Doctor workspace's "My follow-ups"). #120: reminder keeps those whose reminder_status
+         *     matches: FAILED (the reminder's or its message's failure), NO_CONSENT
+         *     (SKIPPED_NO_CONSENT) or NONE (no reminder). Both filter before limit and offset; an
+         *     unknown value answers 422 REQ_VALIDATION_FAILED.
          */
         readonly get: operations["listPendingFollowUps"];
         readonly put?: never;
@@ -15488,6 +15491,7 @@ export interface operations {
         readonly parameters: {
             readonly query?: {
                 readonly doctor_id?: string;
+                readonly reminder?: "FAILED" | "NO_CONSENT" | "NONE";
                 readonly limit?: number;
                 readonly offset?: number;
             };

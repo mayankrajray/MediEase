@@ -36,7 +36,7 @@ from mediease_api.domain.shared.errors import InvalidValue, NotFound
 from mediease_api.domain.shared.time import local_date
 from mediease_api.ports.clock import ClockPort
 from mediease_api.ports.ids import IdPort
-from mediease_api.ports.reminders import PendingFollowUp, ReminderRead
+from mediease_api.ports.reminders import PendingFollowUp, ReminderFilter, ReminderRead
 from mediease_api.ports.unit_of_work import TenantRepositories, UnitOfWork
 
 logger = structlog.get_logger(__name__)
@@ -201,7 +201,13 @@ class ListPatientMessages(_UseCase):
 
 class ListPendingFollowUps(_UseCase):
     def execute(
-        self, ctx: RequestContext, *, limit: int, offset: int, doctor_id: UUID | None = None
+        self,
+        ctx: RequestContext,
+        *,
+        limit: int,
+        offset: int,
+        doctor_id: UUID | None = None,
+        reminder: ReminderFilter | None = None,
     ) -> Sequence[PendingFollowUp]:
         if not 1 <= limit <= PENDING_MAX_LIMIT:
             raise InvalidValue("limit", f"must be 1-{PENDING_MAX_LIMIT}")
@@ -217,4 +223,5 @@ class ListPendingFollowUps(_UseCase):
                 limit=limit,
                 offset=offset,
                 doctor_id=doctor_id,
+                reminder=reminder,
             )

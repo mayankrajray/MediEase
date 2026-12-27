@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Protocol
 from uuid import UUID
 
@@ -23,6 +24,19 @@ class ReminderRead:
     def visible_status(self) -> str:
         """FR-REM-05: the message's status once sent, else the reminder's own."""
         return self.message_status or self.reminder.status.value
+
+
+class ReminderFilter(StrEnum):
+    """#120: which pending follow-ups to list, by their ``reminder_status``.
+
+    ``FAILED`` is the reminder's or its message's failure; ``NO_CONSENT`` is
+    ``SKIPPED_NO_CONSENT``; ``NONE`` is no reminder at all. ``CANCELLED`` and the rest are only
+    in the unfiltered list.
+    """
+
+    FAILED = "FAILED"
+    NO_CONSENT = "NO_CONSENT"
+    NONE = "NONE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,8 +87,10 @@ class ReminderRepository(Protocol):
         limit: int,
         offset: int,
         doctor_id: UUID | None = None,
+        reminder: ReminderFilter | None = None,
     ) -> Sequence[PendingFollowUp]:
-        """Oldest first; ``doctor_id`` keeps one doctor's (M6a-P6)."""
+        """Oldest first; ``doctor_id`` keeps one doctor's (M6a-P6), ``reminder`` those whose
+        reminder status matches (#120). Both filter before ``limit`` and ``offset``."""
         ...
 
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.58.0
+  version: 0.59.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -7879,7 +7879,10 @@ paths:
         FR-REM-07; spec R17. One row per patient (their latest overdue follow-up), oldest
         follow-up date first. `reminder_status` is that chain's latest reminder's visible status.
         Permission REMINDERS_SCHEDULE. M6a-P6: doctor_id keeps one doctor's follow-ups (the
-        Doctor workspace's "My follow-ups").
+        Doctor workspace's "My follow-ups"). #120: reminder keeps those whose reminder_status
+        matches: FAILED (the reminder's or its message's failure), NO_CONSENT
+        (SKIPPED_NO_CONSENT) or NONE (no reminder). Both filter before limit and offset; an
+        unknown value answers 422 REQ_VALIDATION_FAILED.
       security:
         - sessionCookie: []
       parameters:
@@ -7889,6 +7892,10 @@ paths:
           in: query
           required: false
           schema: {type: string, format: uuid}
+        - name: reminder
+          in: query
+          required: false
+          schema: {type: string, enum: [FAILED, NO_CONSENT, NONE]}
         - name: limit
           in: query
           required: false

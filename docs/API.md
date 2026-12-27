@@ -696,7 +696,7 @@ never reaches the logs. Audit: `patient_link.opened`, `.challenge_failed`, `.loc
 |---|---|---|---|
 | GET/POST | `/api/v1/patients/{patient_id}/reminders` | List / schedule | FR-REM-02 |
 | PATCH | `/api/v1/reminders/{reminder_id}` | Reschedule / cancel | FR-REM-02 |
-| GET | `/api/v1/follow-ups/pending` | Overdue follow-ups; from M6a-P6 `doctor_id` keeps one doctor's | FR-REM-07, FR-UX-02 |
+| GET | `/api/v1/follow-ups/pending` | Overdue follow-ups; from M6a-P6 `doctor_id` keeps one doctor's; from #120 `reminder` (`FAILED`, `NO_CONSENT`, `NONE`) keeps those whose reminder status matches | FR-REM-07, FR-UX-02 |
 | GET | `/api/v1/patients/{patient_id}/messages` | Message history (status only) | FR-MSG-04 |
 | GET | `/webhooks/whatsapp` | Meta verification challenge | FR-MSG-03 |
 | POST | `/webhooks/whatsapp` | Status + inbound (signature verified) | FR-MSG-03/05 |

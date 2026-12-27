@@ -24,7 +24,7 @@ from mediease_api.domain.reminders.reminder import (
     ReminderSource,
     ReminderStatus,
 )
-from mediease_api.ports.reminders import PendingFollowUp, ReminderRead
+from mediease_api.ports.reminders import PendingFollowUp, ReminderFilter, ReminderRead
 
 
 def _write(row: ReminderRow, reminder: Reminder) -> None:
@@ -85,6 +85,7 @@ _NOT_SEEN_SINCE = """
 _PENDING = text(
     _LATEST_OVERDUE
     + """
+    SELECT * FROM (
     SELECT l.id, l.visit_id, l.patient_id, l.doctor_id, l.follow_up_date,
            pt.code, pt.full_name,
            (SELECT coalesce(m.status, r.status)
@@ -102,10 +103,22 @@ _PENDING = text(
     + """
       -- M6a-P6 (decision 7A): the Doctor workspace's "my follow-ups".
       AND (CAST(:doctor AS uuid) IS NULL OR l.doctor_id = CAST(:doctor AS uuid))
-    ORDER BY l.follow_up_date, l.patient_id
+    ) pending
+    -- #120: the reminder filter, before paging so each page holds only matching rows.
+    WHERE CAST(:reminder AS text) IS NULL
+       OR (:reminder = 'NONE' AND pending.reminder_status IS NULL)
+       OR pending.reminder_status = CAST(:reminder_status AS text)
+    ORDER BY pending.follow_up_date, pending.patient_id
     LIMIT :limit OFFSET :offset
     """
 )
+
+# #120: the visible status each filter keeps (NONE keeps rows with no reminder at all).
+_FILTER_STATUS = {
+    ReminderFilter.FAILED: ReminderStatus.FAILED.value,
+    ReminderFilter.NO_CONSENT: ReminderStatus.SKIPPED_NO_CONSENT.value,
+    ReminderFilter.NONE: None,
+}
 
 # M10-P5a: each listed patient's latest follow-up, past or ahead, not yet seen.
 _FOLLOW_UP_DATES = text(
@@ -237,6 +250,7 @@ class SqlAlchemyReminderRepository(TenantScopedRepository[ReminderRow]):
         limit: int,
         offset: int,
         doctor_id: UUID | None = None,
+        reminder: ReminderFilter | None = None,
     ) -> Sequence[PendingFollowUp]:
         rows = self._session.execute(
             _PENDING,
@@ -247,6 +261,8 @@ class SqlAlchemyReminderRepository(TenantScopedRepository[ReminderRow]):
                 "limit": limit,
                 "offset": offset,
                 "doctor": doctor_id,
+                "reminder": reminder.value if reminder is not None else None,
+                "reminder_status": _FILTER_STATUS[reminder] if reminder is not None else None,
             },
         )
         return [
