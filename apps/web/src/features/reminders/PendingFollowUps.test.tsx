@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PATIENT_ID, renderInWorkspace } from "@/features/patients/testing";
-import { DOCTOR_ID, SESSION_ID, appointment, session, today } from "@/features/queue/testing";
+import { DOCTOR_ID, SESSION_ID, appointment, doctor, session, today } from "@/features/queue/testing";
 import { resetRefreshState } from "@/lib/auth/refresh";
 import { apiError, json, mockApi } from "@/test/api";
 import { resetNavigation } from "@/test/navigation";
@@ -104,5 +104,66 @@ describe("pending follow-ups (FR-REM-07, R17; M5-P6 decision 4A)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Ref: test-ref");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No follow-ups are overdue.")).toBeInTheDocument();
+  });
+});
+
+describe("pending follow-ups filters (#120, FR-REM-07)", () => {
+  const OTHER_DOCTOR = "0192f0a0-0000-7000-8000-0000000001b2";
+
+  it("the reminder filter asks the API from the first page, and an empty answer says the filters match nothing", async () => {
+    const api = mockApi({
+      ...reminderRoutes,
+      [PENDING]: [
+        () => json(200, { items: [pending()], limit: 50, offset: 0 }),
+        () => json(200, { items: [], limit: 50, offset: 0 }),
+      ],
+    });
+    renderInWorkspace(<PendingFollowUps />);
+    await heading();
+    await screen.findByRole("row", { name: /Bina Shah/ }, { timeout: 5000 });
+
+    const select = screen.getByRole("combobox", { name: "Reminder" });
+    expect([...(select as HTMLSelectElement).options].map((o) => o.text)).toEqual(["All reminders", "Failed", "No consent", "None"]);
+    fireEvent.change(select, { target: { value: "FAILED" } });
+
+    expect(await screen.findByText("No overdue follow-ups match these filters.", {}, { timeout: 5000 })).toBeInTheDocument();
+    const calls = api.calls.filter((c) => c.path === "/api/v1/follow-ups/pending");
+    expect(calls.map((c) => [c.search.get("reminder"), c.search.get("offset")])).toEqual([
+      [null, "0"],
+      ["FAILED", "0"],
+    ]);
+  });
+
+  it("with several doctors the front desk can keep one doctor's, and Show more keeps both filters", async () => {
+    const full = Array.from({ length: 50 }, (_, i) =>
+      pending({ patient_id: `p-${i}`, patient_name: `Patient ${i}`, patient_code: `SC-${i}`, reminder_status: null }),
+    );
+    const api = mockApi({
+      ...reminderRoutes,
+      "GET /api/v1/clinic/doctors": () =>
+        json(200, { items: [doctor(), doctor({ id: OTHER_DOCTOR, display_name: "Dr Ravi Menon" })] }),
+      [PENDING]: (call) => json(200, { items: call.search.get("offset") === "0" ? full : [], limit: 50, offset: 0 }),
+    });
+    renderInWorkspace(<PendingFollowUps />);
+    await heading();
+
+    const doctors = await screen.findByRole("combobox", { name: "Doctor" }, { timeout: 5000 });
+    fireEvent.change(doctors, { target: { value: OTHER_DOCTOR } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Reminder" }), { target: { value: "NONE" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Show more" }, { timeout: 5000 }));
+
+    await waitFor(() => expect(api.calls.at(-1)?.search.get("offset")).toBe("50"));
+    const last = api.calls.at(-1);
+    expect([last?.search.get("doctor_id"), last?.search.get("reminder")]).toEqual([OTHER_DOCTOR, "NONE"]);
+  }, 15_000);
+
+  it("with one doctor there is no doctor filter", async () => {
+    mockApi({ ...reminderRoutes, [PENDING]: () => json(200, { items: [pending()], limit: 50, offset: 0 }) });
+    renderInWorkspace(<PendingFollowUps />);
+    await heading();
+    await screen.findByRole("row", { name: /Bina Shah/ }, { timeout: 5000 });
+
+    expect(screen.queryByRole("combobox", { name: "Doctor" })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Reminder" })).toHaveValue("");
   });
 });

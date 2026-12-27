@@ -4,7 +4,7 @@
  * reaches the screen raw: an unknown one gets a general sentence.
  */
 
-import type { PatientMessage, ReminderStatus } from "./api";
+import type { PatientMessage, ReminderFilter, ReminderStatus } from "./api";
 
 export const REMINDER_STATUS_LABELS: Record<ReminderStatus, string> = {
   SCHEDULED: "Scheduled",
@@ -16,6 +16,13 @@ export const REMINDER_STATUS_LABELS: Record<ReminderStatus, string> = {
   SKIPPED_NO_CONSENT: "Not sent: no consent",
   // M7e-E4: no WhatsApp consent, but the patient's MediEase app account was reminded.
   SENT_IN_APP: "Sent in the app",
+};
+
+/** #120: the Follow-ups page's reminder filter, as the developer's mockup words it. */
+export const REMINDER_FILTER_LABELS: Record<ReminderFilter, string> = {
+  FAILED: "Failed",
+  NO_CONSENT: "No consent",
+  NONE: "None",
 };
 
 export const MESSAGE_STATUS_LABELS: Record<PatientMessage["status"], string> = {

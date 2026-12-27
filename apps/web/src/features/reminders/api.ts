@@ -18,6 +18,9 @@ export type ReminderStatus = components["schemas"]["ReminderStatus"];
 export type PendingFollowUp = components["schemas"]["PendingFollowUp"];
 export type PatientMessage = components["schemas"]["PatientMessage"];
 
+/** #120: which pending follow-ups to list by their reminder; none means every one. */
+export type ReminderFilter = "FAILED" | "NO_CONSENT" | "NONE";
+
 /** One page of pending follow-ups (R17: 1-100 per request). */
 export const PENDING_PAGE = 50;
 
@@ -27,7 +30,7 @@ export interface ReminderApi {
   readonly schedule: (patientId: string, doctorId: string, followUpDate: string) => Promise<Reminder>;
   readonly move: (reminderId: string, followUpDate: string) => Promise<Reminder>;
   readonly cancel: (reminderId: string) => Promise<Reminder>;
-  readonly pending: (offset: number, doctorId?: string) => Promise<readonly PendingFollowUp[]>;
+  readonly pending: (offset: number, doctorId?: string, reminder?: ReminderFilter) => Promise<readonly PendingFollowUp[]>;
 }
 
 export function useReminderApi(): ReminderApi {
@@ -53,11 +56,11 @@ export function useReminderApi(): ReminderApi {
         (await sessionPatch("/api/v1/reminders/{reminder_id}", { follow_up_date: followUpDate, cancel: false }, reminder(id)))
           .data,
       cancel: async (id) => (await sessionPatch("/api/v1/reminders/{reminder_id}", { cancel: true }, reminder(id))).data,
-      pending: async (offset, doctorId) =>
+      pending: async (offset, doctorId, reminder) =>
         (
           await sessionGet("/api/v1/follow-ups/pending", {
             ...base,
-            query: { limit: String(PENDING_PAGE), offset: String(offset), doctor_id: doctorId },
+            query: { limit: String(PENDING_PAGE), offset: String(offset), doctor_id: doctorId, reminder },
           })
         ).data.items,
     };
