@@ -89,3 +89,25 @@ The rehearsal is yours: the agent prepared the steps and the clock. About 70 min
       `kesar-bagh-family-clinic`). Then `make demo-daily` shows what tonight's run would add.
 - [ ] **2. The timer**, one line at a time, as in RUNBOOK §37b. `systemctl list-timers mediease-demo-daily.timer` shows 00:05.
 - [ ] **3. The next morning:** `journalctl -u mediease-demo-daily -n 30` ends with `demo-daily: done`.
+
+## M8 — MediEase's invoices to clinics (P5 built 27 Dec 2026; P6 in progress; issue #122)
+
+What only you can do. The decisions are in `docs/milestones/M8-multi-clinic-whatsapp.md`
+(Q1-Q8, Q-P5-1..4, Q-P6-1..5); this list is what is left for you.
+
+- [ ] **1. GST, with your accountant.** MediEase has no GSTIN yet, so invoices say "Prices include
+      GST" and show no tax line (Q5), and usage is billed at its recorded cost plus 20% under the
+      same note (Q-P5-2). Confirm both are right for an unregistered business, and tell the agent
+      if not. Registering later means a tax invoice: GSTIN, SAC code, CGST/SGST or IGST.
+- [ ] **2. MediEase's details on the invoice** (Q-P6-1, once P6 is merged). On the VM, `nano .env`
+      and set `INVOICE_SELLER_NAME`, `INVOICE_SELLER_ADDRESS`, `INVOICE_SELLER_EMAIL` and
+      `INVOICE_UPI_ID` (the UPI ID clinics pay to). Then `make up` and `make config-check`, which
+      lists them. Never put the real values in the repo.
+- [ ] **3. Each month, after the 1st** (RUNBOOK, written in P6): in the ops console,
+      *Billing → Invoices*, check each draft (a warning on unpriced or unrecorded messages means
+      ask the agent first), issue it, and mark it paid with the UPI reference when the money
+      arrives. A clinic not yet paying: void its draft.
+- [ ] **4. The prices and the markup** are ₹2,000 / ₹3,500 / ₹5,000 a month and 20% from 1 Jan 2026
+      (migration 0045). To change them, ask the agent for a new row with the date it applies from;
+      past invoices keep the old prices.
+
