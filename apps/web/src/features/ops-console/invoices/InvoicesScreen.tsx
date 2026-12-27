@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ReceiptText } from "lucide-react";
+import { AlertTriangle, FilePlus2, ReceiptText } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import { cx } from "@/components/ui/cx";
@@ -12,6 +12,7 @@ import { sessionGet } from "@/lib/auth/refresh";
 import { formatPaise } from "@/lib/format/money";
 
 import { OpsHeading } from "../ui";
+import { DraftMonthDialog } from "./DraftMonthDialog";
 import { InvoiceInspector } from "./InvoiceInspector";
 
 export type OpsInvoiceSummary = components["schemas"]["OpsInvoiceSummary"];
@@ -45,7 +46,9 @@ export function StateBadge({ status }: { status: InvoiceStatus }) {
 /**
  * M8-P6 (FR-BIL-WA-02; Q8): *Billing → Invoices*. Every clinic's MediEase invoices for a month (the
  * latest with invoices first), each with its state, total and checks; the selected one in the
- * inspector with its lines, its PDF and the action its state allows. OPS_ADMIN, as the API.
+ * inspector with its lines, its PDF and the action its state allows. *Draft a month* drafts any
+ * month that has ended for one clinic (a month before the job ran, or after a void). OPS_ADMIN,
+ * as the API.
  */
 export function InvoicesScreen() {
   const { endSession } = useSession();
@@ -54,6 +57,7 @@ export function InvoicesScreen() {
   const [attempt, setAttempt] = useState(0);
   const [month, setMonth] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [drafting, setDrafting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,7 +98,22 @@ export function InvoicesScreen() {
             </select>
           </>
         )}
+        <button type="button" className="ops-invoice-primary" onClick={() => setDrafting(true)}>
+          <FilePlus2 aria-hidden="true" className="size-4" />
+          <span>Draft a month</span>
+        </button>
       </OpsHeading>
+      {drafting && (
+        <DraftMonthDialog
+          onClose={() => setDrafting(false)}
+          onDrafted={(invoice) => {
+            setDrafting(false);
+            setMonth(invoice.period);
+            setSelected(invoice.id);
+            reload();
+          }}
+        />
+      )}
 
       {load.status === "failed" ? (
         <ErrorNotice
@@ -117,7 +136,7 @@ export function InvoicesScreen() {
             <ReceiptText aria-hidden="true" className="size-6" />
           </div>
           <h2 className="text-lg font-semibold text-slate-900">No invoices yet.</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">After each month ends, a draft appears here for every active clinic with something to charge.</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">After each month ends, a draft appears here for every active clinic with something to charge. Use Draft a month for an earlier month.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
