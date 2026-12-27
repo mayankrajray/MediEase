@@ -1425,6 +1425,15 @@ draft. Nothing is sent to anyone until ops issue it.
 told. If it should be billed after all, open the void one and **Draft again**: the month is
 drafted afresh from the clinic's plan and ledger.
 
+**An earlier month** (one before invoicing started, or one the job missed): **Draft a month** at
+the top of *Billing → Invoices* → the clinic → one of the last 12 months that have ended → *Draft
+the invoice*. The screen moves to that month with the new draft open; check and issue it as above.
+Two limits: the clinic's *current* plan is charged for the whole month (plan changes are not
+kept), and only messages recorded in the usage ledger are charged (none before M8-P5). "Nothing was
+drafted" means the month already has an open invoice (void it first) or nothing to charge (a month
+in the trial). The current month is refused (422 `SUB_MONTH_NOT_ENDED`) until it ends in the
+clinic's zone.
+
 **Checks:**
 - `make config-check` lists `INVOICE_SELLER_NAME`, `…_ADDRESS`, `…_EMAIL` and `INVOICE_UPI_ID`.
   An unset UPI ID leaves "How to pay" off the owner's page and "Pay by UPI" off the PDF.
