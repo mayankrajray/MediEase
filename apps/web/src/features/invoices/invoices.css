@@ -1,0 +1,123 @@
+/* M8-P6: the owner's Invoices page, in the clinic frame's tokens (plain CSS, so patient pages are
+   unaffected). Light and dark through the same variables. */
+
+.invoice-pay {
+  border: 1px solid var(--color-brand-200);
+  border-radius: 0.75rem;
+  background-color: var(--color-brand-50);
+  padding: 0.875rem 1rem;
+  color: var(--color-slate-900);
+}
+
+.invoice-pay-title {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.invoice-upi {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.invoice-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.invoice-card {
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  padding: 1rem;
+}
+
+.invoice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.invoice-month {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+
+.invoice-number {
+  font-size: 0.875rem;
+  color: var(--color-slate-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice-state {
+  border-radius: 999px;
+  background-color: var(--color-slate-100);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-slate-800);
+}
+
+.invoice-state[data-paid] {
+  background-color: var(--color-emerald-50);
+  color: var(--color-emerald-900);
+}
+
+.invoice-lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.invoice-lines th,
+.invoice-lines td {
+  padding: 0.5rem 0.25rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.invoice-lines thead th {
+  border-bottom: 1px solid var(--color-line-strong);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-slate-700);
+}
+
+.invoice-lines tbody tr {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.invoice-lines tbody td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.invoice-num {
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice-lines tfoot th,
+.invoice-total {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--color-slate-900);
+}
+
+.invoice-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.invoice-gst {
+  font-size: 0.875rem;
+  color: var(--color-slate-700);
+}
