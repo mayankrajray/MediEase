@@ -27,6 +27,7 @@ from uuid import UUID
 import structlog
 
 from mediease_api.application.context import RequestInfo
+from mediease_api.application.invoicing.ledger import record_usage
 from mediease_api.application.messaging.opt_out import OptOutByReply
 from mediease_api.application.reminders.fallback import SmsFallback
 from mediease_api.domain.jobs.job import WEBHOOK_KIND, ClaimedJob, NewJob
@@ -245,6 +246,9 @@ class ProcessWebhookEvent:
         if not (changed or priced):
             return True
         tenant.messages.update(message)
+        if priced:
+            # M8-P5 rule 1: a billed message enters the usage ledger with its cost.
+            record_usage(uow, tenant, message, units=1, ids=self._ids, now=now)
         if message.cost_millipaise is None and message.delivered_at is not None:
             logger.info(
                 "message.unpriced",
