@@ -172,6 +172,11 @@ from mediease_api.application.invoicing.manage import (
     MarkInvoicePaid,
     VoidInvoice,
 )
+from mediease_api.application.invoicing.pdf import (
+    DownloadClinicInvoicePdf,
+    DownloadOpsInvoicePdf,
+    InvoiceFiles,
+)
 from mediease_api.application.jobs.purge import PurgeExpired
 from mediease_api.application.jobs.run import JobHandler, RunJob
 from mediease_api.application.jobs.schedule import ScheduleRecurring
@@ -397,6 +402,7 @@ from mediease_api.delivery.middleware import register_request_middleware
 from mediease_api.delivery.webhooks.whatsapp import create_whatsapp_webhook_blueprint
 from mediease_api.delivery.worker.heartbeat import beat
 from mediease_api.delivery.worker.loop import LockRenewer, Worker
+from mediease_api.domain.invoicing.document import DEFAULT_SELLER, Seller
 from mediease_api.domain.jobs.job import (
     APPLICATION_EMAIL_KIND,
     APPLICATION_PURGE_KIND,
@@ -490,6 +496,8 @@ class _UseCases:
     # M7e-E2 (ADR-0025): push devices' secrets at rest, and the key browsers subscribe with.
     push_cipher: TextCipherPort | None = None
     vapid_public_key: str = ""
+    # M8-P6 (Q-P6-1): MediEase as its invoices name it, from the INVOICE_* settings.
+    invoice_seller: Seller = DEFAULT_SELLER
 
     # --- M7e: web push devices (spec web-push) ---------------------------------------------------
     def push_config(self) -> GetPushConfig:
@@ -1329,6 +1337,17 @@ class _UseCases:
     def get_clinic_invoice(self) -> GetClinicInvoice:
         return GetClinicInvoice(uow=self._uow(), clock=self.clock, ids=self.ids)
 
+    def _invoice_files(self) -> InvoiceFiles:
+        return InvoiceFiles(
+            renderer=self.pdf_renderer, storage=self.blob_storage, seller=self.invoice_seller
+        )
+
+    def download_clinic_invoice_pdf(self) -> DownloadClinicInvoicePdf:
+        return DownloadClinicInvoicePdf(uow=self._uow(), files=self._invoice_files())
+
+    def download_ops_invoice_pdf(self) -> DownloadOpsInvoicePdf:
+        return DownloadOpsInvoicePdf(uow=self._uow(), files=self._invoice_files())
+
     # --- M6d-P6: reports on visits ------------------------------------------------------------
     def add_attachment(self) -> AddAttachment:
         return AddAttachment(
@@ -1815,6 +1834,12 @@ def create_app(
         vapid_public_key=settings.VAPID_PUBLIC_KEY,
         llm=llm or build_llm(settings),
         proposal_signer=HmacProposalSigner(signing_key),
+        invoice_seller=Seller(
+            name=settings.INVOICE_SELLER_NAME,
+            address=settings.INVOICE_SELLER_ADDRESS,
+            email=settings.INVOICE_SELLER_EMAIL,
+            upi_id=settings.INVOICE_UPI_ID,
+        ),
     )
 
     # static_folder=None: the API serves JSON only, so there is no static route
@@ -1859,7 +1884,7 @@ def create_app(
     app.register_blueprint(create_visits_blueprint(use_cases))
     app.register_blueprint(create_attachments_blueprint(use_cases))
     app.register_blueprint(create_subscriptions_blueprint(use_cases))
-    app.register_blueprint(create_invoices_blueprint(use_cases))
+    app.register_blueprint(create_invoices_blueprint(use_cases, use_cases.invoice_seller))
     app.register_blueprint(
         create_prescriptions_blueprint(use_cases, public_base_url=settings.PUBLIC_BASE_URL)
     )

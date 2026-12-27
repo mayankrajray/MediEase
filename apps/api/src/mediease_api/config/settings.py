@@ -219,6 +219,12 @@ class AppSettings(BaseSettings):
     # M9-P2: where the VM's watch (scripts/watch.sh) and `make alert-test` send operational alerts,
     # through the email settings above. Empty: alerts are only written to the watch's journal.
     OPS_ALERT_EMAIL: str = ""
+    # M8-P6 (Q-P6-1): MediEase's own details on its invoices to clinics; not secrets. An empty
+    # value is left off the invoice. The production values are the developer's (VM .env).
+    INVOICE_SELLER_NAME: str = Field(default="MediEase", min_length=1, max_length=100)
+    INVOICE_SELLER_ADDRESS: str = Field(default="", max_length=300)
+    INVOICE_SELLER_EMAIL: str = ""
+    INVOICE_UPI_ID: str = ""
     # The assistant's model (M7a-P2, ADR-0013, spec assistant R1). `console` answers by rules
     # (offline; refused in production); the others share one OpenAI-compatible adapter. Empty
     # LLM_BASE_URL / LLM_MODEL mean the provider's defaults (adapters/llm/openai_compatible.py).
@@ -266,6 +272,30 @@ class AppSettings(BaseSettings):
         value = value.strip()
         if value and not re.fullmatch(r"[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+", value):
             raise ValueError("must be one plain address like you@example.com, or empty")
+        return value
+
+    @field_validator("INVOICE_SELLER_EMAIL")
+    @classmethod
+    def _invoice_seller_email(cls, value: str) -> str:
+        value = value.strip()
+        if value and not re.fullmatch(r"[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+", value):
+            raise ValueError("must be one plain address like billing@example.com, or empty")
+        return value
+
+    @field_validator("INVOICE_UPI_ID")
+    @classmethod
+    def _invoice_upi_id(cls, value: str) -> str:
+        value = value.strip()
+        if value and not re.fullmatch(r"[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}", value):
+            raise ValueError("must be a UPI ID like name@bank, or empty")
+        return value
+
+    @field_validator("INVOICE_SELLER_NAME", "INVOICE_SELLER_ADDRESS")
+    @classmethod
+    def _invoice_text(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if any(ch in value for ch in "<>"):
+            raise ValueError("must be plain text")
         return value
 
     @field_validator("SMTP_HOST")

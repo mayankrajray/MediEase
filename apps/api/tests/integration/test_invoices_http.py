@@ -84,7 +84,7 @@ def test_rule_4_q7_q8_issuing_numbers_the_invoice_and_tells_the_owners(
     owner = world.client_for(world.a.owner)
     [mine] = owner.get(OWN).get_json()["items"]
     assert (mine["id"], mine["number"]) == (invoice_id, f"ME/{year}/0001")
-    assert "paid_reference" not in mine and "unrecorded_messages" not in mine
+    assert mine["paid_reference"] is None and "unrecorded_messages" not in mine
     assert owner.get(f"{OWN}/{invoice_id}").status_code == 200
     # Another clinic's owner cannot reach it (ADR-0003).
     assert world.client_for(world.b.owner).get(f"{OWN}/{invoice_id}").status_code == 404
@@ -156,6 +156,8 @@ def test_rule_5_paid_with_the_upi_reference_and_never_twice(
     assert "UPI" not in str(audit.metadata)
     [mine] = world.client_for(world.a.owner).get(OWN).get_json()["items"]
     assert mine["status"] == "PAID" and mine["paid_at"] is not None
+    # Q-P6-4: the owner sees the reference they paid with, to match their bank statement.
+    assert mine["paid_reference"] == "UPI-4021-7788"
 
 
 def test_rule_5_a_draft_is_voided_and_its_month_drafted_again_on_purpose(
@@ -184,3 +186,62 @@ def test_rule_5_a_draft_is_voided_and_its_month_drafted_again_on_purpose(
     ]
     assert actions == ["invoice.voided", "invoice.drafted"]
     assert ops.get(f"{OPS}/{UUID(int=1)}").status_code == 404
+
+
+# --- M8-P6: the PDF and whom to pay ---------------------------------------------------------------
+
+
+def _text(pdf: bytes) -> str:
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument(pdf)
+    try:
+        return "\n".join(doc[i].get_textpage().get_text_range() for i in range(len(doc)))
+    finally:
+        doc.close()
+
+
+def test_q_p6_1_the_owners_list_says_whom_to_pay(world: World) -> None:
+    body = world.client_for(world.a.owner).get(OWN).get_json()
+    assert body["payment"]["seller_name"] == "MediEase"
+    assert set(body["payment"]) == {"seller_name", "upi_id"}
+
+
+def test_q_p6_3_the_pdf_is_kept_per_state_and_a_draft_is_only_previewed(
+    world: World, uow_factory: UowFactory
+) -> None:
+    invoice_id = _draft(uow_factory, world.a.clinic.id)
+    ops, owner = world.client_for(world.ops), world.client_for(world.a.owner)
+    # A draft: ops preview it, marked; the owner cannot reach it.
+    preview = ops.get(f"{OPS}/{invoice_id}/invoice.pdf")
+    assert preview.status_code == 200 and preview.mimetype == "application/pdf"
+    assert "Draft" in _text(preview.data) and "not issued" in _text(preview.data)
+    assert owner.get(f"{OWN}/{invoice_id}/invoice.pdf").status_code == 404
+
+    _send(ops, "POST", f"{OPS}/{invoice_id}/issue")
+    first = owner.get(f"{OWN}/{invoice_id}/invoice.pdf")
+    assert first.status_code == 200, first.get_json()
+    text = _text(first.data)
+    year = financial_year(local_date(datetime.now(UTC), INVOICE_ZONE))
+    assert f"ME/{year}/0001" in text and "November 2026" in text
+    assert "Prices include GST." in text and world.a.clinic.name in text
+    assert "Draft" not in text
+    assert f"invoice-ME-{year}-0001.pdf" in first.headers["Content-Disposition"]
+    # Kept: the second download is the same file, for the owner and for ops.
+    assert owner.get(f"{OWN}/{invoice_id}/invoice.pdf").data == first.data
+    assert ops.get(f"{OPS}/{invoice_id}/invoice.pdf").data == first.data
+
+    _send(ops, "POST", f"{OPS}/{invoice_id}/mark-paid", {"reference": "UPI-77"})
+    paid = owner.get(f"{OWN}/{invoice_id}/invoice.pdf")
+    assert paid.data != first.data and "UPI ref UPI-77" in _text(paid.data)
+    # Another clinic's owner cannot reach it.
+    other = world.client_for(world.b.owner).get(f"{OWN}/{invoice_id}/invoice.pdf")
+    assert other.status_code == 404
+
+
+def test_q_p6_3_a_void_invoice_has_no_pdf(world: World, uow_factory: UowFactory) -> None:
+    invoice_id = _draft(uow_factory, world.a.clinic.id)
+    ops = world.client_for(world.ops)
+    _send(ops, "POST", f"{OPS}/{invoice_id}/void")
+    void = ops.get(f"{OPS}/{invoice_id}/invoice.pdf")
+    assert (void.status_code, _code(void)) == (409, "SUB_INVOICE_NOT_ISSUED")

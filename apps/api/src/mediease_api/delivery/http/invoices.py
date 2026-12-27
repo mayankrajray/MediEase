@@ -10,9 +10,12 @@
 | ``POST /api/v1/ops/clinics/{clinic_id}/invoices`` | ``@ops``: draft a month again; audited |
 | ``GET /api/v1/clinic/invoices`` | ``CLINIC_MANAGE`` (owners): issued and paid only |
 | ``GET /api/v1/clinic/invoices/{id}`` | ``CLINIC_MANAGE``: one, with its lines; a draft is 404 |
+| ``GET /api/v1/clinic/invoices/{id}/invoice.pdf`` | ``CLINIC_MANAGE``: its PDF (M8-P6) |
+| ``GET /api/v1/ops/invoices/{id}/invoice.pdf`` | ``@ops``: its PDF; a draft's is a preview |
 
-Prices include GST and no tax line is shown: MediEase has no GSTIN yet (Q5). The UPI reference is
-shown to ops only.
+Prices include GST and no tax line is shown: MediEase has no GSTIN yet (Q5). The owner sees the
+UPI reference of a paid invoice too (Q-P6-4); it never enters the audit log. The owner's list
+carries ``payment``: whom to pay and the UPI ID (Q-P6-1).
 """
 
 from __future__ import annotations
@@ -34,10 +37,17 @@ from mediease_api.application.invoicing.manage import (
     MarkInvoicePaid,
     VoidInvoice,
 )
+from mediease_api.application.invoicing.pdf import (
+    PDF_CONTENT_TYPE,
+    DownloadClinicInvoicePdf,
+    DownloadOpsInvoicePdf,
+    InvoicePdf,
+)
 from mediease_api.delivery.http.access import clinic, current_context, current_principal, ops
 from mediease_api.delivery.http.request_info import request_info
 from mediease_api.delivery.http.validation import parse_json
 from mediease_api.domain.identity.permissions import Permission
+from mediease_api.domain.invoicing.document import Seller
 from mediease_api.domain.invoicing.draft import month_name
 from mediease_api.domain.invoicing.invoice import Invoice
 from mediease_api.domain.subscriptions.subscription import PLAN_NAMES
@@ -45,6 +55,8 @@ from mediease_api.ports.invoicing import InvoiceSummary
 
 
 class InvoiceUseCases(Protocol):
+    def download_clinic_invoice_pdf(self) -> DownloadClinicInvoicePdf: ...
+    def download_ops_invoice_pdf(self) -> DownloadOpsInvoicePdf: ...
     def list_ops_invoices(self) -> ListOpsInvoices: ...
     def get_ops_invoice(self) -> GetOpsInvoice: ...
     def issue_invoice(self) -> IssueInvoice: ...
@@ -95,11 +107,11 @@ def invoice_body(invoice: Invoice, *, for_ops: bool) -> dict[str, Any]:
         ],
         "issued_at": _iso(invoice.issued_at),
         "paid_at": _iso(invoice.paid_at),
+        "paid_reference": invoice.paid_reference,
         "created_at": invoice.created_at.isoformat(),
     }
     if for_ops:
         body |= {
-            "paid_reference": invoice.paid_reference,
             "unpriced_messages": invoice.unpriced_messages,
             "unrecorded_messages": invoice.unrecorded_messages,
             "voided_at": _iso(invoice.voided_at),
@@ -125,7 +137,13 @@ def summary_body(summary: InvoiceSummary) -> dict[str, Any]:
     }
 
 
-def create_invoices_blueprint(use_cases: InvoiceUseCases) -> Blueprint:
+def _pdf(pdf: InvoicePdf) -> Response:
+    response = Response(pdf.data, mimetype=PDF_CONTENT_TYPE)
+    response.headers["Content-Disposition"] = f'inline; filename="{pdf.filename}"'
+    return response
+
+
+def create_invoices_blueprint(use_cases: InvoiceUseCases, seller: Seller) -> Blueprint:
     bp = Blueprint("invoices", __name__, url_prefix="/api/v1")
 
     @bp.after_request
@@ -179,12 +197,28 @@ def create_invoices_blueprint(use_cases: InvoiceUseCases) -> Blueprint:
     @clinic(Permission.CLINIC_MANAGE)
     def list_clinic_invoices() -> Response:
         items = use_cases.list_clinic_invoices().execute(current_context())
-        return jsonify({"items": [invoice_body(i, for_ops=False) for i in items]})
+        return jsonify(
+            {
+                "items": [invoice_body(i, for_ops=False) for i in items],
+                # Q-P6-1: whom to pay; an unset UPI ID is null.
+                "payment": {"seller_name": seller.name, "upi_id": seller.upi_id or None},
+            }
+        )
 
     @bp.get("/clinic/invoices/<uuid:invoice_id>")
     @clinic(Permission.CLINIC_MANAGE)
     def get_clinic_invoice(invoice_id: UUID) -> Response:
         invoice = use_cases.get_clinic_invoice().execute(current_context(), invoice_id)
         return jsonify(invoice_body(invoice, for_ops=False))
+
+    @bp.get("/clinic/invoices/<uuid:invoice_id>/invoice.pdf")
+    @clinic(Permission.CLINIC_MANAGE)
+    def download_clinic_invoice_pdf(invoice_id: UUID) -> Response:
+        return _pdf(use_cases.download_clinic_invoice_pdf().execute(current_context(), invoice_id))
+
+    @bp.get("/ops/invoices/<uuid:invoice_id>/invoice.pdf")
+    @ops
+    def download_ops_invoice_pdf(invoice_id: UUID) -> Response:
+        return _pdf(use_cases.download_ops_invoice_pdf().execute(invoice_id))
 
     return bp

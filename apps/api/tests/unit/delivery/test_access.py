@@ -222,6 +222,8 @@ EXPECTED_POLICIES = {
     "invoices.draft_invoice_again": (Access.OPS, None),
     "invoices.list_clinic_invoices": (Access.CLINIC, Permission.CLINIC_MANAGE),
     "invoices.get_clinic_invoice": (Access.CLINIC, Permission.CLINIC_MANAGE),
+    "invoices.download_clinic_invoice_pdf": (Access.CLINIC, Permission.CLINIC_MANAGE),
+    "invoices.download_ops_invoice_pdf": (Access.OPS, None),
     "listing.get_listing": (Access.CLINIC, Permission.CLINIC_VIEW),
     "listing.set_listing": (Access.CLINIC, Permission.CLINIC_MANAGE),
     "listing.set_visibility": (Access.CLINIC, Permission.CLINIC_MANAGE),
