@@ -12,7 +12,7 @@ Legend: `▶ ACTIVE` · `☐ todo` · `✅ done` · `⏸ blocked` · Requirement
 | Field | Value |
 |---|---|
 | Active milestone | **M8 — Multi-clinic WhatsApp and consolidated billing**, the phases that need no partner: P5, P6, P1 (issue #122, branch `m8/122-billing`; developer, 27 Dec 2026). M10 is done; M9's only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
-| Active phase | **M8-P5 — usage ledger and invoices** (built 27 Dec 2026; approved with the recommended answers to Q-P5-1..4): design `docs/milestones/M8-multi-clinic-whatsapp.md` §P5 |
+| Active phase | **M8-P6 — the invoice screens and the PDF** (planned 27 Dec 2026, waiting for the answers to Q-P6-1..5; P5 built): design `docs/milestones/M8-multi-clinic-whatsapp.md` §P6. Before it, **M8-P5 — usage ledger and invoices** (built 27 Dec 2026; approved with the recommended answers to Q-P5-1..4): design `docs/milestones/M8-multi-clinic-whatsapp.md` §P5 |
 | Design notes | `docs/milestones/M10-frontend-polish.md` (done); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 in `docs/milestones/M8-multi-clinic-whatsapp.md` (active: P5, P6, P1) |
 | Approved plan | `NEXT_STEPS_PLAN.md` §0 (M9-P2..P5); M9-P1, M7e, M7d, M7c and M7 below it as history. **The developer's own steps (VM, Console, accounts): `docs/DEVELOPER_ACTIONS.md`** |
 | Workflow | One issue, one branch, one PR per milestone; phases land as logical commits on that branch; PR is a draft until the milestone is done → CODEOWNERS review → maintainer merge (ADR-0010, ADR-0011) |
@@ -317,7 +317,7 @@ developer, 27 Dec 2026).
 | Phase | Scope | Status |
 |---|---|---|
 | M8-P5 | Plan prices and markup as data, append-only usage ledger, monthly invoice drafts, issue / paid / void, the HTTP API | ✅ 27 Dec 2026: built (migrations 0045-0047, contract 0.60.0), on PR #123 |
-| M8-P6 | Owner billing page, ops billing console, invoice PDF | ☐ |
+| M8-P6 | Owner billing page, ops billing console, invoice PDF | ▶ 27 Dec 2026: planned, waiting for approval |
 | M8-P1 | Per-clinic WhatsApp connections (entered by ops), encrypted tokens, sender lookup with the fallback | ☐ |
 | M8-P2..P4 | Signup, templates, webhook routing, per-clinic STOP | ⏸ needs the partner (L-08) |
 
