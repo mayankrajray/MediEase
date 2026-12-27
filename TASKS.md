@@ -12,7 +12,7 @@ Legend: `▶ ACTIVE` · `☐ todo` · `✅ done` · `⏸ blocked` · Requirement
 | Field | Value |
 |---|---|
 | Active milestone | **None in code.** M10 — Frontend polish is done (every phase merged, the last in PR #115 on 26 Dec 2026). M9's code is done and merged; its only open item is the developer's onboarding rehearsal (M9-P5, their timed run). The next milestone is the developer's choice |
-| Active phase | **None.** Next, outside the milestones (developer, 26 Dec 2026): closing M10 on this board (#116), the dependency updates, then the follow-ups reminder filter left out of M10-P5c (Q3) |
+| Active phase | **None.** Next, outside the milestones (developer, 26 Dec 2026): the dependency updates (#118, PR #119), then the follow-ups reminder filter left out of M10-P5c (Q3) |
 | Design notes | `docs/milestones/M10-frontend-polish.md` (done); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 designed in `docs/milestones/M8-multi-clinic-whatsapp.md` (skipped for now by the developer) |
 | Approved plan | `NEXT_STEPS_PLAN.md` §0 (M9-P2..P5); M9-P1, M7e, M7d, M7c and M7 below it as history. **The developer's own steps (VM, Console, accounts): `docs/DEVELOPER_ACTIONS.md`** |
 | Workflow | One issue, one branch, one PR per milestone; phases land as logical commits on that branch; PR is a draft until the milestone is done → CODEOWNERS review → maintainer merge (ADR-0010, ADR-0011) |
@@ -364,7 +364,8 @@ Small changes the developer approved as their own issue, branch and PR while a m
 | #92 | Nightly demo data: `demo-daily` timer for the demo clinics listed on the VM, and one more invented clinic after 30 days | M9 demo, spec clinic-import | `m9/92-demo-daily` | ✅ 22 Dec 2026: merged in PR #93 |
 | #96 | Security: `pip-audit` ignores pillow `CVE-2026-137940` until a fixed release ships, time-boxed, with the reason in `docs/SECURITY_AND_COMPLIANCE.md` | NFR-16 | `m10/96-pillow-cve` | ✅ 23 Dec 2026: merged in PR #97 |
 | #112 | CI: the prescription suggestions plan test runs `ANALYZE` on both tables, so stale statistics after other tests cannot change the plan | FR-RX-05 | `m10/112-plan-test-stats` | ✅ 26 Dec 2026: merged in PR #113 |
-| #116 | Docs: close M10 on this board and bring the rows above up to date | — | `m10/116-close-m10` | ✅ 26 Dec 2026: this board update |
+| #116 | Docs: close M10 on this board and bring the rows above up to date | — | `m10/116-close-m10` | ✅ 26 Dec 2026: merged in PR #117 |
+| #118 | Dependencies: react and react-dom 19.3.1, motion 14.14.0, sqlalchemy 2.1.10 (the newest within each major version), replacing Dependabot PRs #47, #58, #60 and #61 | NFR-16 | `deps/118-patch-updates` | ✅ 26 Dec 2026: this update |
 
 ---
 
