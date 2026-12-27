@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from mediease_api.domain.jobs.job import (
     APPLICATION_PURGE_KIND,
+    INVOICE_SWEEP_KIND,
     MEDICINE_DUE_SWEEP_KIND,
     NO_SHOW_SWEEP_KIND,
     PURGE_KIND,
@@ -45,6 +46,8 @@ RECURRING: tuple[Recurring, ...] = (
     Recurring(APPLICATION_PURGE_KIND, timedelta(hours=1)),
     # M7b (prescription-uploads R18): abandoned uploads, expired checks and 30-day-old rows.
     Recurring(UPLOAD_SWEEP_KIND, timedelta(minutes=10)),
+    # M8-P5 (rule 2): each clinic's invoice draft for the month that just ended in its zone.
+    Recurring(INVOICE_SWEEP_KIND, timedelta(hours=1)),
 )
 
 

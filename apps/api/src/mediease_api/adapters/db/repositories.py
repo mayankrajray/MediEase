@@ -214,6 +214,14 @@ class SqlAlchemyClinicRepository:
         )
         return [_clinic_from_row(row) for row in self._session.scalars(query)]
 
+    def list_active(self) -> Sequence[Clinic]:
+        query = (
+            select(ClinicRow)
+            .where(ClinicRow.status == ClinicStatus.ACTIVE.value)
+            .order_by(ClinicRow.id)
+        )
+        return [_clinic_from_row(row) for row in self._session.scalars(query)]
+
     def update(self, clinic: Clinic) -> None:
         row = self._session.get(ClinicRow, clinic.id)
         if row is None:

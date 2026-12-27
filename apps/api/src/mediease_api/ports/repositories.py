@@ -108,6 +108,10 @@ class ClinicRepository(Protocol):
         """M6c-P5: listed, ``ACTIVE`` and verified clinics, by slug (the sitemap's candidates)."""
         ...
 
+    def list_active(self) -> Sequence[Clinic]:
+        """M8-P5: every ``ACTIVE`` clinic, for the month-end invoice drafts (platform data)."""
+        ...
+
     def update(self, clinic: Clinic) -> None: ...
     def list_onboarding(self) -> Sequence[tuple[Clinic, OnboardingChecklist | None]]:
         """Every clinic with its checklist, newest first — the ops console list (FR-OPS-01).

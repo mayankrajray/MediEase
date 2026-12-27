@@ -160,6 +160,7 @@ from mediease_api.application.dashboard.counts import GetClinicCounts
 from mediease_api.application.dashboard.today import GetToday
 from mediease_api.application.discovery.search import SearchClinics, SearchDoctors
 from mediease_api.application.identity.accept_invite import AcceptInvite, DescribeInvite
+from mediease_api.application.invoicing.drafts import DraftInvoice, SweepInvoiceDrafts
 from mediease_api.application.jobs.purge import PurgeExpired
 from mediease_api.application.jobs.run import JobHandler, RunJob
 from mediease_api.application.jobs.schedule import ScheduleRecurring
@@ -388,7 +389,9 @@ from mediease_api.domain.jobs.job import (
     APPLICATION_EMAIL_KIND,
     APPLICATION_PURGE_KIND,
     AUTH_EMAIL_KIND,
+    DRAFT_INVOICE_KIND,
     EXPIRE_REQUESTS_KIND,
+    INVOICE_SWEEP_KIND,
     MARK_NO_SHOWS_KIND,
     MEDICINE_DUE_SWEEP_KIND,
     NO_SHOW_SWEEP_KIND,
@@ -1573,6 +1576,11 @@ def _messaging_handlers(
         NOTIFY_MEDICINE_DUE_KIND: NotifyMedicineDue(
             uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids
         ),
+        # M8-P5 (rule 2): each active clinic's invoice draft for the month that just ended.
+        INVOICE_SWEEP_KIND: SweepInvoiceDrafts(
+            uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids
+        ),
+        DRAFT_INVOICE_KIND: DraftInvoice(uow=SqlAlchemyUnitOfWork(factory), clock=clock, ids=ids),
         BOOKING_CONFIRMATION_KIND: SendBookingConfirmation(sender=sender),
         # M6a-P8 (decision 7A): a visit the clinic cancelled.
         CANCELLATION_NOTICE_KIND: SendCancellationNotice(sender=sender),

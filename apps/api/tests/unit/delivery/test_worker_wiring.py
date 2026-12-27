@@ -18,7 +18,9 @@ from mediease_api.bootstrap import _messaging_handlers, build_messaging, build_s
 from mediease_api.config.settings import load_settings
 from mediease_api.delivery.worker.loop import Worker
 from mediease_api.domain.jobs.job import (
+    DRAFT_INVOICE_KIND,
     EXPIRE_REQUESTS_KIND,
+    INVOICE_SWEEP_KIND,
     MARK_NO_SHOWS_KIND,
     MEDICINE_DUE_SWEEP_KIND,
     NO_SHOW_SWEEP_KIND,
@@ -63,6 +65,9 @@ def test_m5_the_worker_handles_the_messaging_jobs(
         NOTIFY_MEDICINE_DUE_KIND,
         OPT_OUT_CONFIRMATION_KIND,
         SMS_FALLBACK_KIND,
+        # M8-P5: the month-end invoice drafts.
+        INVOICE_SWEEP_KIND,
+        DRAFT_INVOICE_KIND,
     }
     assert isinstance(build_messaging(settings), ConsoleMessagingAdapter)
     assert build_sms(settings) is None  # FR-REM-06: off by default
