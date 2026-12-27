@@ -36,15 +36,20 @@ test("M8-P6: ops issue and mark paid Sample Clinic's invoice; its owner sees it 
   await expect(inspector.getByRole("heading", { name: CLINIC, exact: true })).toBeVisible();
   await expect(inspector.getByRole("row", { name: /^Total/ })).toBeVisible();
 
+  // The state is the invoice's own (a fresh seed's draft, or one this journey paid before).
+  const state = inspector.locator(".ops-invoice-state");
+  await expect(state).toHaveText(/Draft|Issued|Paid/);
   const issue = inspector.getByRole("button", { name: "Issue…" });
-  if (await issue.isVisible()) {
+  const pay = inspector.getByRole("button", { name: "Mark paid…" });
+  if ((await state.textContent()) === "Draft") {
     await issue.click();
     const dialog = ops.getByRole("dialog", { name: `Issue the invoice to ${CLINIC}` });
     await dialog.getByRole("button", { name: "Issue the invoice" }).click();
     await expect(ops.getByText(`Issued the invoice to ${CLINIC}`)).toBeVisible();
+    // The inspector reloads with the issued invoice; Mark paid comes with it.
+    await expect(pay).toBeVisible();
   }
-  const pay = inspector.getByRole("button", { name: "Mark paid…" });
-  if (await pay.isVisible({ timeout: 5_000 }).catch(() => false)) {
+  if ((await state.textContent()) === "Issued") {
     await pay.click();
     const dialog = ops.getByRole("dialog", { name: /^Mark ME\/\d{4}-\d{2}\/\d{4} paid$/ });
     await dialog.getByLabel(/UPI reference/).fill("UPI-E2E-0001");
