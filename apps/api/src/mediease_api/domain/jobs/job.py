@@ -61,6 +61,10 @@ APPLICATION_PURGE_KIND = "purge_applications"
 PROCESS_UPLOAD_KIND = "process_prescription_upload"
 UPLOAD_SWEEP_KIND = "purge_prescription_uploads"
 UPLOAD_KINDS: frozenset[str] = frozenset({PROCESS_UPLOAD_KIND, UPLOAD_SWEEP_KIND})
+# M8-P5 (rule 2): every hour, find the active clinics (IDs only) and enqueue one DRAFT_INVOICE_KIND
+# job per clinic for the month that last ended in its zone; that job drafts its invoice once.
+INVOICE_SWEEP_KIND = "schedule_invoice_drafts"
+DRAFT_INVOICE_KIND = "draft_invoice"
 # R9d: the only kinds allowed to have no clinic. The database CHECK ``ck_jobs_system_kind`` lists
 # the same kinds; a test keeps the two in step, and adding a kind is a migration.
 SYSTEM_KINDS: frozenset[str] = frozenset(
@@ -76,6 +80,7 @@ SYSTEM_KINDS: frozenset[str] = frozenset(
         APPLICATION_PURGE_KIND,
         PROCESS_UPLOAD_KIND,
         UPLOAD_SWEEP_KIND,
+        INVOICE_SWEEP_KIND,
     }
 )
 
