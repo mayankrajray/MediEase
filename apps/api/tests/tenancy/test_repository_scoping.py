@@ -187,6 +187,12 @@ class Tenant:
 # reaches the table. SqlAlchemyPrescriptionLookup is the reviewed cross-clinic read for the last-4
 # check: a prescription's clinic ID and nothing else (tests/integration/
 # test_prescription_uploads_http.py, test_r12_an_unknown_code_and_a_real_one_answer_the_same_way).
+#
+# Reviewed exception (M8-P5, FR-BIL-WA-02): SqlAlchemyInvoiceLookup reads invoices across clinics
+# for the ops billing console: an invoice's clinic ID, and summaries (month, state, number,
+# amounts and the clinic's name), never a line, a patient or a message. Each invoice is then read
+# and changed through its clinic's SqlAlchemyInvoiceRepository, and only ops routes reach it
+# (tests/integration/test_invoices_http.py).
 NOT_TENANT_SCOPED = {"audit_events", "jobs", "clinic_subscriptions", "prescription_uploads"}
 
 

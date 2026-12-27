@@ -185,6 +185,11 @@ ACTIONS: dict[A, ActionInfo] = {
         (A.CLINIC_UPDATED, "Changed clinic settings"),
         # M6d-P7 (FR-SUB-01): MediEase changed the clinic's plan.
         (A.SUBSCRIPTION_PLAN_CHANGED, "Plan changed by MediEase"),
+        # M8-P5: MediEase's own invoice to the clinic.
+        (A.INVOICE_DRAFTED, "MediEase drafted the clinic's invoice again"),
+        (A.INVOICE_ISSUED, "MediEase issued the clinic's invoice"),
+        (A.INVOICE_PAID, "MediEase recorded the invoice as paid"),
+        (A.INVOICE_VOIDED, "MediEase discarded a draft invoice"),
         (A.NOTIFICATION_PREFERENCES_CHANGED, "Changed notification settings"),
         (A.RETENTION_PURGED, "Deleted expired data"),
         (A.AUDIT_EXPORTED, "Exported the audit log"),

@@ -56,6 +56,8 @@ CROSS_TENANT_CASES: dict[str, Callable[[World], str]] = {
     ),
     # M6d-P2 (billing R21): clinic B's bills.
     "/api/v1/clinic/bills/<uuid:bill_id>": lambda w: _bill_of_b(w),
+    # M8-P5: clinic B's issued MediEase invoice.
+    "/api/v1/clinic/invoices/<uuid:invoice_id>": lambda w: _invoice_of_b(w),
     "/api/v1/clinic/bills/<uuid:bill_id>/issue": lambda w: f"{_bill_of_b(w)}/issue",
     "/api/v1/clinic/bills/<uuid:bill_id>/credit-notes": lambda w: (
         f"{_bill_of_b(w, issued=True)}/credit-notes"
@@ -550,6 +552,23 @@ def _service_of_b(world: World) -> str:
         assert resp.status_code == 201, resp.get_json()
         services = resp.get_json()["services"]
     return str(services[0]["id"])
+
+
+def _invoice_of_b(world: World) -> str:
+    """M8-P5: an issued invoice of clinic B, drafted and issued by ops."""
+    ops = world.client_for(world.ops)
+    csrf = ops.get_cookie("me_csrf", path="/")
+    headers = {"X-CSRF-Token": csrf.value} if csrf is not None else {}
+    drafted = ops.post(
+        f"/api/v1/ops/clinics/{world.b.clinic.id}/invoices",
+        json={"period": "2026-11"},
+        headers=headers,
+    )
+    assert drafted.status_code == 201, drafted.get_json()
+    invoice_id = drafted.get_json()["id"]
+    issued = ops.post(f"/api/v1/ops/invoices/{invoice_id}/issue", headers=headers)
+    assert issued.status_code == 200, issued.get_json()
+    return f"/api/v1/clinic/invoices/{invoice_id}"
 
 
 def _bill_of_b(world: World, *, issued: bool = False) -> str:

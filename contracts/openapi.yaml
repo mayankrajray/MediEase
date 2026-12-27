@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.59.0
+  version: 0.60.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -5052,6 +5052,74 @@ paths:
           $ref: '#/components/responses/ConflictError'
         '422':
           $ref: '#/components/responses/ConflictError'
+  /api/v1/clinic/invoices:
+    get:
+      tags: [clinic]
+      operationId: listClinicInvoices
+      summary: The clinic's MediEase invoices
+      description: |
+        M8-P5, FR-BIL-WA-02. Permission CLINIC_MANAGE (owners). Issued and paid invoices only,
+        newest month first; never a draft or a void one. Prices include GST; no tax line is
+        shown (M8 Q5).
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicId'
+      responses:
+        '200':
+          description: Invoices
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceList'
+        '400':
+          $ref: '#/components/responses/PermissionError'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+  /api/v1/clinic/invoices/{invoice_id}:
+    get:
+      tags: [clinic]
+      operationId: getClinicInvoice
+      summary: One of the clinic's MediEase invoices, with its lines
+      description: |
+        M8-P5. Permission CLINIC_MANAGE. A draft, a void invoice or another clinic's is 404.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The invoice
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '400':
+          $ref: '#/components/responses/PermissionError'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
   /api/v1/clinic/subscription:
     get:
       tags: [clinic]
@@ -5112,6 +5180,222 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Subscription'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '415':
+          $ref: '#/components/responses/AuthError'
+        '422':
+          $ref: '#/components/responses/AuthError'
+  /api/v1/ops/invoices:
+    get:
+      tags: [ops]
+      operationId: listOpsInvoices
+      summary: Every clinic's MediEase invoices
+      description: |
+        M8-P5, FR-BIL-WA-02. Platform ops. Newest month first, then by clinic name; period
+        (YYYY-MM) keeps one month. Drafts show the month's unpriced and unrecorded messages for
+        ops to check before issuing.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: period
+          in: query
+          required: false
+          schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+      responses:
+        '200':
+          description: Invoices
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsInvoiceList'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '422':
+          $ref: '#/components/responses/AuthError'
+  /api/v1/ops/invoices/{invoice_id}:
+    get:
+      tags: [ops]
+      operationId: getOpsInvoice
+      summary: One clinic's invoice with its lines
+      description: |
+        M8-P5. Platform ops. With the UPI reference once paid.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The invoice
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsInvoice'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+  /api/v1/ops/invoices/{invoice_id}/issue:
+    post:
+      tags: [ops]
+      operationId: issueOpsInvoice
+      summary: Issue a draft invoice
+      description: |
+        M8-P5 rule 4, Q7, Q8. Numbered in the financial year of the day it is issued
+        (ME/2026-27/0001), then frozen; the clinic's active owners are told in the app
+        (invoice.issued) and by email. 409 SUB_INVOICE_NOT_DRAFT unless a draft. Records
+        invoice.issued. Needs X-CSRF-Token.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: The invoice as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsInvoice'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '415':
+          $ref: '#/components/responses/AuthError'
+        '422':
+          $ref: '#/components/responses/AuthError'
+  /api/v1/ops/invoices/{invoice_id}/mark-paid:
+    post:
+      tags: [ops]
+      operationId: markOpsInvoicePaid
+      summary: Mark an issued invoice paid
+      description: |
+        M8-P5 rule 5, Q8. With the UPI reference the clinic paid with (1-100 characters; not
+        written to the audit log). 409 SUB_INVOICE_NOT_ISSUED unless issued and unpaid. Records
+        invoice.paid. Needs X-CSRF-Token.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoicePaidInput'
+      responses:
+        '200':
+          description: The invoice as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsInvoice'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '415':
+          $ref: '#/components/responses/AuthError'
+        '422':
+          $ref: '#/components/responses/AuthError'
+  /api/v1/ops/invoices/{invoice_id}/void:
+    post:
+      tags: [ops]
+      operationId: voidOpsInvoice
+      summary: Discard a draft invoice
+      description: |
+        M8-P5 rule 5. The month may then be drafted again. 409 SUB_INVOICE_NOT_DRAFT unless a
+        draft. Records invoice.voided. Needs X-CSRF-Token.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: The invoice as it now is
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsInvoice'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '415':
+          $ref: '#/components/responses/AuthError'
+        '422':
+          $ref: '#/components/responses/AuthError'
+  /api/v1/ops/clinics/{clinic_id}/invoices:
+    post:
+      tags: [ops]
+      operationId: draftOpsInvoice
+      summary: Draft a clinic's month again
+      description: |
+        M8-P5 rule 5. Builds the month's draft as the month-end job does: from the clinic's
+        own subscription and ledger only. 409 SUB_NOTHING_TO_INVOICE if the month already has
+        an open invoice or there is nothing to charge. Records invoice.drafted. Needs
+        X-CSRF-Token.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicPath'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceDraftInput'
+      responses:
+        '201':
+          description: The new draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsInvoice'
         '401':
           $ref: '#/components/responses/AuthError'
         '403':
@@ -12992,7 +13276,7 @@ components:
       type: string
       enum: [appointment.booked, appointment.rescheduled, appointment.cancelled,
              appointment.arrived, message.failed, staff.joined, schedule.bookings_to_move,
-             booking.requested]
+             booking.requested, invoice.issued]
     Notification:
       type: object
       additionalProperties: false
@@ -13561,6 +13845,144 @@ components:
       type: string
       enum: [SOLO, CLINIC, PLUS]
       description: M6d-P7 (D4). Solo 1 doctor and 2 users; Clinic 3 and 5; Plus (Clinic Plus) 5 and no user limit
+    InvoiceStatus:
+      type: string
+      description: M8-P5. DRAFT and VOID are seen by ops only.
+      enum: [DRAFT, ISSUED, PAID, VOID]
+    InvoiceLine:
+      type: object
+      additionalProperties: false
+      required: [position, kind, description, quantity, amount_paise]
+      properties:
+        position: {type: integer, minimum: 1}
+        kind:
+          type: string
+          enum: [SUBSCRIPTION, WHATSAPP, SMS, MARKUP]
+        description: {type: string}
+        quantity:
+          type: integer
+          minimum: 0
+          description: Days of the plan, messages (SMS segments), or 1 for the markup
+        amount_paise: {type: integer, minimum: 0}
+    Invoice:
+      type: object
+      additionalProperties: false
+      description: |
+        M8-P5. MediEase's monthly invoice to the clinic: the plan, messaging usage at cost and
+        the markup. Prices include GST; MediEase has no GSTIN yet, so there is no tax line (Q5).
+      required: [id, clinic_id, period, month, status, plan, plan_name, number, total_paise,
+                 prices_include_gst, lines, issued_at, paid_at, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        clinic_id: {type: string, format: uuid}
+        period: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+        month: {type: string, description: 'The period in words, e.g. "December 2026"'}
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        plan:
+          type: string
+          enum: [SOLO, CLINIC, PLUS]
+        plan_name: {type: string}
+        number: {type: [string, 'null'], description: 'ME/2026-27/0001 once issued'}
+        total_paise: {type: integer, minimum: 0}
+        prices_include_gst: {type: boolean, const: true}
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLine'
+        issued_at: {type: [string, 'null'], format: date-time}
+        paid_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+    InvoiceList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
+    OpsInvoice:
+      type: object
+      additionalProperties: false
+      description: M8-P5. An invoice as ops see it, with the checks and the UPI reference.
+      required: [id, clinic_id, period, month, status, plan, plan_name, number, total_paise,
+                 prices_include_gst, lines, issued_at, paid_at, created_at, paid_reference,
+                 unpriced_messages, unrecorded_messages, voided_at]
+      properties:
+        id: {type: string, format: uuid}
+        clinic_id: {type: string, format: uuid}
+        period: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+        month: {type: string}
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        plan:
+          type: string
+          enum: [SOLO, CLINIC, PLUS]
+        plan_name: {type: string}
+        number: {type: [string, 'null']}
+        total_paise: {type: integer, minimum: 0}
+        prices_include_gst: {type: boolean, const: true}
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLine'
+        issued_at: {type: [string, 'null'], format: date-time}
+        paid_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+        paid_reference: {type: [string, 'null']}
+        unpriced_messages:
+          type: integer
+          minimum: 0
+          description: The month's delivered or sent messages whose cost is still unknown
+        unrecorded_messages:
+          type: integer
+          minimum: 0
+          description: Priced messages missing from the usage ledger; anything but 0 is a fault
+        voided_at: {type: [string, 'null'], format: date-time}
+    OpsInvoiceSummary:
+      type: object
+      additionalProperties: false
+      required: [id, clinic_id, clinic_name, period, month, status, plan, number, total_paise,
+                 unpriced_messages, unrecorded_messages, issued_at, paid_at]
+      properties:
+        id: {type: string, format: uuid}
+        clinic_id: {type: string, format: uuid}
+        clinic_name: {type: string}
+        period: {type: string}
+        month: {type: string}
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        plan:
+          type: string
+          enum: [SOLO, CLINIC, PLUS]
+        number: {type: [string, 'null']}
+        total_paise: {type: integer, minimum: 0}
+        unpriced_messages: {type: integer, minimum: 0}
+        unrecorded_messages: {type: integer, minimum: 0}
+        issued_at: {type: [string, 'null'], format: date-time}
+        paid_at: {type: [string, 'null'], format: date-time}
+    OpsInvoiceList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpsInvoiceSummary'
+    InvoicePaidInput:
+      type: object
+      additionalProperties: false
+      required: [reference]
+      properties:
+        reference: {type: string, minLength: 1, maxLength: 100, description: The UPI reference}
+    InvoiceDraftInput:
+      type: object
+      additionalProperties: false
+      required: [period]
+      properties:
+        period: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
     PlanInput:
       type: object
       additionalProperties: false

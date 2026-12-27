@@ -213,6 +213,15 @@ EXPECTED_POLICIES = {
     # M6d-P7 (plans R6, R8): the owner's plan view and ops' plan choice.
     "subscriptions.get_subscription": (Access.CLINIC, Permission.CLINIC_MANAGE),
     "subscriptions.set_plan": (Access.OPS, None),
+    # M8-P5: MediEase's invoices to clinics.
+    "invoices.list_ops_invoices": (Access.OPS, None),
+    "invoices.get_ops_invoice": (Access.OPS, None),
+    "invoices.issue_invoice": (Access.OPS, None),
+    "invoices.mark_invoice_paid": (Access.OPS, None),
+    "invoices.void_invoice": (Access.OPS, None),
+    "invoices.draft_invoice_again": (Access.OPS, None),
+    "invoices.list_clinic_invoices": (Access.CLINIC, Permission.CLINIC_MANAGE),
+    "invoices.get_clinic_invoice": (Access.CLINIC, Permission.CLINIC_MANAGE),
     "listing.get_listing": (Access.CLINIC, Permission.CLINIC_VIEW),
     "listing.set_listing": (Access.CLINIC, Permission.CLINIC_MANAGE),
     "listing.set_visibility": (Access.CLINIC, Permission.CLINIC_MANAGE),

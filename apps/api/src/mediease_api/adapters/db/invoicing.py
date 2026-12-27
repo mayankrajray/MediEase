@@ -15,6 +15,7 @@ from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from mediease_api.adapters.db.models.clinics import ClinicRow
 from mediease_api.adapters.db.models.invoicing import (
     InvoiceLineRow,
     InvoiceRow,
@@ -30,6 +31,7 @@ from mediease_api.domain.invoicing.usage import UsageEntry
 from mediease_api.domain.messaging.message import Channel
 from mediease_api.domain.shared.errors import NotFound
 from mediease_api.domain.subscriptions.subscription import Plan
+from mediease_api.ports.invoicing import InvoiceSummary
 
 
 class SqlAlchemyRateRepository:
@@ -262,3 +264,43 @@ def _write(row: InvoiceRow, invoice: Invoice) -> None:
     row.voided_at = invoice.voided_at
     row.voided_by = invoice.voided_by
     row.updated_at = invoice.updated_at
+
+
+class SqlAlchemyInvoiceLookup:
+    """Reviewed cross-clinic read for ops (ports/invoicing.py ``InvoiceLookup``)."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def clinic_of(self, invoice_id: UUID) -> UUID | None:
+        query = select(InvoiceRow.clinic_id).where(InvoiceRow.id == invoice_id)
+        return self._session.scalars(query).one_or_none()
+
+    def summaries(
+        self, *, period: str | None, statuses: Sequence[InvoiceStatus]
+    ) -> Sequence[InvoiceSummary]:
+        query = (
+            select(InvoiceRow, ClinicRow.name)
+            .join(ClinicRow, ClinicRow.id == InvoiceRow.clinic_id)
+            .where(InvoiceRow.status.in_([s.value for s in statuses]))
+            .order_by(InvoiceRow.period.desc(), ClinicRow.name, InvoiceRow.created_at)
+        )
+        if period is not None:
+            query = query.where(InvoiceRow.period == period)
+        return [
+            InvoiceSummary(
+                invoice_id=row.id,
+                clinic_id=row.clinic_id,
+                clinic_name=name,
+                period=row.period,
+                status=InvoiceStatus(row.status),
+                plan=Plan(row.plan),
+                number=row.number,
+                total_paise=row.total_paise,
+                unpriced_messages=row.unpriced_messages,
+                unrecorded_messages=row.unrecorded_messages,
+                issued_at=_aware(row.issued_at),
+                paid_at=_aware(row.paid_at),
+            )
+            for row, name in self._session.execute(query)
+        ]

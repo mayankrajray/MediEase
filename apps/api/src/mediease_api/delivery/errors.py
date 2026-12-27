@@ -170,6 +170,10 @@ DOMAIN_ERROR_STATUS = {
     # M6d-P7 (plans R4, R8): plan limits.
     "SUB_LIMIT_REACHED": 409,
     "SUB_PLAN_TOO_SMALL": 409,
+    # M8-P5: MediEase's invoices to clinics.
+    "SUB_INVOICE_NOT_DRAFT": 409,
+    "SUB_INVOICE_NOT_ISSUED": 409,
+    "SUB_NOTHING_TO_INVOICE": 409,
     "RX_NOT_DRAFT": 409,
     "RX_EMPTY": 422,
     "RX_DOCTOR_INCOMPLETE": 422,

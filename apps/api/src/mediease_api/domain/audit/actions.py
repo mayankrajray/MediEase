@@ -181,6 +181,12 @@ class AuditAction(StrEnum):
     VISIT_ATTACHMENT_UNSHARED = "visit.attachment_unshared"
     # M6d-P7 (FR-SUB-01): ops changed a clinic's plan (from and to).
     SUBSCRIPTION_PLAN_CHANGED = "subscription.plan_changed"
+    # M8-P5 (FR-BIL-WA-02, Q8): ops on the clinic's MediEase invoice (its ID, month and number;
+    # the UPI reference never).
+    INVOICE_DRAFTED = "invoice.drafted"
+    INVOICE_ISSUED = "invoice.issued"
+    INVOICE_PAID = "invoice.paid"
+    INVOICE_VOIDED = "invoice.voided"
     # M6b-P5 (R34-R43, R32): the answers. IDs and the decline reason code only, never the note.
     BOOKING_REQUEST_ACCEPTED = "booking_request.accepted"
     BOOKING_REQUEST_DECLINED = "booking_request.declined"

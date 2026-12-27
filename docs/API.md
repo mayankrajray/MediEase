@@ -380,7 +380,17 @@ accepting an invitation and bringing a doctor back (`is_active: true`) can answe
 | Method | Path | Purpose | Req | Status |
 |---|---|---|---|---|
 | GET | `/api/v1/clinic/subscription` | The plan, its limits, what is used and the trial | FR-SUB-01 | Implemented (M6d-P7), `CLINIC_MANAGE` |
-| PUT | `/api/v1/ops/clinics/{clinic_id}/plan` | Set the plan (never below the use), audited | FR-SUB-01 | Implemented (M6d-P7), `OPS_ADMIN` |### Audit trail (M1-P4)
+| PUT | `/api/v1/ops/clinics/{clinic_id}/plan` | Set the plan (never below the use), audited | FR-SUB-01 | Implemented (M6d-P7), `OPS_ADMIN` |
+| GET | `/api/v1/clinic/invoices` | The clinic's MediEase invoices, issued and paid only, newest month first; prices include GST, no tax line | FR-BIL-WA-02 | Implemented (M8-P5), `CLINIC_MANAGE` |
+| GET | `/api/v1/clinic/invoices/{invoice_id}` | One, with its lines; a draft, a void one or another clinic's is 404 | FR-BIL-WA-02 | Implemented (M8-P5), `CLINIC_MANAGE` |
+| GET | `/api/v1/ops/invoices?period=` | Every clinic's invoices, with the month's unpriced and unrecorded message counts | FR-BIL-WA-02 | Implemented (M8-P5), ops |
+| GET | `/api/v1/ops/invoices/{invoice_id}` | One invoice with its lines and the UPI reference | FR-BIL-WA-02 | Implemented (M8-P5), ops |
+| POST | `/api/v1/ops/invoices/{invoice_id}/issue` | Number a draft (`ME/2026-27/0001`); owners told in the app and by email; audited | FR-BIL-WA-02 | Implemented (M8-P5), ops |
+| POST | `/api/v1/ops/invoices/{invoice_id}/mark-paid` | `{reference}`: the UPI reference; audited without it | FR-BIL-WA-02 | Implemented (M8-P5), ops |
+| POST | `/api/v1/ops/invoices/{invoice_id}/void` | Discard a draft; audited | FR-BIL-WA-02 | Implemented (M8-P5), ops |
+| POST | `/api/v1/ops/clinics/{clinic_id}/invoices` | `{period}`: draft a month again, as the month-end job does; audited | FR-BIL-WA-02 | Implemented (M8-P5), ops |
+
+### Audit trail (M1-P4)
 
 Every audited action writes one row to `audit_events` in the same transaction as the change, so a
 committed change always has its record. Rows hold IDs, enums, the `request_id` and a salted IP
