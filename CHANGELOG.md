@@ -13,6 +13,10 @@ first production release.
   bomb-guarded and ClamAV-scanned.
 
 ### Changed
+- #118: react and react-dom 19.3.0 → 19.3.1, motion 14.4.0 → 14.14.0 and sqlalchemy 2.1.5 →
+  2.1.10, the newest release within each one's major version. They replace the Dependabot PRs
+  #47, #58, #60 and #61, which had fallen behind. Pillow stays at 13.0.0 with the #96 exception:
+  no fixed release has shipped.
 - #106 (M10-P4): NFR-02 amended (PRD v1.4, the developer, 24 Dec 2026): every patient page under
   300 KB on a first visit and under 2 s on 4G, was 200 KB on 3G. Indian 4G and 5G load 300 KB in
   about half a second. CI checks one limit for every patient page, the landing page included (it
