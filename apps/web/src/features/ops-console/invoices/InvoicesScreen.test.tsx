@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider } from "@/features/auth/SessionProvider";
 import { ops } from "@/features/auth/testing";
 import { resetRefreshState } from "@/lib/auth/refresh";
-import { json, mockApi } from "@/test/api";
+import { apiError, json, mockApi } from "@/test/api";
 import { navigation, resetNavigation } from "@/test/navigation";
 
 import { OpsShell } from "../OpsShell";
+import { endedMonths } from "./DraftMonthDialog";
 import { checks, InvoicesScreen, monthsOf, type OpsInvoiceSummary } from "./InvoicesScreen";
 
 vi.mock("next/navigation", async () => (await import("@/test/navigation")).nextNavigationMock);
@@ -152,5 +153,76 @@ describe("ops Billing → Invoices (M8-P6, FR-BIL-WA-02)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Draft again" }, { timeout: 5000 }));
     await waitFor(() => expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({ period: "2026-12" }));
     expect(await screen.findByRole("heading", { name: "No invoices yet." })).toBeInTheDocument();
+  }, 20_000);
+
+  it("lists the twelve months before the one it is in India, newest first", () => {
+    expect(endedMonths(new Date("2027-01-15T06:00:00Z"), 3)).toEqual([
+      { period: "2026-12", label: "December 2026" },
+      { period: "2026-11", label: "November 2026" },
+      { period: "2026-10", label: "October 2026" },
+    ]);
+    // 31 December 19:00 UTC is already 1 January in India: December has ended.
+    expect(endedMonths(new Date("2026-12-31T19:00:00Z"), 1)).toEqual([{ period: "2026-12", label: "December 2026" }]);
+    expect(endedMonths(new Date("2026-12-31T18:00:00Z"))).toHaveLength(12);
+  });
+
+  it("Draft a month drafts the chosen clinic's month, then shows that month with the new draft", async () => {
+    const target = endedMonths(new Date())[2];
+    if (target === undefined) throw new Error("no month");
+    const NEW = "0192f0a0-0000-7000-8000-00000000e0d1";
+    const drafted = summary({ id: NEW, clinic_id: "c2", clinic_name: "Lotus Clinic", period: target.period, month: target.label });
+    let done = false;
+    const api = mockApi({
+      ...frame,
+      "GET /api/v1/ops/clinics": () =>
+        json(200, {
+          items: [
+            { id: "c1", name: "Sunrise Care Clinic", slug: "sunrise", status: "ACTIVE" },
+            { id: "c2", name: "Lotus Clinic", slug: "lotus", status: "ACTIVE" },
+          ],
+        }),
+      "GET /api/v1/ops/invoices": () => json(200, { items: done ? [summary(), drafted] : [summary()] }),
+      [`GET /api/v1/ops/invoices/${A}`]: () => json(200, detail(summary())),
+      [`GET /api/v1/ops/invoices/${NEW}`]: () => json(200, detail(drafted)),
+      "POST /api/v1/ops/clinics/c2/invoices": () => {
+        done = true;
+        return json(201, detail(drafted));
+      },
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Draft a month" }, { timeout: 5000 }));
+    const dialog = await screen.findByRole("dialog", { name: "Draft a month" });
+    const clinic = await within(dialog).findByLabelText("Clinic", {}, { timeout: 5000 });
+    // Sorted by name: Lotus Clinic first.
+    expect(within(clinic).getAllByRole("option").map((o) => o.textContent)).toEqual(["Lotus Clinic", "Sunrise Care Clinic"]);
+    const month = within(dialog).getByLabelText("Month");
+    expect(within(month).getAllByRole("option")).toHaveLength(12);
+    fireEvent.change(month, { target: { value: target.period } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Draft the invoice" }));
+    await waitFor(() => expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({ period: target.period }));
+    expect(await screen.findByText(`Drafted ${target.label} for Lotus Clinic`)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Draft a month" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: `Invoices for ${target.label}` }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await within(screen.getByRole("complementary", { name: "Selected invoice" })).findByRole("heading", { name: "Lotus Clinic" })).toBeInTheDocument();
+  }, 20_000);
+
+  it("Draft a month says why nothing was drafted", async () => {
+    mockApi({
+      ...frame,
+      "GET /api/v1/ops/clinics": () => json(200, { items: [{ id: "c1", name: "Sunrise Care Clinic", slug: "sunrise", status: "ACTIVE" }] }),
+      "GET /api/v1/ops/invoices": () => json(200, { items: [] }),
+      "POST /api/v1/ops/clinics/c1/invoices": [
+        () => apiError(409, "SUB_NOTHING_TO_INVOICE", "That month already has an invoice, or there is nothing to charge for it."),
+        () => apiError(422, "SUB_MONTH_NOT_ENDED", "Only a month that has ended can be invoiced."),
+      ],
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Draft a month" }, { timeout: 5000 }));
+    const dialog = await screen.findByRole("dialog", { name: "Draft a month" });
+    await within(dialog).findByLabelText("Clinic", {}, { timeout: 5000 });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Draft the invoice" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/Nothing was drafted\. Sunrise Care Clinic already has an open invoice/);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Draft the invoice" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(/has not ended yet where Sunrise Care Clinic is/);
   }, 20_000);
 });
