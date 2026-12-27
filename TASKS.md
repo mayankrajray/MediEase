@@ -11,9 +11,9 @@ Legend: `▶ ACTIVE` · `☐ todo` · `✅ done` · `⏸ blocked` · Requirement
 
 | Field | Value |
 |---|---|
-| Active milestone | **None in code.** M10 — Frontend polish is done (every phase merged, the last in PR #115 on 26 Dec 2026). M9's code is done and merged; its only open item is the developer's onboarding rehearsal (M9-P5, their timed run). The next milestone is the developer's choice |
-| Active phase | **None.** Next, outside the milestones (developer, 26 Dec 2026): the follow-ups reminder and doctor filters left out of M10-P5c (Q3), #120 |
-| Design notes | `docs/milestones/M10-frontend-polish.md` (done); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 designed in `docs/milestones/M8-multi-clinic-whatsapp.md` (skipped for now by the developer) |
+| Active milestone | **M8 — Multi-clinic WhatsApp and consolidated billing**, the phases that need no partner: P5, P6, P1 (issue #122, branch `m8/122-billing`; developer, 27 Dec 2026). M10 is done; M9's only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
+| Active phase | **M8-P5 — usage ledger and invoices** (planned 27 Dec 2026, waiting for approval): design `docs/milestones/M8-multi-clinic-whatsapp.md` §P5 |
+| Design notes | `docs/milestones/M10-frontend-polish.md` (done); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 in `docs/milestones/M8-multi-clinic-whatsapp.md` (active: P5, P6, P1) |
 | Approved plan | `NEXT_STEPS_PLAN.md` §0 (M9-P2..P5); M9-P1, M7e, M7d, M7c and M7 below it as history. **The developer's own steps (VM, Console, accounts): `docs/DEVELOPER_ACTIONS.md`** |
 | Workflow | One issue, one branch, one PR per milestone; phases land as logical commits on that branch; PR is a draft until the milestone is done → CODEOWNERS review → maintainer merge (ADR-0010, ADR-0011) |
 | Blockers | W-5: branch protection / CODEOWNERS enforcement on `main` not available on the current GitHub plan (`NEXT_STEPS_PLAN.md` §3.1). `@akhtarjamal10` needs write access before their CODEOWNERS entry takes effect |
@@ -307,10 +307,19 @@ PR #72, 12 Nov 2026), PR #74, one PR. Nothing is built yet.
 | M7e-E4 | Appointment and follow-up reminders for app users | ✅ 13 Nov 2026: spec `web-push.md` R40–R46, migration `0044`, contract 0.53.0, status `SENT_IN_APP`; 7 integration, 3 domain, 1 migration and 1 web test; 6 journeys 10/10; design §8 |
 | M7e-E5 | Settings, offline, docs, full suites and real-device checks | ✅ 13 Nov 2026: spec `web-push.md` R50–R57, `make vapid-keys`, service worker alerts, both settings screens; journey `push-settings`; Android checked on two phones (staff and patient alerts, Chrome and installed app, app closed), two fixes from it; iPhone check pending (none available) |
 
-## M8 — Multi-clinic WhatsApp and consolidated billing  `☐ (designed)`
+## M8 — Multi-clinic WhatsApp and consolidated billing  `▶`
 
 **Covers:** FR-BIL-WA-01..02 (PRD v1.1). **ADR:** 0014 (Proposed). **Design:**
 `docs/milestones/M8-multi-clinic-whatsapp.md`. About 6 phases; needs L-08 for the live part.
+**Issue:** #122, branch `m8/122-billing` (the phases without a partner, in the order P5, P6, P1;
+developer, 27 Dec 2026).
+
+| Phase | Scope | Status |
+|---|---|---|
+| M8-P5 | Plan prices and markup as data, append-only usage ledger, monthly invoice drafts, issue / paid / void, the HTTP API | ▶ 27 Dec 2026: planned, waiting for approval |
+| M8-P6 | Owner billing page, ops billing console, invoice PDF | ☐ |
+| M8-P1 | Per-clinic WhatsApp connections (entered by ops), encrypted tokens, sender lookup with the fallback | ☐ |
+| M8-P2..P4 | Signup, templates, webhook routing, per-clinic STOP | ⏸ needs the partner (L-08) |
 
 ## M9 — Pilot hardening and deployment  `▶`
 

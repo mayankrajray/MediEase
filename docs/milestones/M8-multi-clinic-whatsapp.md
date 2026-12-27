@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Designed 20 Oct 2026 (developer's decisions below); built after M6 and M7. Each phase is designed in detail and approved at its start |
+| Status | Designed 20 Oct 2026 (developer's decisions below). 27 Dec 2026: the phases that need no partner (P5, P6, P1) started on issue #122, branch `m8/122-billing`. Each phase is designed in detail and approved at its start |
 | ADR | ADR-0014 (Proposed) |
 | Covers | FR-BIL-WA-01..02; PRD v1.1 C5 |
 | Exit criterion | Two clinics, each on its own number, send and receive independently; one month's usage of each appears on that clinic's MediEase invoice only, and matches the provider's report |
@@ -70,5 +70,122 @@
 
 - Choose the BSP; confirm its partner-paid terms, prices in India, and how close its API is to
   Meta's Cloud API.
-- Markup basis: a percentage of usage, or a fixed amount per message.
+- Markup basis: a percentage of usage, or a fixed amount per message. *Answered 27 Dec 2026:
+  a percentage, 20% (Q4 below).*
 - Payment collection: invoices first (manual UPI, as PRD §12); automated collection later.
+  *Answered 27 Dec 2026: ops mark an invoice paid with the UPI reference (Q8 below).*
+
+## Without the partner (issue #122, 27 Dec 2026)
+
+The phases that need no BSP partner are built first, in the order **P5 → P6 → P1**: invoicing
+the subscription is useful on its own, and connections do nothing until something fills them.
+P2-P4 and the reconciliation against the provider's own report wait for L-08. Out of scope:
+overdue, grace and suspension (FR-SUB-02) and automatic payment.
+
+What exists to build on: plans with limits and the 14-day trial (M6d-P7, spec
+`plans-and-trial.md`); each message's `cost_millipaise` from the price table, settled once
+delivery is proven (M5-P5, R18); one sender from the `WHATSAPP_*` settings; production runs with
+messaging `disabled` (M9-P1). There were no invoices and no stored plan prices.
+
+**Exit for this part:** two seeded clinics each get a month's invoice with their own subscription
+and usage lines and nothing of the other's; tenancy tests prove it; the totals match the
+messages' recorded costs.
+
+Decisions (developer, 27 Dec 2026), the recommended answers:
+- **Q1, connections before the partner:** ops enter a clinic's own WhatsApp Cloud API phone
+  number ID and token in the ops console (P1), so a clinic with its own Meta business account
+  can send from its number.
+- **Q2, prices:** the landing's pilot prices (M10-P1), ₹2,000 / ₹3,500 / ₹5,000 a month for
+  Solo / Clinic / Clinic Plus, GST included, stored as data with the date they take effect. PRD
+  §12 corrected.
+- **Q3, yearly:** monthly invoices only for now; the landing's yearly option is billed later.
+- **Q4, markup:** a percentage of the usage cost, 20%, stored with the date it takes effect.
+- **Q5, GST:** MediEase has no GSTIN yet, so an invoice says prices include GST and shows no
+  tax lines. A tax invoice (GSTIN, SAC, CGST/SGST or IGST) waits for registration.
+- **Q6, after the trial:** the first invoice charges by days from the trial's end (18 days of a
+  31-day month is 18/31 of the price).
+- **Q7, numbers:** one series per Indian financial year, `ME/2026-27/0001`, given at issue, so
+  drafts never leave gaps.
+- **Q8, issuing:** the month-end job prepares drafts; ops check and issue them; the owner is told
+  in the app and by email; ops mark an invoice paid with the UPI reference.
+
+## P5 — Usage ledger and invoices (planned 27 Dec 2026)
+
+**Requirement:** FR-BIL-WA-02; PRD C5; ADR-0014. Back end only: data, the ledger write, the
+month-end job, the use cases and their HTTP API. P6 adds the screens and the PDF.
+
+### Data (migration 0045)
+- `plan_prices` (platform): `plan`, `effective_from` (date), `monthly_paise` (GST included).
+  Seeded with Solo 2,00,000, Clinic 3,50,000, Plus 5,00,000 paise from 1 Jan 2026.
+- `usage_markups` (platform): `effective_from`, `basis_points` (2,000 = 20%). Seeded with 20%.
+- `messaging_usage` (tenant): `clinic_id`, `message_id` (unique), `channel`, `category`,
+  `units`, `cost_millipaise`, `markup_basis_points`, `billing_period` (`YYYY-MM`),
+  `recorded_at`. Append-only, with triggers like `audit_events`. One row per message whose cost
+  settles above zero.
+- `invoices` (tenant): `clinic_id`, `period`, `status` (`DRAFT`, `ISSUED`, `PAID`, `VOID`),
+  `number` (null until issued, unique), `plan`, `total_paise`, `issued_at` / `issued_by`,
+  `paid_at` / `paid_by` / `paid_reference`, `voided_at` / `voided_by`, plus any warning for ops
+  (`unpriced_messages`, `ledger_mismatch`). One invoice per clinic and period, apart from void
+  ones. The design's separate `billing_periods` table is folded into `invoices.period`.
+- `invoice_lines` (tenant): `invoice_id`, `position`, `kind` (`SUBSCRIPTION`, `WHATSAPP`,
+  `SMS`, `MARKUP`), `description`, `quantity`, `amount_paise`.
+- `invoice_series` (platform): `financial_year` (`2026-27`), `last_number`, locked at issue.
+
+### Rules
+1. **Ledger:** in the transaction that settles a message's cost (the status webhook for WhatsApp,
+   the send for SMS), a cost above zero writes one ledger row at that day's markup. Its period is
+   the month, in the clinic's zone, when it is written, so a period never changes after it ends.
+   A message whose cost is still unknown writes nothing.
+2. **Drafts:** an hourly job finds clinics that were `ACTIVE` when a month ended, with no
+   invoice for that month, and builds a draft from that clinic's rows only.
+   - The subscription line is the plan's price on the month's last day (Q-P5-1), charged by days
+     from the trial's end if it ended that month (Q6). A month wholly inside the trial has no
+     subscription line.
+   - Usage lines sum the month's ledger by channel, at cost, then a markup line; usage from
+     before the trial's end is free (Q-P5-3).
+   - Each line is rounded to the paisa once. A draft with nothing to charge is not made.
+3. **Checks:** the draft records how many of the month's messages are still unpriced, and
+   whether the ledger's total differs from the messages' recorded costs, for ops to see.
+4. **Issue:** ops issue a draft. It takes the next number in its financial year's series, can no
+   longer change, is audited (`invoice.issued`), and the owner is notified in the app and by
+   email.
+5. **Paid and void:** ops mark an issued invoice paid with the UPI reference
+   (`invoice.paid`), or discard a draft (`invoice.voided`); a void month can be drafted again.
+   Correcting an issued invoice (a credit note) is later.
+
+### API (contract 0.60.0)
+- Ops: `GET /api/v1/ops/invoices?period=` (every clinic, a reviewed cross-clinic read like the
+  ops subscription list), `POST /api/v1/ops/invoices/{id}/issue`, `.../mark-paid`
+  (`{reference}`), `.../void`.
+- Owner: `GET /api/v1/clinic/invoices` and `GET /api/v1/clinic/invoices/{id}` (issued and paid
+  only, never drafts).
+
+### Questions for P5
+- **Q-P5-1, a plan change in the month.** Only the current plan and when it changed are stored.
+  Recommended: the plan on the month's last day for the whole month; ops see it on the draft and
+  can void it. Charging each plan by its days would need a plan history first.
+- **Q-P5-2, GST on usage.** The price table excludes GST, and MediEase cannot charge GST without
+  a GSTIN. Recommended: usage at the recorded cost plus the 20% markup, under the same "prices
+  include GST" note; to confirm with the accountant.
+- **Q-P5-3, usage during the trial.** Recommended: free, as the subscription is; the ledger still
+  records it.
+- **Q-P5-4, SMS.** Recommended: in the ledger and on the invoice as its own line (the fallback
+  is off in production until L-03, so it shows only in tests and local data).
+
+### Tests
+- Unit: the draft builder (trial by days, plan price on the date, rounding, markup, nothing to
+  charge), the financial-year numbering, the status changes.
+- Integration (real PostgreSQL): the ledger written once per message from the webhook and the
+  sender; the append-only triggers; the job drafting each clinic once with only its own rows;
+  numbering under two concurrent issues; issue, paid, void and their audit; the owner never sees
+  drafts.
+- Tenancy: two clinics' ledgers and invoices never mix, over HTTP and in the repositories.
+- Local seed: both sample clinics get priced messages last month and a draft, synthetic and
+  idempotent.
+
+### Order of work
+1. Migration, domain and repositories for prices, markup, ledger, invoices and the series.
+2. The ledger write in the webhook and the sender.
+3. The draft builder and the month-end job.
+4. Issue, paid, void; the notification; the HTTP API and the contract.
+5. Seed, tenancy tests, docs (DATA_MODEL, API, ERRORS, CHANGELOG, TASKS).
