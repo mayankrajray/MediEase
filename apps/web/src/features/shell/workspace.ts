@@ -123,6 +123,8 @@ export const WORKSPACE_NAV: Readonly<Record<Workspace, readonly NavItem[]>> = {
         { href: "/settings/listing", label: "Directory", requires: "CLINIC_MANAGE" },
         // M6d-P7 (FR-SUB-01): the plan, its use and the trial, owners only.
         { href: "/settings/plan", label: "Plan", requires: "CLINIC_MANAGE" },
+        // M8-P6 (Q-P6-2): MediEase's invoices to the clinic, owners only.
+        { href: "/settings/invoices", label: "Invoices", requires: "CLINIC_MANAGE" },
         // M6a-P8 (FR-AUD-03): the clinic's audit log, owners only.
         { href: "/settings/audit", label: "Audit log", requires: "AUDIT_VIEW" },
         { href: "/settings/notifications", label: "Notifications" },
