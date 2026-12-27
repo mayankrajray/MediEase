@@ -19,6 +19,8 @@ password:
 - `sample-clinic-two`: its own owner, plus the *same* doctor user as a second
   membership, so one person belongs to two clinics and the web app's clinic
   switcher can be tried (spec: "Same phone used by a doctor in two clinics");
+- last month's MediEase invoice drafts (seed_invoices.py, M8-P5): a few priced WhatsApp messages
+  in the usage ledger and the month's draft for ``sample-clinic`` and ``sample-clinic-two``;
 - `sample-family-clinic` (M6a-P6): a practising owner (an owner with a linked doctor profile),
   a second doctor and a front desk, for the Owner / Doctor switch and *My Patients*.
 
@@ -53,6 +55,7 @@ from mediease_api.bootstrap import (
 from mediease_api.config.settings import AppEnv, load_settings
 from mediease_api.delivery.cli.seed_desk import DeskSeedReport, seed_desk_history
 from mediease_api.delivery.cli.seed_doctor import DoctorSeedReport, seed_doctor_history
+from mediease_api.delivery.cli.seed_invoices import InvoiceSeedReport, seed_invoice_history
 from mediease_api.delivery.cli.seed_ops import OpsSeedReport, seed_ops_history
 from mediease_api.delivery.cli.seed_portal import PATIENT_EMAIL, seed_portal_history
 from mediease_api.delivery.cli.seed_portal import SLUG as PORTAL_SLUG
@@ -200,6 +203,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="skip the sample doctor's locked consultation (seed_doctor.py)",
     )
+    parser.add_argument(
+        "--without-invoices",
+        action="store_true",
+        help="skip last month's usage and invoice drafts (seed_invoices.py)",
+    )
     args = parser.parse_args(argv)
 
     settings = load_settings()
@@ -253,6 +261,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     # M10-P5b (issue #110): the sample doctor's locked consultation.
     doctor_report = DoctorSeedReport() if args.without_doctor_history else seed_doctor_history(deps)
 
+    # M8-P5 (issue #122): last month's usage and invoice drafts for the two sample clinics.
+    invoice_report = (
+        InvoiceSeedReport()
+        if args.without_invoices
+        else seed_invoice_history(deps, engine=build_engine(settings))
+    )
+
     for spec in created:
         emails = ", ".join(person.email for person in spec.members)
         print(f"seed: created '{spec.slug}' with users: {emails}")
@@ -279,6 +294,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"seed: put {queue} patients in today's queue at '{DEMO_SLUG}'")
     if doctor_report.added:
         print(f"seed: added a locked consultation for the doctor at '{DEMO_SLUG}'")
+    if invoice_report.messages:
+        print(f"seed: added {invoice_report.messages} priced WhatsApp messages last month")
+    for drafted in invoice_report.drafted:
+        print(f"seed: drafted the MediEase invoice for {drafted} (ops billing)")
     for note in (*desk_report.notes, *doctor_report.notes):
         print(f"seed: note: {note}")
     if created:
