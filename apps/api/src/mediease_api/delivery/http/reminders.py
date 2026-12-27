@@ -36,7 +36,7 @@ from mediease_api.delivery.http.validation import parse_json
 from mediease_api.domain.identity.permissions import Permission
 from mediease_api.domain.messaging.message import Message
 from mediease_api.domain.shared.errors import InvalidValue
-from mediease_api.ports.reminders import PendingFollowUp, ReminderRead
+from mediease_api.ports.reminders import PendingFollowUp, ReminderFilter, ReminderRead
 
 PENDING_DEFAULT_LIMIT = 50
 
@@ -178,8 +178,13 @@ def create_reminders_blueprint(use_cases: ReminderUseCases) -> Blueprint:
             doctor_id = UUID(raw_doctor) if raw_doctor is not None else None
         except ValueError:
             raise InvalidValue("doctor_id", "must be a doctor's ID") from None
+        raw_reminder = request.args.get("reminder")
+        try:
+            reminder = ReminderFilter(raw_reminder) if raw_reminder is not None else None
+        except ValueError:
+            raise InvalidValue("reminder", "must be FAILED, NO_CONSENT or NONE") from None
         items = use_cases.list_pending_follow_ups().execute(
-            current_context(), limit=limit, offset=offset, doctor_id=doctor_id
+            current_context(), limit=limit, offset=offset, doctor_id=doctor_id, reminder=reminder
         )
         return jsonify(
             {"items": [pending_body(i) for i in items], "limit": limit, "offset": offset}
