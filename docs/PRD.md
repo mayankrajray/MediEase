@@ -717,14 +717,15 @@ Properties are limited to IDs, enums, counts and durations.
 
 ## 12. Pricing and packaging (hypothesis to test)
 
-Priced by clinic size and deliberately below the competitors in §5. **All figures are hypotheses to
-test, not decisions; the developer to confirm before the landing page publishes prices.**
+Priced by clinic size. **Pilot prices (developer, 22 Dec 2026, M10-P1; stored as data from M8,
+27 Dec 2026):** GST included; a yearly option at 11 months' price is on the landing page and is
+billed later (M8 Q3).
 
 | Plan | Price (proposed) | Includes |
 |---|---|---|
-| Solo | ₹499 / month | 1 doctor + 1 staff user; appointments, queue, records, prescriptions, billing, directory listing |
-| Clinic | ₹999 / month | Up to 3 doctors and 5 users; everything in Solo |
-| Clinic Plus | ₹1,499 / month | Up to 5 doctors and unlimited staff; everything in Clinic, inventory when shipped |
+| Solo | ₹2,000 / month | 1 doctor + 1 staff user; appointments, queue, records, prescriptions, billing, directory listing |
+| Clinic | ₹3,500 / month | Up to 3 doctors and 5 users; everything in Solo |
+| Clinic Plus | ₹5,000 / month | Up to 5 doctors and unlimited staff; everything in Clinic, inventory when shipped |
 | Medical store (later) | ₹499 / month | Store workspace and stock (FR-PHA) |
 | Free trial | 14 days, no card | Full product; in-person onboarding for design partners |
 
