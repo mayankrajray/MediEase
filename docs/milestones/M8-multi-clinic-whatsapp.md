@@ -190,3 +190,31 @@ Answered 27 Dec 2026: the recommendation for each (developer).
 3. The draft builder and the month-end job.
 4. Issue, paid, void; the notification; the HTTP API and the contract.
 5. Seed, tenancy tests, docs (DATA_MODEL, API, ERRORS, CHANGELOG, TASKS).
+
+**Built (27 Dec 2026):** steps 1-5 on the branch, each pushed (PR #123, draft). Where it departs
+from the plan above:
+- **Migrations:** 0045 (the tables), 0046 (the month-end sweep is a system job) and 0047 (the
+  `invoice.issued` notification kind).
+- **The month-end job** is a sweep plus one job per clinic, as the other clinic-wide jobs are: an
+  hourly `schedule_invoice_drafts` enqueues `draft_invoice` for each active clinic and the month
+  that last ended in its zone, deduplicated by clinic and month. That job drafts only while its
+  month is still the one that just ended, so a late or repeated job never redrafts a month ops
+  voided.
+- **Drafting a month again** is its own ops route, `POST /ops/clinics/{id}/invoices {period}`
+  (`invoice.drafted`; 409 `SUB_NOTHING_TO_INVOICE` when the month has an open invoice or nothing
+  to charge). The plan said only that a void month "can be drafted again".
+- **Rule 3's check** counts, for the month, the delivered (WhatsApp) or sent (SMS) messages
+  whose cost is unknown (`unpriced_messages`) and the priced ones missing from the ledger
+  (`unrecorded_messages`, logged as a warning), instead of comparing two totals.
+- **`invoice_lines`** has no `clinic_id`: it is read only joined to its clinic's invoice, so it
+  needs no tenant repository of its own.
+- **Ops read every clinic's invoices** through a reviewed cross-clinic lookup (summaries and the
+  clinic's name only), as the ops messaging costs do.
+- **Codes** use the plans' `SUB_` prefix (`BIL_` is the clinics' own bills); a bad period or
+  reference is 422 `REQ_VALIDATION_FAILED`, as everywhere else.
+- **The owners' link** in the notice and the email is `/settings/invoices`, the page P6 builds.
+  The `invoice.issued` kind appears in everyone's notification settings, as `staff.joined`
+  does, but only owners receive it.
+- **The seed** moves each sample clinic's trial (local data only) to have ended on the 10th of
+  last month; a freshly seeded clinic is otherwise in its trial for all of last month and has
+  nothing to bill.
