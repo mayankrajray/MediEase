@@ -27,6 +27,21 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #122 (M8-P5): MediEase's own monthly invoice to each clinic (FR-BIL-WA-02, ADR-0014), back end
+  only; the screens and the PDF are P6.
+  - Plan prices (₹2,000 / ₹3,500 / ₹5,000 a month, GST included) and a 20% markup on messaging
+    usage are stored with the date they take effect (migration 0045).
+  - An append-only usage ledger gets one row for each message whose cost settles above zero, in
+    the transaction that settles it.
+  - An hourly job drafts each active clinic's invoice for the month that just ended in its zone:
+    the plan's price (by days in the month the trial ends), WhatsApp and SMS usage at cost after
+    the trial, then the markup. Each draft counts any unpriced or unrecorded messages for ops.
+  - Ops issue a draft (numbered `ME/2026-27/0001` in the financial year's series), mark it paid
+    with the UPI reference, void a draft or draft a month again; each is audited. Issuing tells
+    the clinic's owners in the app (`invoice.issued`) and by email. Prices include GST and no tax
+    line is shown, because MediEase has no GSTIN yet.
+  - API: `/api/v1/ops/invoices…`, `/api/v1/clinic/invoices…` (owners see issued and paid ones
+    only); contract 0.60.0. `make seed` gives both sample clinics last month's usage and draft.
 - #120: Follow-ups can be filtered by reminder (All reminders, Failed, No consent, None) and, for
   the owner and front desk in a clinic with more than one doctor, by doctor, as the owner's mockup
   draws them. `GET /api/v1/follow-ups/pending` gains `reminder` (`FAILED`, `NO_CONSENT`, `NONE`),
