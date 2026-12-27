@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Building2, Inbox, MessageSquareText, Plus, Search, SunMoon } from "lucide-react";
+import { BarChart3, Building2, Inbox, MessageSquareText, Plus, ReceiptText, Search, SunMoon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, type ReactNode } from "react";
@@ -77,6 +77,8 @@ function OpsFrame({ children }: { children: ReactNode }) {
     // M9-P4 (FR-OPS-03): each clinic's activity in counts.
     { href: "/ops/usage", label: "Clinic usage", role: "OPS_ADMIN", icon: BarChart3, group: "Telemetry" },
     { href: "/ops/messaging-costs", label: "Messaging costs", role: "OPS_ADMIN", icon: MessageSquareText, group: "Telemetry" },
+    // M8-P6 (FR-BIL-WA-02): MediEase's monthly invoices to clinics.
+    { href: "/ops/invoices", label: "Invoices", role: "OPS_ADMIN", icon: ReceiptText, group: "Billing" },
     // M10-P2a (issue #98): light, dark or the device's setting.
     { href: "/ops/appearance", label: "Appearance", role: null, icon: SunMoon, group: "Settings" },
   ];

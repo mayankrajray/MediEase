@@ -70,10 +70,10 @@ describe("ops console frame (M10-P2c, issue #102)", () => {
 
     const { nav } = await renderOps();
 
-    for (const group of ["Clinics", "Telemetry", "Settings"]) {
+    for (const group of ["Clinics", "Telemetry", "Billing", "Settings"]) {
       expect(within(nav).getByText(group, { selector: "p" })).toBeInTheDocument();
     }
-    expect(labels(nav)).toEqual(["Clinics", "Applications", "Clinic usage", "Messaging costs", "Appearance"]);
+    expect(labels(nav)).toEqual(["Clinics", "Applications", "Clinic usage", "Messaging costs", "Invoices", "Appearance"]);
     expect(within(nav).getByRole("link", { name: "Clinics" })).toHaveAttribute("aria-current", "page");
     await waitFor(() => expect(within(nav).getByRole("link", { name: /^Clinics, 4 clinics$/ })).toBeInTheDocument());
     expect(within(nav).getByRole("link", { name: /^Applications, 2 waiting$/ })).toBeInTheDocument();
@@ -92,6 +92,8 @@ describe("ops console frame (M10-P2c, issue #102)", () => {
 
     expect(labels(nav)).toEqual(["Clinics", "Applications", "Appearance"]);
     expect(within(nav).queryByText("Telemetry")).not.toBeInTheDocument();
+    // M8-P6: invoices are OPS_ADMIN only.
+    expect(within(nav).queryByText("Billing")).not.toBeInTheDocument();
     expect(within(footer).getByText("Reviewer")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Create clinic" })).not.toBeInTheDocument();
     expect(screen.queryByRole("searchbox", { name: "Jump to clinic" })).not.toBeInTheDocument();
