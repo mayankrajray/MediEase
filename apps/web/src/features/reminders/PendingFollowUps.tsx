@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CheckboxField } from "@/components/ui/Field";
@@ -18,8 +18,8 @@ import { useClinic } from "@/features/shell/ClinicGate";
 import { useWorkspace } from "@/features/shell/WorkspaceProvider";
 import { formatDay } from "@/lib/format/time";
 
-import { PENDING_PAGE, useReminderApi, type PendingFollowUp } from "./api";
-import { REMINDER_STATUS_LABELS } from "./labels";
+import { PENDING_PAGE, useReminderApi, type PendingFollowUp, type ReminderFilter } from "./api";
+import { REMINDER_FILTER_LABELS, REMINDER_STATUS_LABELS } from "./labels";
 
 type Load =
   | { readonly status: "loading" }
@@ -31,6 +31,10 @@ type Load =
  * decision 4A), oldest first, 50 at a time. *Book follow-up* opens the booking drawer with the
  * patient and doctor chosen and today's date, so Confirm books it. A booked row says so; it
  * leaves the list once the visit is completed.
+ *
+ * #120: filters by reminder (Failed, No consent, None) and, outside the Doctor workspace, by
+ * doctor. The API filters before paging, so *Show more* continues the filtered list. Changing a
+ * filter reloads from the first page; filters are not kept in the URL (Q3).
  */
 export function PendingFollowUps() {
   const clinic = useClinic();
@@ -42,7 +46,12 @@ export function PendingFollowUps() {
   const view = useWorkspace();
   const myDoctor = view?.workspace === "DOCTOR" ? view.doctorId : null;
   const [mineOnly, setMineOnly] = useState(true);
-  const filter = myDoctor !== null && mineOnly ? myDoctor : undefined;
+  const [doctorChoice, setDoctorChoice] = useState("");
+  const [reminder, setReminder] = useState<ReminderFilter | "">("");
+  const filter = myDoctor !== null ? (mineOnly ? myDoctor : undefined) : doctorChoice === "" ? undefined : doctorChoice;
+  const reminderFilter = reminder === "" ? undefined : reminder;
+  const doctorSelectId = useId();
+  const reminderSelectId = useId();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [doctors, setDoctors] = useState<readonly Doctor[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -54,7 +63,7 @@ export function PendingFollowUps() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api.pending(0, filter), appointments.doctors()]).then(
+    Promise.all([api.pending(0, filter, reminderFilter), appointments.doctors()]).then(
       ([items, ds]) => {
         if (cancelled) return;
         setLoad({ status: "ready", items, more: items.length === PENDING_PAGE });
@@ -67,13 +76,13 @@ export function PendingFollowUps() {
     return () => {
       cancelled = true;
     };
-  }, [api, appointments, attempt, endSession, filter]);
+  }, [api, appointments, attempt, endSession, filter, reminderFilter]);
 
   async function showMore(current: readonly PendingFollowUp[]) {
     setLoadingMore(true);
     setMoreError(undefined);
     try {
-      const next = await api.pending(current.length, filter);
+      const next = await api.pending(current.length, filter, reminderFilter);
       setLoad({ status: "ready", items: [...current, ...next], more: next.length === PENDING_PAGE });
     } catch (failure) {
       if (!endSession(failure)) setMoreError(failure);
@@ -94,17 +103,62 @@ export function PendingFollowUps() {
         </h1>
         <p className="mt-1 text-slate-700">Patients whose follow-up date has passed without a visit since. Oldest first.</p>
       </div>
-      {myDoctor !== null && (
-        <CheckboxField
-          id="follow-ups-mine"
-          label="Only my patients"
-          checked={mineOnly}
-          onChange={(checked) => {
-            setMineOnly(checked);
+      <div className="follow-ups-filters">
+        {myDoctor !== null ? (
+          <CheckboxField
+            id="follow-ups-mine"
+            label="Only my patients"
+            checked={mineOnly}
+            onChange={(checked) => {
+              setMineOnly(checked);
+              setLoad({ status: "loading" });
+            }}
+          />
+        ) : (
+          doctors.length > 1 && (
+            <>
+              <label htmlFor={doctorSelectId} className="sr-only">
+                Doctor
+              </label>
+              <select
+                id={doctorSelectId}
+                value={doctorChoice}
+                onChange={(event) => {
+                  setDoctorChoice(event.target.value);
+                  setLoad({ status: "loading" });
+                }}
+                className="screen-select"
+              >
+                <option value="">All doctors</option>
+                {doctors.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.display_name}
+                  </option>
+                ))}
+              </select>
+            </>
+          )
+        )}
+        <label htmlFor={reminderSelectId} className="sr-only">
+          Reminder
+        </label>
+        <select
+          id={reminderSelectId}
+          value={reminder}
+          onChange={(event) => {
+            setReminder(event.target.value as ReminderFilter | "");
             setLoad({ status: "loading" });
           }}
-        />
-      )}
+          className="screen-select"
+        >
+          <option value="">All reminders</option>
+          {(Object.keys(REMINDER_FILTER_LABELS) as ReminderFilter[]).map((f) => (
+            <option key={f} value={f}>
+              {REMINDER_FILTER_LABELS[f]}
+            </option>
+          ))}
+        </select>
+      </div>
       <p role="status" className="min-h-6 font-medium text-emerald-900">
         {message}
       </p>
@@ -125,7 +179,15 @@ export function PendingFollowUps() {
           />
         </div>
       )}
-      {load.status === "ready" && load.items.length === 0 && <EmptyState title="No follow-ups are overdue." />}
+      {load.status === "ready" && load.items.length === 0 && (
+        <EmptyState
+          title={
+            reminderFilter !== undefined || (myDoctor === null && filter !== undefined)
+              ? "No overdue follow-ups match these filters."
+              : "No follow-ups are overdue."
+          }
+        />
+      )}
       {load.status === "ready" && load.items.length > 0 && (
         <LayoutMotion>
         <div className={`screen-card ${TABLE_WRAP}`}>

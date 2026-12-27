@@ -249,6 +249,32 @@
   font-weight: 400;
   color: var(--color-brand-800);
 }
+/* #120: a page's filter select (Follow-ups), as the bills list's. */
+.follow-ups-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.screen-select {
+  min-height: 2.5rem;
+  cursor: pointer;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--color-slate-900);
+}
+
+.screen-select:focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+
 .screen-pill {
   display: inline-block;
   border-radius: 9999px;
