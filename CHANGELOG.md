@@ -27,6 +27,19 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #122 (M8-P6): the invoice screens and the PDF (FR-BIL-WA-02).
+  - Owners: an *Invoices* tab after *Plan* in *Clinic & Team* (`/settings/invoices`). Each issued
+    or paid invoice shows its month, number, state, lines and total, "Prices include GST", the
+    UPI reference once paid, and *Download PDF*. *How to pay* gives MediEase's UPI ID.
+  - Ops: *Billing → Invoices* (`/ops/invoices`, `OPS_ADMIN`). It lists a month's invoices with
+    their checks; the selected one shows its lines, its PDF (a draft's is a preview) and the
+    action its state allows: *Issue…*, *Void…*, *Mark paid…* with the UPI reference, or *Draft
+    again*.
+  - The PDF says "Invoice" (not "Tax invoice") and names MediEase and the clinic, with the lines,
+    the total and "Prices include GST" (no tax line). It is rendered once per state and kept, as
+    receipts are. MediEase's details come from the new `INVOICE_SELLER_NAME`, `…_ADDRESS`,
+    `…_EMAIL` and `INVOICE_UPI_ID` settings, listed by `make config-check` (contract 0.61.0).
+    RUNBOOK §45 is the monthly routine.
 - #122 (M8-P5): MediEase's own monthly invoice to each clinic (FR-BIL-WA-02, ADR-0014), back end
   only; the screens and the PDF are P6.
   - Plan prices (₹2,000 / ₹3,500 / ₹5,000 a month, GST included) and a 20% markup on messaging

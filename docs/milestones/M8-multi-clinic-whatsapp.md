@@ -300,3 +300,16 @@ the developer's to set on the VM (docs/DEVELOPER_ACTIONS.md, M8).
 3. The ops *Billing → Invoices* screen with its inspector and dialogs.
 4. e2e, screenshots for review, docs (RUNBOOK: the monthly invoices; CHANGELOG, TASKS).
 
+**Built (27 Dec 2026):** steps 1-4 on the branch, each pushed (PR #123, draft). Where it departs
+from the plan above:
+- **No PDF download is audited**, unlike receipts: an invoice holds no patient data, and ops'
+  issue, payment and void are audited already.
+- **The owner's card shows the issue or payment date**; the plan's wording "Issued" is followed
+  by the date.
+- **The ops month select lists the months that have invoices**, newest first, instead of every
+  month: a month with none has nothing to show.
+- **The ops warning names both checks in words** ("1 priced message missing from the ledger; 2
+  messages not priced yet"), on the row as an icon and in the inspector as a note.
+- **"How to pay" shows only when `INVOICE_UPI_ID` is set**, as Q-P6-1 says; a local `.env` from
+  before P6 has none until the four `INVOICE_*` lines from `.env.example` are copied in.
+

@@ -103,7 +103,7 @@ What only you can do. The decisions are in `docs/milestones/M8-multi-clinic-what
       and set `INVOICE_SELLER_NAME`, `INVOICE_SELLER_ADDRESS`, `INVOICE_SELLER_EMAIL` and
       `INVOICE_UPI_ID` (the UPI ID clinics pay to). Then `make up` and `make config-check`, which
       lists them. Never put the real values in the repo.
-- [ ] **3. Each month, after the 1st** (RUNBOOK, written in P6): in the ops console,
+- [ ] **3. Each month, after the 1st** (RUNBOOK §45): in the ops console,
       *Billing → Invoices*, check each draft (a warning on unpriced or unrecorded messages means
       ask the agent first), issue it, and mark it paid with the UPI reference when the money
       arrives. A clinic not yet paying: void its draft.
