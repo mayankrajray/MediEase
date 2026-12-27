@@ -28,7 +28,7 @@ from mediease_api.domain.invoicing.invoice import (
     InvoiceStatus,
     financial_year,
 )
-from mediease_api.domain.invoicing.usage import period_bounds
+from mediease_api.domain.invoicing.usage import billing_period, period_bounds
 from mediease_api.domain.jobs.job import INVOICE_EMAIL_KIND, NewJob
 from mediease_api.domain.notifications.events import InvoiceIssued
 from mediease_api.domain.shared.errors import DomainError, NotFound
@@ -52,6 +52,15 @@ class NothingToInvoice(DomainError):
 
     def __init__(self) -> None:
         super().__init__("That month already has an invoice, or there is nothing to charge for it.")
+
+
+class MonthNotEnded(DomainError):
+    """Ops asked for a draft of the clinic's current month, or a later one."""
+
+    code = "SUB_MONTH_NOT_ENDED"
+
+    def __init__(self) -> None:
+        super().__init__("Only a month that has ended can be invoiced.")
 
 
 def load_invoice(uow: UnitOfWork, invoice_id: UUID, *, for_update: bool = False) -> Invoice:
@@ -177,11 +186,22 @@ class VoidInvoice(_UseCase):
 
 
 class DraftInvoiceAgain(_UseCase):
-    """Rule 5: ops draft a month again (after voiding it, or a month the job did not cover)."""
+    """Rule 5: ops draft a month again (after voiding it, or a month the job did not cover).
+
+    Only a month that has ended in the clinic's zone: a month still running would be charged
+    for part of its usage and then never drafted again.
+    """
 
     def execute(self, actor: Actor, clinic_id: UUID, period: str) -> Invoice:
+        period_bounds(period)
         with self._uow as uow:
             now = self._clock.now()
+            clinic = uow.clinics.get(clinic_id)
+            if clinic is None:
+                raise NotFound("clinic")
+            # "YYYY-MM" strings sort as the months do.
+            if period >= billing_period(now, clinic.timezone):
+                raise MonthNotEnded()
             invoice = draft_month(uow, clinic_id, period, ids=self._ids, now=now)
             if invoice is None:
                 raise NothingToInvoice()
