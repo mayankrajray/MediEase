@@ -31,6 +31,7 @@ from weasyprint.text.fonts import FontConfiguration
 from weasyprint.urls import FatalURLFetchingError, URLFetcher, URLFetcherResponse
 
 from mediease_api.domain.billing.receipt import ReceiptDocument
+from mediease_api.domain.invoicing.document import InvoiceDocument
 from mediease_api.domain.prescriptions.document import RxDocument
 
 ASSETS = Path(__file__).resolve().parent / "assets"
@@ -118,6 +119,8 @@ LAYOUTS: dict[int, Layout] = {
 # M6d-P4 (billing R46): the printed bill. Edit only with the receipt's own state change in mind:
 # a stored receipt is never re-rendered, so old files keep the layout they had.
 RECEIPT = Layout(html="receipt.html.j2", css="receipt.css", page_css="page.css.j2")
+# M8-P6: MediEase's invoice to a clinic. A stored invoice is never re-rendered either.
+INVOICE = Layout(html="invoice.html.j2", css="invoice.css", page_css="page.css.j2")
 
 
 class WeasyPrintRenderer:
@@ -138,6 +141,7 @@ class WeasyPrintRenderer:
             for version, layout in LAYOUTS.items()
         }
         self._receipt_css = (ASSETS / RECEIPT.css).read_text(encoding="utf-8")
+        self._invoice_css = (ASSETS / INVOICE.css).read_text(encoding="utf-8")
         self.last_fetcher: AssetsOnlyFetcher | None = None
 
     @staticmethod
@@ -167,6 +171,17 @@ class WeasyPrintRenderer:
             self.receipt_html(document),
             self._receipt_css,
             self._env.get_template(RECEIPT.page_css).render(doc=document),
+        )
+
+    def invoice_html(self, document: InvoiceDocument) -> str:
+        return self._env.get_template(INVOICE.html).render(doc=document)
+
+    def render_invoice(self, document: InvoiceDocument) -> bytes:
+        """M8-P6: MediEase's invoice to a clinic, the same fonts and fetcher."""
+        return self._write(
+            self.invoice_html(document),
+            self._invoice_css,
+            self._env.get_template(INVOICE.page_css).render(doc=document),
         )
 
     def _write(self, html_text: str, css_text: str, page: str) -> bytes:

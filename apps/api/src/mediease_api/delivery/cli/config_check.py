@@ -92,6 +92,13 @@ def describe(s: AppSettings) -> list[Line]:
             _mask_email(s.OPS_ALERT_EMAIL) if s.OPS_ALERT_EMAIL else "NOT SET",
         )
     )
+    # M8-P6 (Q-P6-1): what MediEase's invoices print; not secrets, so shown as they are.
+    lines += [
+        ("invoices", "INVOICE_SELLER_NAME", s.INVOICE_SELLER_NAME),
+        ("invoices", "INVOICE_SELLER_ADDRESS", s.INVOICE_SELLER_ADDRESS or "NOT SET"),
+        ("invoices", "INVOICE_SELLER_EMAIL", s.INVOICE_SELLER_EMAIL or "NOT SET"),
+        ("invoices", "INVOICE_UPI_ID", s.INVOICE_UPI_ID or "NOT SET"),
+    ]
     lines.append(("google", "GOOGLE_OIDC_PROVIDER", s.GOOGLE_OIDC_PROVIDER))
     if s.GOOGLE_OIDC_PROVIDER == "google":
         lines += [

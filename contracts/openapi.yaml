@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.60.0
+  version: 0.61.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -5120,6 +5120,40 @@ paths:
           $ref: '#/components/responses/PermissionError'
         '404':
           $ref: '#/components/responses/PermissionError'
+  /api/v1/clinic/invoices/{invoice_id}/invoice.pdf:
+    get:
+      tags: [clinic]
+      operationId: downloadClinicInvoicePdf
+      summary: One of the clinic's MediEase invoices as a PDF
+      description: |
+        M8-P6, Q5, Q-P6-3. Permission CLINIC_MANAGE. "Invoice" with both parties, the lines,
+        the total and "Prices include GST"; no tax line. Rendered once per state (issued, paid)
+        and kept. A draft, a void one or another clinic's is 404.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The PDF
+          content:
+            application/pdf:
+              schema:
+                description: The PDF bytes (OpenAPI 3.1 binary content)
+                contentMediaType: application/pdf
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
   /api/v1/clinic/subscription:
     get:
       tags: [clinic]
@@ -5250,6 +5284,39 @@ paths:
           $ref: '#/components/responses/PermissionError'
         '404':
           $ref: '#/components/responses/PermissionError'
+  /api/v1/ops/invoices/{invoice_id}/invoice.pdf:
+    get:
+      tags: [ops]
+      operationId: downloadOpsInvoicePdf
+      summary: An invoice as a PDF; a draft's is a preview
+      description: |
+        M8-P6, Q-P6-3. Platform ops. Issued and paid invoices are rendered once per state and
+        kept; a draft is rendered each time, marked "Draft - not issued", and never kept. A void
+        invoice is 409 SUB_INVOICE_NOT_ISSUED.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The PDF
+          content:
+            application/pdf:
+              schema:
+                description: The PDF bytes (OpenAPI 3.1 binary content)
+                contentMediaType: application/pdf
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
   /api/v1/ops/invoices/{invoice_id}/issue:
     post:
       tags: [ops]
@@ -13871,7 +13938,7 @@ components:
         M8-P5. MediEase's monthly invoice to the clinic: the plan, messaging usage at cost and
         the markup. Prices include GST; MediEase has no GSTIN yet, so there is no tax line (Q5).
       required: [id, clinic_id, period, month, status, plan, plan_name, number, total_paise,
-                 prices_include_gst, lines, issued_at, paid_at, created_at]
+                 prices_include_gst, lines, issued_at, paid_at, paid_reference, created_at]
       properties:
         id: {type: string, format: uuid}
         clinic_id: {type: string, format: uuid}
@@ -13892,16 +13959,27 @@ components:
             $ref: '#/components/schemas/InvoiceLine'
         issued_at: {type: [string, 'null'], format: date-time}
         paid_at: {type: [string, 'null'], format: date-time}
+        paid_reference:
+          type: [string, 'null']
+          description: The UPI reference of a paid invoice (M8-P6 Q-P6-4)
         created_at: {type: string, format: date-time}
     InvoiceList:
       type: object
       additionalProperties: false
-      required: [items]
+      required: [items, payment]
       properties:
         items:
           type: array
           items:
             $ref: '#/components/schemas/Invoice'
+        payment:
+          type: object
+          additionalProperties: false
+          description: M8-P6 Q-P6-1. Whom to pay; upi_id is null until MediEase sets it.
+          required: [seller_name, upi_id]
+          properties:
+            seller_name: {type: string}
+            upi_id: {type: [string, 'null']}
     OpsInvoice:
       type: object
       additionalProperties: false

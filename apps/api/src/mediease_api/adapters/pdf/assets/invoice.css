@@ -1,0 +1,50 @@
+/* MediEase's invoice to a clinic (M8-P6). The receipt's fonts and page box (page.css.j2);
+   nothing else is fetched. */
+
+@font-face { font-family: "RxLatin"; font-weight: normal; src: url(NotoSans-Regular.ttf); }
+@font-face { font-family: "RxLatin"; font-weight: bold; src: url(NotoSans-Bold.ttf); }
+@font-face { font-family: "RxDeva"; font-weight: normal; src: url(NotoSansDevanagari-Regular.ttf); }
+@font-face { font-family: "RxDeva"; font-weight: bold; src: url(NotoSansDevanagari-Bold.ttf); }
+
+@page {
+  margin: 14mm 14mm 16mm 14mm;
+  @bottom-left { font-size: 7.5pt; color: #555; }
+  @bottom-right { font-size: 7.5pt; color: #555; }
+}
+
+html { font-size: 10pt; line-height: 1.4; color: #111; }
+body { margin: 0; }
+p { margin: 0; }
+h1, h2 { margin: 0; font-weight: bold; }
+
+.draft {
+  border: 1pt solid #b45309; color: #b45309; font-weight: bold; text-align: center;
+  padding: 1.5mm; margin-bottom: 3mm; letter-spacing: 0.04em;
+}
+
+.letterhead {
+  display: flex; justify-content: space-between; gap: 8mm;
+  border-bottom: 1.2pt solid #111; padding-bottom: 3mm; margin-bottom: 4mm;
+}
+.letterhead h1 { font-size: 15pt; }
+.letterhead h2 { font-size: 13pt; margin-bottom: 1mm; }
+.letterhead .invoice { text-align: right; }
+.letterhead p { font-size: 9pt; }
+.label { font-weight: bold; }
+
+.billed { margin-bottom: 5mm; }
+.billed .clinic { font-size: 11pt; font-weight: bold; }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 1.2mm 1.5mm; vertical-align: top; text-align: left; }
+.num { text-align: right; white-space: nowrap; }
+.lines thead th { border-bottom: 0.8pt solid #111; }
+.lines tbody tr { border-bottom: 0.3pt solid #ccc; break-inside: avoid; }
+.lines td:first-child { overflow-wrap: anywhere; }
+
+.totals { width: 50%; margin: 3mm 0 0 auto; }
+.totals .total th, .totals .total td { font-weight: bold; font-size: 12pt;
+  border-top: 0.8pt solid #111; }
+
+.notes { margin-top: 6mm; }
+.notes p { margin-bottom: 1mm; }

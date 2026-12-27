@@ -58,6 +58,9 @@ CROSS_TENANT_CASES: dict[str, Callable[[World], str]] = {
     "/api/v1/clinic/bills/<uuid:bill_id>": lambda w: _bill_of_b(w),
     # M8-P5: clinic B's issued MediEase invoice.
     "/api/v1/clinic/invoices/<uuid:invoice_id>": lambda w: _invoice_of_b(w),
+    "/api/v1/clinic/invoices/<uuid:invoice_id>/invoice.pdf": lambda w: (
+        f"{_invoice_of_b(w)}/invoice.pdf"
+    ),
     "/api/v1/clinic/bills/<uuid:bill_id>/issue": lambda w: f"{_bill_of_b(w)}/issue",
     "/api/v1/clinic/bills/<uuid:bill_id>/credit-notes": lambda w: (
         f"{_bill_of_b(w, issued=True)}/credit-notes"

@@ -47,5 +47,10 @@ def test_adr_0008_the_invoice_routes_match_the_contract(
 
     _expect(openapi, _send(owner, "GET", OWN), 200)
     _expect(openapi, _send(owner, "GET", f"{OWN}/{november}"), 200)
+    # M8-P6: the PDFs (binary bodies are checked for their status and media type).
+    for url in (f"{OWN}/{november}/invoice.pdf", f"{OPS}/{november}/invoice.pdf"):
+        pdf = _send(owner if url.startswith(OWN) else ops, "GET", url)
+        assert (pdf.status_code, pdf.mimetype) == (200, "application/pdf")
+    _expect(openapi, _send(owner, "GET", f"{OWN}/{october}/invoice.pdf"), 404)
     _expect(openapi, _send(owner, "GET", f"{OWN}/{october}"), 404)
     _expect(openapi, _send(world.client_for(world.a.desk), "GET", OWN), 403)

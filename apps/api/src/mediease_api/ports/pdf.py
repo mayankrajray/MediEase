@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from mediease_api.domain.billing.receipt import ReceiptDocument
+from mediease_api.domain.invoicing.document import InvoiceDocument
 from mediease_api.domain.prescriptions.document import RxDocument
 
 
@@ -21,4 +22,8 @@ class PdfRendererPort(Protocol):
 
     def render_receipt(self, document: ReceiptDocument) -> bytes:
         """M6d-P4 (billing R46): a bill and its receipts, with the same rules."""
+        ...
+
+    def render_invoice(self, document: InvoiceDocument) -> bytes:
+        """M8-P6: MediEase's invoice to a clinic, with the same rules."""
         ...

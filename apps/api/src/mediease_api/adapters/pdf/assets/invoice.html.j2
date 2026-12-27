@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="{{ doc.language.value }}">
+<head>
+<meta charset="utf-8">
+<title>{{ doc.title }}</title>
+</head>
+<body>
+{% if doc.draft_mark %}
+<p class="draft">{{ doc.draft_mark }}</p>
+{% endif %}
+<header class="letterhead">
+  <div class="seller">
+    <h1>{{ doc.seller_name }}</h1>
+    {% for line in doc.seller_lines %}
+    <p>{{ line }}</p>
+    {% endfor %}
+  </div>
+  <div class="invoice">
+    <h2>Invoice</h2>
+    {% for label, value in doc.facts %}
+    <p><span class="label">{{ label }}:</span> {{ value }}</p>
+    {% endfor %}
+  </div>
+</header>
+
+<section class="billed">
+  <p class="label">Billed to</p>
+  <p class="clinic">{{ doc.clinic_name }}</p>
+  {% for line in doc.clinic_lines %}
+  <p>{{ line }}</p>
+  {% endfor %}
+</section>
+
+<table class="lines">
+  <thead>
+    <tr><th>Item</th><th class="num">Quantity</th><th class="num">Amount</th></tr>
+  </thead>
+  <tbody>
+    {% for line in doc.lines %}
+    <tr>
+      <td>{{ line.description }}</td>
+      <td class="num">{{ line.quantity }}</td>
+      <td class="num">{{ line.amount }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<table class="totals">
+  <tr class="total"><th>Total</th><td class="num">{{ doc.total }}</td></tr>
+</table>
+
+<section class="notes">
+  {% for note in doc.notes %}
+  <p>{{ note }}</p>
+  {% endfor %}
+</section>
+</body>
+</html>

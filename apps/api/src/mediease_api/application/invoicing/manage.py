@@ -54,7 +54,7 @@ class NothingToInvoice(DomainError):
         super().__init__("That month already has an invoice, or there is nothing to charge for it.")
 
 
-def _load(uow: UnitOfWork, invoice_id: UUID, *, for_update: bool = False) -> Invoice:
+def load_invoice(uow: UnitOfWork, invoice_id: UUID, *, for_update: bool = False) -> Invoice:
     clinic_id = uow.invoice_lookup.clinic_of(invoice_id)
     if clinic_id is None:
         raise NotFound(ENTITY)
@@ -100,7 +100,7 @@ class ListOpsInvoices(_UseCase):
 class GetOpsInvoice(_UseCase):
     def execute(self, invoice_id: UUID) -> Invoice:
         with self._uow as uow:
-            return _load(uow, invoice_id)
+            return load_invoice(uow, invoice_id)
 
 
 class IssueInvoice(_UseCase):
@@ -109,7 +109,7 @@ class IssueInvoice(_UseCase):
     def execute(self, actor: Actor, invoice_id: UUID) -> Invoice:
         with self._uow as uow:
             now = self._clock.now()
-            invoice = _load(uow, invoice_id, for_update=True)
+            invoice = load_invoice(uow, invoice_id, for_update=True)
             tenant = uow.tenant(invoice.clinic_id)
             # A number is taken only for a draft, so the series never skips one.
             if invoice.status is not InvoiceStatus.DRAFT:
@@ -152,7 +152,7 @@ class MarkInvoicePaid(_UseCase):
     def execute(self, actor: Actor, invoice_id: UUID, reference: str) -> Invoice:
         with self._uow as uow:
             now = self._clock.now()
-            invoice = _load(uow, invoice_id, for_update=True)
+            invoice = load_invoice(uow, invoice_id, for_update=True)
             invoice.mark_paid(reference=reference, by=actor.user_id, now=now)
             uow.tenant(invoice.clinic_id).invoices.update(invoice)
             self._audit(uow, AuditAction.INVOICE_PAID, actor, invoice, now)
@@ -167,7 +167,7 @@ class VoidInvoice(_UseCase):
     def execute(self, actor: Actor, invoice_id: UUID) -> Invoice:
         with self._uow as uow:
             now = self._clock.now()
-            invoice = _load(uow, invoice_id, for_update=True)
+            invoice = load_invoice(uow, invoice_id, for_update=True)
             invoice.void(by=actor.user_id, now=now)
             uow.tenant(invoice.clinic_id).invoices.update(invoice)
             self._audit(uow, AuditAction.INVOICE_VOIDED, actor, invoice, now)
