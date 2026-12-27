@@ -8,6 +8,8 @@ surfaces within that system, and adds dark mode.
 
 One issue, one branch and one PR per phase (the recent M9 pattern), the developer merges.
 
+**Done 26 Dec 2026:** every phase below is merged; the last was P5c in PR #115.
+
 ## Decisions (developer, 22 Dec 2026)
 
 - **Pricing:** three tiers, prices only (tier contents unchanged). Solo ₹2,000, Clinic ₹3,500,
@@ -32,13 +34,13 @@ One issue, one branch and one PR per phase (the recent M9 pattern), the develope
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | Landing pricing: new prices and the monthly/yearly toggle | ▶ 22 Dec 2026 (issue #94, `m10/94-pricing`) |
-| P2a | Theming foundation: dark tokens in `@theme`, the Sun/Moon header toggle, an Appearance setting, FOUC guard | ▶ 23 Dec 2026 (issue #98, `m10/98-dark-foundation`) |
-| P2b | Shared shell: collapsible sidebar (desktop) and the "demo" wording removed | ▶ 23 Dec 2026 (issue #100, `m10/100-ops-shell`, stacked on #98) |
+| P1 | Landing pricing: new prices and the monthly/yearly toggle | ✅ merged 23 Dec 2026 (issue #94, PR #95) |
+| P2a | Theming foundation: dark tokens in `@theme`, the Sun/Moon header toggle, an Appearance setting, FOUC guard | ✅ merged 23 Dec 2026 (issue #98, PR #99) |
+| P2b | Shared shell: collapsible sidebar (desktop) and the "demo" wording removed | ✅ merged 23 Dec 2026 (issue #100, PR #101) |
 | P2c | Ops console rebuilt to `mediease_ops_redesign.html`: every screen, real data, seeded locally | ✅ merged 24 Dec 2026 (issue #102, PR #103) |
 | P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ✅ merged 24 Dec 2026 (issue #104, PR #105) |
 | P4 | Patient portal rebuilt to `mediease_patient_redesign.html`, dark mode, real data seeded locally (300 KB budget) | ✅ merged 25 Dec 2026 (issue #106, PR #107) |
-| P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 26 Dec 2026: P5a merged (#109), P5b merged (#111); P5c built (issue #114, PR #115 in review) |
+| P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ✅ merged: P5a 25 Dec 2026 (issue #108, PR #109), P5b 26 Dec 2026 (issue #110, PR #111), P5c 26 Dec 2026 (issue #114, PR #115) |
 
 Per-phase detail is added here when the developer describes each phase.
 
