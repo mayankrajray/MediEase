@@ -161,6 +161,7 @@ month-end job, the use cases and their HTTP API. P6 adds the screens and the PDF
   only, never drafts).
 
 ### Questions for P5
+Answered 27 Dec 2026: the recommendation for each (developer).
 - **Q-P5-1, a plan change in the month.** Only the current plan and when it changed are stored.
   Recommended: the plan on the month's last day for the whole month; ops see it on the draft and
   can void it. Charging each plan by its days would need a plan history first.
