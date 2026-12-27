@@ -11,14 +11,14 @@ Legend: `▶ ACTIVE` · `☐ todo` · `✅ done` · `⏸ blocked` · Requirement
 
 | Field | Value |
 |---|---|
-| Active milestone | **M10 — Frontend polish** (per-surface phases; P1 to P4, P5a and P5b merged; P5c built on issue #114, branch `m10/114-owner`, PR #115 in review). M9's code is done and merged; its only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
-| Active phase | **M10-P5c — the owner's screens** (built 26 Dec 2026, PR #115 in review): every owner screen as drawn in `mediease_owner_redesign.html` in P5a's frame, the sidebar as six hubs with tabs (issue #114). Plan approved with the recommended answers to Q1-Q7 |
-| Design notes | `docs/milestones/M10-frontend-polish.md` (active); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 designed in `docs/milestones/M8-multi-clinic-whatsapp.md` (skipped for now by the developer) |
+| Active milestone | **None in code.** M10 — Frontend polish is done (every phase merged, the last in PR #115 on 26 Dec 2026). M9's code is done and merged; its only open item is the developer's onboarding rehearsal (M9-P5, their timed run). The next milestone is the developer's choice |
+| Active phase | **None.** Next, outside the milestones (developer, 26 Dec 2026): closing M10 on this board (#116), the dependency updates, then the follow-ups reminder filter left out of M10-P5c (Q3) |
+| Design notes | `docs/milestones/M10-frontend-polish.md` (done); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 designed in `docs/milestones/M8-multi-clinic-whatsapp.md` (skipped for now by the developer) |
 | Approved plan | `NEXT_STEPS_PLAN.md` §0 (M9-P2..P5); M9-P1, M7e, M7d, M7c and M7 below it as history. **The developer's own steps (VM, Console, accounts): `docs/DEVELOPER_ACTIONS.md`** |
 | Workflow | One issue, one branch, one PR per milestone; phases land as logical commits on that branch; PR is a draft until the milestone is done → CODEOWNERS review → maintainer merge (ADR-0010, ADR-0011) |
 | Blockers | W-5: branch protection / CODEOWNERS enforcement on `main` not available on the current GitHub plan (`NEXT_STEPS_PLAN.md` §3.1). `@akhtarjamal10` needs write access before their CODEOWNERS entry takes effect |
-| Open decisions | L-09 (Google sign-in), L-10 (Groq key) and L-11 (Brevo email) are done (9 Nov 2026). The issue #49 title still says "MVP demo" (rename on GitHub by the developer). Deployment and hosting are skipped for now (developer, 20 Oct 2026). Pending from M5: the live WhatsApp test (L-01, L-02; RUNBOOK §9) and the real SMS provider (L-03). For M8: the BSP partner (L-08). Outside the milestones: #30 (an import over 2 MB through the web origin can answer 500 instead of 413); the M4-P3 suggestions timing test checks the index plan in CI and the 150 ms bound locally (11 Nov 2026) |
-| Last updated | 13 Nov 2026 |
+| Open decisions | L-09 (Google sign-in), L-10 (Groq key) and L-11 (Brevo email) are done (9 Nov 2026). The issue #49 title still says "MVP demo" (rename on GitHub by the developer). Deployment and hosting are skipped for now (developer, 20 Oct 2026). Pending from M5: the live WhatsApp test (L-01, L-02; RUNBOOK §9) and the real SMS provider (L-03). For M8: the BSP partner (L-08). Outside the milestones: the M4-P3 suggestions timing test checks the index plan in CI and the 150 ms bound locally (11 Nov 2026) |
+| Last updated | 26 Dec 2026 |
 
 
 ---
@@ -330,7 +330,7 @@ drill completed; security checklist signed; two pilot clinics onboarded. (Was M6
 
 ---
 
-## M10 — Frontend polish  `▶`
+## M10 — Frontend polish  `✅`
 
 **Covers:** FR-LND-01 and the shipped UI. **Exit:** each surface redesigned to
 `mediease_redesign_all_portals/` within the `DESIGN.md` system, dark mode added, "demo" wording
@@ -345,7 +345,7 @@ gone, a collapsible sidebar, and one unified sign-in entry. **Design:**
 | M10-P2c | Ops console rebuilt to the mockup: every screen, real API data, seeded locally | ✅ merged (#103) |
 | M10-P3 | Sign-in: one entry, patient split styled like staff, reachable from the landing top | ✅ merged (#105) |
 | M10-P4 | Patient portal rebuilt to the mockup, dark mode, seeded locally (300 KB budget) | ✅ merged (#107) |
-| M10-P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ▶ 26 Dec 2026: P5a merged (#109), P5b merged (#111); P5c built (issue #114, PR #115 in review) |
+| M10-P5 | Clinic screens, one PR per role: P5a front desk (with the shared frame), P5b doctor, P5c owner | ✅ 26 Dec 2026: P5a merged (#109), P5b merged (#111), P5c merged (#115) |
 
 ---
 
@@ -357,11 +357,14 @@ Small changes the developer approved as their own issue, branch and PR while a m
 | Issue | Change | Requirement | Branch | Status |
 |---|---|---|---|---|
 | #80 | Landing page: full-width, edge-to-edge navbar; phone menu scroll lock and Escape fixes | FR-LND-01 | `m9/80-landing-navbar` | ✅ 27 Nov 2026: merged in PR #81 |
-| #82 | Landing page: wider sections; display-headline hero with a clinic-day drawing on the right; Find a doctor outlined button with press feedback; 210 KB budget for `/`. 29 Nov 2026: warm canvas, primary `#0F766E`, tinted landing sections, nav shadow on scroll; staff sign-in redesigned as a two-panel card (FR-AUTH-01, FR-AUTH-07); the application form redesigned as a role matrix, with step-by-step Back (FR-ONB-01) | FR-LND-01 | `m9/82-landing-hero` | ▶ 29 Nov 2026: draft PR #83, waits for review |
+| #82 | Landing page: wider sections; display-headline hero with a clinic-day drawing on the right; Find a doctor outlined button with press feedback; 210 KB budget for `/`. 29 Nov 2026: warm canvas, primary `#0F766E`, tinted landing sections, nav shadow on scroll; staff sign-in redesigned as a two-panel card (FR-AUTH-01, FR-AUTH-07); the application form redesigned as a role matrix, with step-by-step Back (FR-ONB-01) | FR-LND-01 | `m9/82-landing-hero` | ✅ 3 Dec 2026: merged in PR #83 |
 | #84 | CI: decode only QR codes in the prescription PDF test (a flaky read of Hindi text as a barcode) | FR-RX-11 | `m9/84-qr-test-flake` | ✅ 27 Nov 2026: merged in PR #85 |
-| #88 | Demo data: `make demo-refresh` adds the demo clinic's past visits since its last one, today's queue and the week ahead, so the video and the mentors see a working day | M9 demo, spec clinic-import | `m9/88-demo-refresh` | ▶ 3 Dec 2026: in progress |
-| #90 | Prescription PDF: the official MediEase emblem instead of the placeholder mark, as layout 4 (M7d B1) | FR-RX-11, spec prescriptions R13-R14 | `m9/90-rx-logo` | ▶ 3 Dec 2026: in progress |
-| #92 | Nightly demo data: `demo-daily` timer for the demo clinics listed on the VM, and one more invented clinic after 30 days | M9 demo, spec clinic-import | `m9/92-demo-daily` | ▶ 3 Dec 2026: in progress |
+| #88 | Demo data: `make demo-refresh` adds the demo clinic's past visits since its last one, today's queue and the week ahead, so the video and the mentors see a working day | M9 demo, spec clinic-import | `m9/88-demo-refresh` | ✅ 3 Dec 2026: merged in PR #89 |
+| #90 | Prescription PDF: the official MediEase emblem instead of the placeholder mark, as layout 4 (M7d B1) | FR-RX-11, spec prescriptions R13-R14 | `m9/90-rx-logo` | ✅ 3 Dec 2026: merged in PR #91 |
+| #92 | Nightly demo data: `demo-daily` timer for the demo clinics listed on the VM, and one more invented clinic after 30 days | M9 demo, spec clinic-import | `m9/92-demo-daily` | ✅ 22 Dec 2026: merged in PR #93 |
+| #96 | Security: `pip-audit` ignores pillow `CVE-2026-137940` until a fixed release ships, time-boxed, with the reason in `docs/SECURITY_AND_COMPLIANCE.md` | NFR-16 | `m10/96-pillow-cve` | ✅ 23 Dec 2026: merged in PR #97 |
+| #112 | CI: the prescription suggestions plan test runs `ANALYZE` on both tables, so stale statistics after other tests cannot change the plan | FR-RX-05 | `m10/112-plan-test-stats` | ✅ 26 Dec 2026: merged in PR #113 |
+| #116 | Docs: close M10 on this board and bring the rows above up to date | — | `m10/116-close-m10` | ✅ 26 Dec 2026: this board update |
 
 ---
 
@@ -399,3 +402,4 @@ The public booking page moved into M6-P8 and billing into M8 (PRD v1.1).
 | M1 — Identity, tenancy and audit (merged in PR #20) | 3 Oct 2026 | #19 |
 | **M2 — Patients** (exit criteria met: register, find and update patients; shared phones surfaced; 10,000-patient lookup p95 well under 500 ms) | 17 Oct 2026 | #21 / PR #22 |
 | **M5 — Messaging and reminders** (code complete and verified against the console provider and a fake Graph API; closed by the developer with the live WhatsApp test pending L-01/L-02 and the real SMS provider pending L-03) | 20 Oct 2026 | #40 / PR #41 |
+| **M10 — Frontend polish** (exit criteria met: every surface redesigned to the developer's mockups within `DESIGN.md`, dark mode, no "demo" wording, a collapsible sidebar, one sign-in entry) | 26 Dec 2026 | PRs #95, #99, #101, #103, #105, #107, #109, #111, #115 |
