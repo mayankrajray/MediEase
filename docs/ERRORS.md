@@ -287,6 +287,7 @@ Spec `docs/specs/plans-and-trial.md` R4, R8.
 | `SUB_PLAN_TOO_SMALL` | 409 | Ops chose a plan smaller than what the clinic uses; `details.limit`, `allowed`, `used` | Downgrading a clinic with more doctors or people than the plan allows | Deactivate doctors or members first, or keep the plan |
 | `SUB_INVOICE_NOT_DRAFT` | 409 | Only a draft invoice can be issued or voided | Ops issued or voided an invoice already issued, paid or void (perhaps in another tab) | Reload the invoice; correcting an issued one waits for credit notes (M8 §P5 rule 5) |
 | `SUB_INVOICE_NOT_ISSUED` | 409 | Only an issued, unpaid invoice can be marked paid | Ops marked a draft, a void or an already paid invoice paid | Issue the draft first, or reload |
+| `SUB_MONTH_NOT_ENDED` | 422 | Ops asked for a draft of the clinic's current month, or a later one | "Draft a month" (or the API) with a month that has not ended in the clinic's timezone | Wait until the month ends; the month-end job drafts it the next day |
 | `SUB_NOTHING_TO_INVOICE` | 409 | Ops asked for a draft of a month that already has an open invoice, or has nothing to charge | Drafting a month again before voiding its draft, or a month inside the trial | Void the open draft first; a month in the trial owes nothing |
 | `SUB_USAGE_APPEND_ONLY` | — (database) | `messaging_usage` refused an UPDATE, DELETE or TRUNCATE | Code or a person tried to change the usage ledger | The ledger is append-only (FR-BIL-WA-02); never change it by hand |
 

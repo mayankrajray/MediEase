@@ -2932,8 +2932,9 @@ export interface paths {
          * Draft a clinic's month again
          * @description M8-P5 rule 5. Builds the month's draft as the month-end job does: from the clinic's
          *     own subscription and ledger only. 409 SUB_NOTHING_TO_INVOICE if the month already has
-         *     an open invoice or there is nothing to charge. Records invoice.drafted. Needs
-         *     X-CSRF-Token.
+         *     an open invoice or there is nothing to charge; 422 SUB_MONTH_NOT_ENDED for the clinic's
+         *     current month or a later one (its zone). Records invoice.drafted. Needs X-CSRF-Token.
+         *     The ops Invoices screen calls it from "Draft a month".
          */
         readonly post: operations["draftOpsInvoice"];
         readonly delete?: never;

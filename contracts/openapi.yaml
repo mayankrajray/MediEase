@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.61.0
+  version: 0.62.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -5442,8 +5442,9 @@ paths:
       description: |
         M8-P5 rule 5. Builds the month's draft as the month-end job does: from the clinic's
         own subscription and ledger only. 409 SUB_NOTHING_TO_INVOICE if the month already has
-        an open invoice or there is nothing to charge. Records invoice.drafted. Needs
-        X-CSRF-Token.
+        an open invoice or there is nothing to charge; 422 SUB_MONTH_NOT_ENDED for the clinic's
+        current month or a later one (its zone). Records invoice.drafted. Needs X-CSRF-Token.
+        The ops Invoices screen calls it from "Draft a month".
       security:
         - sessionCookie: []
       parameters:

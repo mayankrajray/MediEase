@@ -390,7 +390,7 @@ accepting an invitation and bringing a doctor back (`is_active: true`) can answe
 | POST | `/api/v1/ops/invoices/{invoice_id}/issue` | Number a draft (`ME/2026-27/0001`); owners told in the app and by email; audited | FR-BIL-WA-02 | Implemented (M8-P5), ops |
 | POST | `/api/v1/ops/invoices/{invoice_id}/mark-paid` | `{reference}`: the UPI reference; audited without it | FR-BIL-WA-02 | Implemented (M8-P5), ops |
 | POST | `/api/v1/ops/invoices/{invoice_id}/void` | Discard a draft; audited | FR-BIL-WA-02 | Implemented (M8-P5), ops |
-| POST | `/api/v1/ops/clinics/{clinic_id}/invoices` | `{period}`: draft a month again, as the month-end job does; audited | FR-BIL-WA-02 | Implemented (M8-P5), ops |
+| POST | `/api/v1/ops/clinics/{clinic_id}/invoices` | `{period}`: draft a month that has ended (422 `SUB_MONTH_NOT_ENDED` otherwise), as the month-end job does; the ops *Draft a month*; audited | FR-BIL-WA-02 | Implemented (M8-P5), ops |
 
 ### Audit trail (M1-P4)
 

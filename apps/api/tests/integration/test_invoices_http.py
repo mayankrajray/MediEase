@@ -18,6 +18,7 @@ from mediease_api.adapters.ids.uuid7 import Uuid7Generator
 from mediease_api.application.invoicing.drafts import draft_month
 from mediease_api.application.invoicing.emails import SendInvoiceEmail
 from mediease_api.domain.invoicing.invoice import INVOICE_ZONE, financial_year
+from mediease_api.domain.invoicing.usage import billing_period, period_bounds
 from mediease_api.domain.jobs.job import INVOICE_EMAIL_KIND, ClaimedJob
 from mediease_api.domain.shared.time import local_date
 from tests.conftest import UowFactory, World
@@ -186,6 +187,22 @@ def test_rule_5_a_draft_is_voided_and_its_month_drafted_again_on_purpose(
     ]
     assert actions == ["invoice.voided", "invoice.drafted"]
     assert ops.get(f"{OPS}/{UUID(int=1)}").status_code == 404
+
+
+def _next(period: str) -> str:
+    _, after = period_bounds(period)
+    return f"{after.year:04d}-{after.month:02d}"
+
+
+def test_rule_5_only_a_month_that_has_ended_is_drafted(world: World) -> None:
+    ops = world.client_for(world.ops)
+    drafts = f"/api/v1/ops/clinics/{world.a.clinic.id}/invoices"
+    current = billing_period(datetime.now(UTC), world.a.clinic.timezone)
+    for period in (current, _next(_next(current))):
+        refused = _send(ops, "POST", drafts, {"period": period})
+        assert (refused.status_code, _code(refused)) == (422, "SUB_MONTH_NOT_ENDED"), period
+    missing = _send(ops, "POST", f"/api/v1/ops/clinics/{UUID(int=1)}/invoices", {"period": current})
+    assert missing.status_code == 404
 
 
 # --- M8-P6: the PDF and whom to pay ---------------------------------------------------------------
