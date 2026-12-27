@@ -28,6 +28,12 @@ from mediease_api.adapters.db.booking import (
 from mediease_api.adapters.db.dashboard import SqlAlchemyDashboardReads
 from mediease_api.adapters.db.directory import SqlAlchemyDirectoryReader
 from mediease_api.adapters.db.fees import SqlAlchemyFeeRepository
+from mediease_api.adapters.db.invoicing import (
+    SqlAlchemyInvoiceRepository,
+    SqlAlchemyInvoiceSeries,
+    SqlAlchemyRateRepository,
+    SqlAlchemyUsageRepository,
+)
 from mediease_api.adapters.db.jobs import SqlAlchemyJobQueue, SqlAlchemyRetentionRepository
 from mediease_api.adapters.db.messages import (
     SqlAlchemyMessageCostReport,
@@ -144,6 +150,9 @@ class SqlAlchemyTenantRepositories:
         self._payments = SqlAlchemyPaymentRepository(session, clinic_id)
         # M6d-P6: reports on visits.
         self._visit_attachments = SqlAlchemyVisitAttachmentRepository(session, clinic_id)
+        # M8-P5: the messaging usage ledger and MediEase's invoices to the clinic.
+        self._usage = SqlAlchemyUsageRepository(session, clinic_id)
+        self._invoices = SqlAlchemyInvoiceRepository(session, clinic_id)
 
     @property
     def clinic_id(self) -> UUID:
@@ -273,6 +282,14 @@ class SqlAlchemyTenantRepositories:
     def audit_log(self) -> SqlAlchemyAuditReader:
         return self._audit_log
 
+    @property
+    def usage(self) -> SqlAlchemyUsageRepository:
+        return self._usage
+
+    @property
+    def invoices(self) -> SqlAlchemyInvoiceRepository:
+        return self._invoices
+
 
 class _OpenUnit:
     """The session and platform repositories of one open unit of work."""
@@ -327,6 +344,9 @@ class _OpenUnit:
         # M7e: web push devices, owned by an account or a user.
         self.push_subscriptions = SqlAlchemyPushSubscriptionRepository(session)
         self.prescription_lookup = SqlAlchemyPrescriptionLookup(session)
+        # M8-P5: plan prices and the markup, and the invoice number series (platform data).
+        self.rates = SqlAlchemyRateRepository(session)
+        self.invoice_series = SqlAlchemyInvoiceSeries(session)
 
 
 class SqlAlchemyUnitOfWork:
@@ -395,6 +415,14 @@ class SqlAlchemyUnitOfWork:
     @property
     def subscriptions(self) -> SqlAlchemySubscriptionRepository:
         return self._require_open().subscriptions
+
+    @property
+    def rates(self) -> SqlAlchemyRateRepository:
+        return self._require_open().rates
+
+    @property
+    def invoice_series(self) -> SqlAlchemyInvoiceSeries:
+        return self._require_open().invoice_series
 
     @property
     def portal_lookup(self) -> SqlAlchemyPortalLookup:

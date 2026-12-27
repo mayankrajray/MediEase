@@ -270,14 +270,25 @@ def session_factory(migrated_database_url: str) -> Iterator[sessionmaker[Session
 UowFactory = Callable[[], SqlAlchemyUnitOfWork]
 
 # Tables whose triggers refuse TRUNCATE; the test reset lifts them deliberately.
-GUARDED_TABLES = ("audit_events", "visit_addenda", "prescriptions", "prescription_items")
+GUARDED_TABLES = (
+    "audit_events",
+    "visit_addenda",
+    "prescriptions",
+    "prescription_items",
+    "messaging_usage",
+)
+# Reference data a migration seeds (M8-P5 plan prices and markup): kept between tests, so every
+# test sees the prices a fresh database has. A test that adds a row removes it again.
+REFERENCE_TABLES = frozenset({"plan_prices", "usage_markups"})
 
 
 @pytest.fixture
 def uow_factory(session_factory: sessionmaker[Session]) -> Iterator[UowFactory]:
     """New units of work on the migrated database; every table is emptied afterwards."""
     yield lambda: SqlAlchemyUnitOfWork(session_factory)
-    tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    tables = ", ".join(
+        table.name for table in Base.metadata.sorted_tables if table.name not in REFERENCE_TABLES
+    )
     with session_factory() as session:
         # audit_events refuses TRUNCATE in the database (FR-AUD-02). Tests must
         # still be able to reset, so this is the one place that lifts the guard
@@ -285,6 +296,7 @@ def uow_factory(session_factory: sessionmaker[Session]) -> Iterator[UowFactory]:
         # (docs/RUNBOOK.md). Production never truncates it.
         # visit_addenda is append-only the same way (FR-VIS-05, migration 0009).
         # prescriptions and their items refuse TRUNCATE too (FR-RX-09, migration 0010).
+        # messaging_usage is append-only the same way (FR-BIL-WA-02, migration 0045).
         for guarded in GUARDED_TABLES:
             session.execute(text(f"ALTER TABLE {guarded} DISABLE TRIGGER USER"))
         session.execute(text(f"TRUNCATE {tables}"))

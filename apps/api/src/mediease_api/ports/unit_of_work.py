@@ -26,6 +26,12 @@ from mediease_api.ports.billing import BillRepository, FeeRepository, PaymentRep
 from mediease_api.ports.booking import BookingRequestLookup, BookingRequestRepository
 from mediease_api.ports.dashboard import DashboardReads
 from mediease_api.ports.directory import DirectoryReader
+from mediease_api.ports.invoicing import (
+    InvoiceRepository,
+    InvoiceSeries,
+    RateRepository,
+    UsageRepository,
+)
 from mediease_api.ports.jobs import JobQueue, RetentionRepository
 from mediease_api.ports.messaging import (
     MessageCostReport,
@@ -184,6 +190,16 @@ class TenantRepositories(Protocol):
         """This clinic's audit log, read-only (M6a-P8, FR-AUD-03)."""
         ...
 
+    @property
+    def usage(self) -> UsageRepository:
+        """M8-P5: the clinic's messaging usage ledger (append-only)."""
+        ...
+
+    @property
+    def invoices(self) -> InvoiceRepository:
+        """M8-P5: MediEase's invoices to the clinic."""
+        ...
+
 
 class UnitOfWork(Protocol):
     @property
@@ -219,6 +235,16 @@ class UnitOfWork(Protocol):
     @property
     def subscriptions(self) -> SubscriptionRepository:
         """M6d-P7: each clinic's plan and trial (platform data)."""
+        ...
+
+    @property
+    def rates(self) -> RateRepository:
+        """M8-P5: plan prices and the usage markup (platform data)."""
+        ...
+
+    @property
+    def invoice_series(self) -> InvoiceSeries:
+        """M8-P5: invoice numbers, one series per financial year (platform data)."""
         ...
 
     @property

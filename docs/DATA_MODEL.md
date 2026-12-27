@@ -1225,3 +1225,83 @@ Indexes: `ix_push_subscriptions_account_id`, `ix_push_subscriptions_user_id`.
 M7e-E3 adds no table. `jobs` gains the clinic kind `send_push` (one per device per notice, dedupe
 `push:{device_id}:{first 32 hex of sha256(event_key)}`; payload: owner kind and ID, device ID,
 notice kind, link). Delivery sets `last_success_at`, or `disabled_at` with `EXPIRED` on 404/410.
+
+## M8 — Invoicing (migration `0045`, M8-P5, ADR-0014)
+
+FR-BIL-WA-02; design `docs/milestones/M8-multi-clinic-whatsapp.md` §P5. MediEase's own monthly
+invoice to each clinic: its plan's price and its messaging usage with a markup. Not a clinic's
+bills to its patients (`bills`). Money in integer paise; usage costs in millipaise (M5-P5).
+
+`plan_prices`, `usage_markups` and `invoice_series` are **platform data** (`uow.rates`,
+`uow.invoice_series`). `messaging_usage` and `invoices` are tenant rows
+(`SqlAlchemyUsageRepository`, `SqlAlchemyInvoiceRepository`, `uow.tenant(clinic).usage` and
+`.invoices`). `invoice_lines` has no `clinic_id`: it is read only joined to its clinic's invoice.
+The test reset keeps `plan_prices` and `usage_markups`, which the migration seeds.
+
+### `plan_prices`
+| Column | Type | Notes |
+|---|---|---|
+| plan | text, PK part | `SOLO` \| `CLINIC` \| `PLUS` (CHECK) |
+| effective_from | date, PK part | The price applies from this day |
+| monthly_paise | integer not null, ≥ 0 | GST included (M8 Q2, Q5). Seeded from 1 Jan 2026: 2,00,000 / 3,50,000 / 5,00,000 |
+
+### `usage_markups`
+| Column | Type | Notes |
+|---|---|---|
+| effective_from | date PK | |
+| basis_points | integer not null, 0–10,000 | 2,000 is 20% (M8 Q4); seeded 2,000 from 1 Jan 2026 |
+
+### `messaging_usage`
+Append-only: triggers refuse UPDATE, DELETE and TRUNCATE (`SUB_USAGE_APPEND_ONLY`), as
+`audit_events`.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | UUIDv7 |
+| clinic_id | uuid not null, FK clinics | |
+| message_id | uuid not null unique, FK messages | One row per message |
+| channel | text not null | `WHATSAPP` \| `SMS` (CHECK); a console message is never billed |
+| category | text not null | The provider's pricing category (`transactional` for SMS) |
+| units | smallint not null, ≥ 1 | SMS segments; 1 for WhatsApp |
+| cost_millipaise | bigint not null, > 0 | The message's settled cost |
+| markup_basis_points | integer not null, 0–10,000 | The markup on the day it was written |
+| billing_period | text not null | `YYYY-MM` in the clinic's zone when written (CHECK) |
+| recorded_at | timestamptz not null | |
+
+Index `(clinic_id, billing_period)`.
+
+### `invoices`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | UUIDv7 |
+| clinic_id | uuid not null, FK clinics | |
+| period | text not null | `YYYY-MM` (CHECK) |
+| status | text not null | `DRAFT` \| `ISSUED` \| `PAID` \| `VOID` (CHECK) |
+| plan | text not null | The plan charged |
+| total_paise | bigint not null, ≥ 0 | The sum of the lines |
+| unpriced_messages, unrecorded_messages | integer not null, ≥ 0 | For ops before issuing (rule 3) |
+| number, financial_year, seq | text unique, text, integer null | `ME/2026-27/0001`; set exactly when issued (CHECK); `(financial_year, seq)` unique |
+| issued_at, issued_by | timestamptz, uuid FK users null | With the number (CHECK) |
+| paid_at, paid_by, paid_reference | timestamptz, uuid FK users, text null | Together, exactly when `PAID` (CHECK) |
+| voided_at, voided_by | timestamptz, uuid FK users null | Together, exactly when `VOID` (CHECK) |
+| created_at, updated_at | timestamptz not null | |
+
+Unique `(clinic_id, period) WHERE status <> 'VOID'`: one open invoice per clinic and month.
+Index `(period)` for the ops list.
+
+### `invoice_lines`
+| Column | Type | Notes |
+|---|---|---|
+| invoice_id | uuid, PK part, FK invoices | |
+| position | smallint, PK part | |
+| kind | text not null | `SUBSCRIPTION` \| `WHATSAPP` \| `SMS` \| `MARKUP` (CHECK) |
+| description | text not null, 1–200 characters | |
+| quantity | integer not null, ≥ 0 | Days, messages or 1 |
+| amount_paise | bigint not null, ≥ 0 | |
+
+### `invoice_series`
+| Column | Type | Notes |
+|---|---|---|
+| financial_year | text PK | `2026-27` |
+| last_number | integer not null, ≥ 1 | Bumped in one statement at issue, so concurrent issues get different numbers (Q7) |
+
