@@ -1,0 +1,99 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+import { expectAccessible, noHorizontalScroll } from "./portal-support";
+import { OWNER, PASSWORD } from "./queue-support";
+
+/**
+ * M8-P6 (issue #122; FR-BIL-WA-02; Q5, Q8, Q-P6-1..4): MediEase's invoices on the drafts `make seed`
+ * gives the two sample clinics (seed_invoices.py, last month). Ops issue Sample Clinic's draft and
+ * mark it paid from Billing → Invoices; its owner sees it on Invoices with "Prices include GST"
+ * and downloads the PDF. A database seeded before keeps the paid invoice, so the journey picks up
+ * from whatever state it finds. Both screens pass axe at 1366 and 360 px, light and dark.
+ */
+
+const OPS = "ops@mediease.example";
+const CLINIC = "Sample Clinic";
+
+async function signedIn(browser: Browser, who: string, width: number, theme: "light" | "dark"): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: "light", reducedMotion: "reduce" });
+  await context.addInitScript((t) => {
+    localStorage.setItem("mediease-theme-pref", t);
+    localStorage.setItem("mediease-sidebar", "open");
+  }, theme);
+  const res = await context.request.post("/api/v1/auth/sign-in", { data: { identifier: who, password: PASSWORD } });
+  expect(res.status(), `${who} signs in`).toBe(200);
+  return context.newPage();
+}
+
+test("M8-P6: ops issue and mark paid Sample Clinic's invoice; its owner sees it and its PDF", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ops = await signedIn(browser, OPS, 1366, "light");
+  await ops.goto("/ops/invoices");
+  await expect(ops.getByRole("heading", { level: 1, name: "Invoices" })).toBeVisible();
+  const row = ops.getByRole("button", { name: new RegExp(`^${CLINIC}\\b`) }).first();
+  await row.click();
+  const inspector = ops.getByRole("complementary", { name: "Selected invoice" });
+  await expect(inspector.getByRole("heading", { name: CLINIC, exact: true })).toBeVisible();
+  await expect(inspector.getByRole("row", { name: /^Total/ })).toBeVisible();
+
+  const issue = inspector.getByRole("button", { name: "Issue…" });
+  if (await issue.isVisible()) {
+    await issue.click();
+    const dialog = ops.getByRole("dialog", { name: `Issue the invoice to ${CLINIC}` });
+    await dialog.getByRole("button", { name: "Issue the invoice" }).click();
+    await expect(ops.getByText(`Issued the invoice to ${CLINIC}`)).toBeVisible();
+  }
+  const pay = inspector.getByRole("button", { name: "Mark paid…" });
+  if (await pay.isVisible({ timeout: 5_000 }).catch(() => false)) {
+    await pay.click();
+    const dialog = ops.getByRole("dialog", { name: /^Mark ME\/\d{4}-\d{2}\/\d{4} paid$/ });
+    await dialog.getByLabel(/UPI reference/).fill("UPI-E2E-0001");
+    await dialog.getByRole("button", { name: "Mark paid" }).click();
+    await expect(ops.getByText(/Marked ME\/.* paid/)).toBeVisible();
+  }
+  await expect(inspector.getByText(/Paid on .*, UPI ref/)).toBeVisible();
+  await ops.context().close();
+
+  const owner = await signedIn(browser, OWNER, 1366, "light");
+  await owner.goto("/settings/invoices");
+  await expect(owner.getByRole("heading", { level: 1, name: "Invoices" })).toBeVisible();
+  const card = owner.getByRole("listitem").filter({ has: owner.getByText(/^Paid on /) }).first();
+  await expect(card.getByText("Prices include GST.", { exact: false })).toBeVisible();
+  await expect(card.getByText(/UPI ref/)).toBeVisible();
+  // The PDF the button opens, fetched as the page does; How to pay shows only when a UPI ID is set.
+  const listed = await owner.context().request.get("/api/v1/clinic/invoices");
+  const body = (await listed.json()) as { items: { id: string; status: string }[]; payment: { upi_id: string | null } };
+  const note = owner.getByRole("note", { name: "How to pay" });
+  if (body.payment.upi_id === null) await expect(note).toHaveCount(0);
+  else await expect(note).toContainText(body.payment.upi_id);
+  const [first] = body.items.filter((i) => i.status === "PAID");
+  expect(first, "a paid invoice is listed").toBeDefined();
+  const pdf = await owner.context().request.get(`/api/v1/clinic/invoices/${first?.id}/invoice.pdf`);
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toContain("application/pdf");
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  await owner.context().close();
+});
+
+for (const width of [1366, 360] as const) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`M8-P6: the two invoice screens at ${width} px, ${theme}, fit and pass axe`, async ({ browser }) => {
+      test.setTimeout(90_000);
+      const ops = await signedIn(browser, OPS, width, theme);
+      await ops.goto("/ops/invoices");
+      await expect(ops.getByRole("heading", { level: 1, name: "Invoices" })).toBeVisible();
+      await ops.waitForLoadState("networkidle");
+      await noHorizontalScroll(ops);
+      await expectAccessible(ops);
+      await ops.context().close();
+
+      const owner = await signedIn(browser, OWNER, width, theme);
+      await owner.goto("/settings/invoices");
+      await expect(owner.getByRole("heading", { level: 1, name: "Invoices" })).toBeVisible();
+      await owner.waitForLoadState("networkidle");
+      await noHorizontalScroll(owner);
+      await expectAccessible(owner);
+      await owner.context().close();
+    });
+  }
+}
