@@ -262,6 +262,8 @@ never kept, marked *Draft — not issued*.
   shows them). Production values are the developer's.
 
 ### Questions for the developer
+Answered 27 Dec 2026: the recommendation for each (developer). The values for Q-P6-1 are
+the developer's to set on the VM (docs/DEVELOPER_ACTIONS.md, M8).
 - **Q-P6-1, MediEase's details on the invoice.** The name, postal address, contact email and the
   UPI ID clinics pay to. Recommended: the four settings above, each shown only when set; you set
   the production values in the VM's `.env` (no real values in the repo).
