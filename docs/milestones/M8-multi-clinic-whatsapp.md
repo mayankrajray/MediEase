@@ -218,3 +218,83 @@ from the plan above:
 - **The seed** moves each sample clinic's trial (local data only) to have ended on the 10th of
   last month; a freshly seeded clinic is otherwise in its trial for all of last month and has
   nothing to bill.
+
+## P6 — The invoice screens and the PDF (planned 27 Dec 2026)
+
+**Requirement:** FR-BIL-WA-02; Q5, Q8. P5 built the data, the month-end drafts and the API; P6 is
+what owners and ops see. The developer's mockups draw no invoice screen, so P6 uses the clinic
+frame (P5a) and the ops console (M10-P2c) as they are.
+
+### What is there
+- The API from P5: ops list, read, issue, mark paid, void and draft again; owners list and read
+  their issued and paid invoices. The owners' notice and email already link `/settings/invoices`.
+- The receipt PDF (M6d-P4): WeasyPrint, rendered once for each state of the bill and kept in blob
+  storage (ADR-0012); staff download it through `fetchPdfAt`.
+- The owner's *Plan* page under *Clinic & Team*; the ops console's nav groups (Clinics,
+  Applications; *Telemetry*: usage, messaging costs; *Settings*), each item limited to a role.
+
+### The owner's page: `/settings/invoices`
+A tab of *Clinic & Team*, after *Plan* (Q-P6-2). Newest month first; each invoice a card with the
+month, its number, *Issued* or *Paid on 3 Jan 2027*, the total, its lines, "Prices include GST"
+and *Download PDF*. A *How to pay* note gives MediEase's UPI ID (Q-P6-1). Before the first one:
+"No invoices yet. MediEase sends the first after your trial ends."
+
+### The ops console: *Billing → Invoices* (`/ops/invoices`)
+`OPS_ADMIN` only, as the API already is. A month filter (the latest month with invoices first),
+then a table: clinic, number, state, total, checks (unpriced or unrecorded messages shown as a
+warning), and the action the state allows: *Issue*, *Mark paid* (asks for the UPI reference),
+*Void*, *Draft again* on a void month. A row opens an inspector with the lines and *PDF*, as the
+clinics list does. Issuing and voiding ask to confirm.
+
+### The PDF
+"Invoice" (not "Tax invoice", Q5), MediEase's name, address and contact (Q-P6-1), the number,
+the date issued, the month, the clinic's name and address, the lines and the total, "Prices
+include GST.", and *Pay by UPI to …*; a paid one also says *Paid on …*. Rendered once per state
+(issued, paid) and kept, as receipts are (Q-P6-3). Ops may preview a draft: rendered each time,
+never kept, marked *Draft — not issued*.
+
+### API and settings (contract 0.61.0)
+- `GET /api/v1/clinic/invoices/{id}/invoice.pdf` (`CLINIC_MANAGE`) and
+  `GET /api/v1/ops/invoices/{id}/invoice.pdf` (ops; a draft gives the preview).
+- `GET /api/v1/clinic/invoices` gains `payment`: MediEase's name and UPI ID, for *How to pay*.
+- Settings `INVOICE_SELLER_NAME`, `INVOICE_SELLER_ADDRESS`, `INVOICE_SELLER_EMAIL`,
+  `INVOICE_UPI_ID` (not secrets; in `.env.example` with invented values; `make config-check`
+  shows them). Production values are the developer's.
+
+### Questions for the developer
+- **Q-P6-1, MediEase's details on the invoice.** The name, postal address, contact email and the
+  UPI ID clinics pay to. Recommended: the four settings above, each shown only when set; you set
+  the production values in the VM's `.env` (no real values in the repo).
+- **Q-P6-2, where owners find invoices.** Recommended: their own *Invoices* tab after *Plan*,
+  which the notice and the email already link. Alternatively a section on the *Plan* page.
+- **Q-P6-3, the PDF.** Recommended: rendered once per state and kept, as receipts; a draft
+  preview for ops is never kept.
+- **Q-P6-4, the UPI reference.** Recommended: the owner sees it on a paid invoice too ("Paid on
+  3 Jan 2027, UPI ref …"), so they can match it with their bank; it still never enters the audit
+  log.
+- **Q-P6-5, a UPI QR code on the PDF.** Recommended: not now; the UPI ID as text. A QR can follow
+  once the UPI ID is final.
+
+### Acceptance criteria
+1. An owner sees each issued or paid invoice with its lines, total and state, and downloads its
+   PDF; never a draft or another clinic's.
+2. Ops find a month's invoices, see the checks, and issue, mark paid, void and draft again from
+   the console; each asks to confirm or for the reference, and the list updates.
+3. The PDF carries the number, the month, both parties, the lines, the total and "Prices include
+   GST", and no tax line.
+4. `axe` clean at 1366 and 360 px, light and dark, on both screens; patient pages unchanged.
+
+### Tests
+- API: the PDF routes (owner, ops, a draft's preview, another clinic's is 404), rendered once per
+  state; the `payment` block; the settings.
+- Web unit: the owner's page (cards, states, empty, download) and the ops screen (filter, each
+  action and its dialog, the checks).
+- e2e: on `make seed`'s drafts, ops issue one and mark it paid; the owner sees it and downloads the
+  PDF; both screens with axe at 1366 and 360 px, light and dark.
+
+### Order of work
+1. Settings, the PDF document and renderer, the PDF routes, the `payment` block, the contract.
+2. The owner's *Invoices* tab and page.
+3. The ops *Billing → Invoices* screen with its inspector and dialogs.
+4. e2e, screenshots for review, docs (RUNBOOK: the monthly invoices; CHANGELOG, TASKS).
+
