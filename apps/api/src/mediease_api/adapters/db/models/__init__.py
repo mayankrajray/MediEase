@@ -22,6 +22,14 @@ from mediease_api.adapters.db.models.billing import (
 from mediease_api.adapters.db.models.booking import BookingRequestRow
 from mediease_api.adapters.db.models.clinics import ClinicRow, DoctorRow, OnboardingChecklistRow
 from mediease_api.adapters.db.models.identity import ClinicMembershipRow, RefreshTokenRow, UserRow
+from mediease_api.adapters.db.models.invoicing import (
+    InvoiceLineRow,
+    InvoiceRow,
+    InvoiceSeriesRow,
+    MessagingUsageRow,
+    PlanPriceRow,
+    UsageMarkupRow,
+)
 from mediease_api.adapters.db.models.jobs import JobRow
 from mediease_api.adapters.db.models.links import PatientLinkRow, PublicRateLimitRow
 from mediease_api.adapters.db.models.messages import MessageRow, WebhookEventRow
@@ -77,9 +85,13 @@ __all__ = [
     "DoseRecordRow",
     "EmailTokenRow",
     "ExternalIdentityRow",
+    "InvoiceLineRow",
+    "InvoiceRow",
+    "InvoiceSeriesRow",
     "JobRow",
     "MedicineReminderPrefRow",
     "MessageRow",
+    "MessagingUsageRow",
     "NotificationPreferenceRow",
     "NotificationRow",
     "OnboardingChecklistRow",
@@ -92,6 +104,7 @@ __all__ = [
     "PatientRefreshTokenRow",
     "PatientRow",
     "PaymentRow",
+    "PlanPriceRow",
     "PrescriptionItemRow",
     "PrescriptionRow",
     "PrescriptionUploadRow",
@@ -103,6 +116,7 @@ __all__ = [
     "RxTemplateRow",
     "ScheduleExceptionRow",
     "SessionRow",
+    "UsageMarkupRow",
     "UserRow",
     "VisitAddendumRow",
     "VisitAttachmentRow",

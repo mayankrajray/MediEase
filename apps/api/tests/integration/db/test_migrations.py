@@ -23,7 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from mediease_api.adapters.db.models import Base
 from tests.conftest import ALEMBIC_INI, SetEnv, scratch_database
 
-HEAD = "0044"
+HEAD = "0045"
 M1_TABLES = ["alembic_version", "clinic_memberships", "clinics", "doctors", "users"]
 M1_P2_TABLES = sorted([*M1_TABLES, "refresh_tokens"])
 M1_P4_TABLES = sorted([*M1_P2_TABLES, "audit_events"])
@@ -60,6 +60,17 @@ M6D_P6_TABLES = sorted([*M6D_P3_TABLES, "visit_attachments"])
 M6D_P7_TABLES = sorted([*M6D_P6_TABLES, "clinic_subscriptions"])
 M7B_TABLES = sorted([*M6D_P7_TABLES, "prescription_uploads"])
 M7E_TABLES = sorted([*M7B_TABLES, "push_subscriptions"])
+M8_TABLES = sorted(
+    [
+        *M7E_TABLES,
+        "plan_prices",
+        "usage_markups",
+        "messaging_usage",
+        "invoices",
+        "invoice_lines",
+        "invoice_series",
+    ]
+)
 
 
 @pytest.fixture
@@ -667,7 +678,7 @@ def test_0021_adds_email_tokens_and_the_auth_email_system_kind(
 
 def test_models_match_migrations(alembic_config: Config, scratch_database_url: str) -> None:
     """Autogenerate finds nothing to change: models and hand-written migrations agree."""
-    assert sorted(Base.metadata.tables) == [t for t in M7E_TABLES if t != "alembic_version"]
+    assert sorted(Base.metadata.tables) == [t for t in M8_TABLES if t != "alembic_version"]
     command.upgrade(alembic_config, "head")
     engine = create_engine(scratch_database_url)
     try:

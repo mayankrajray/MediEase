@@ -24,6 +24,10 @@ from mediease_api.adapters.db.fees import (
     SqlAlchemyDoctorPriceRepository,
     SqlAlchemyFeeRepository,
 )
+from mediease_api.adapters.db.invoicing import (
+    SqlAlchemyInvoiceRepository,
+    SqlAlchemyUsageRepository,
+)
 from mediease_api.adapters.db.messages import SqlAlchemyMessageRepository
 from mediease_api.adapters.db.models import Base
 from mediease_api.adapters.db.notifications import (
@@ -719,6 +723,8 @@ def test_every_tenant_table_has_a_scoped_repository() -> None:
             "jobs",
             "clinic_subscriptions",
             "prescription_uploads",
+            "messaging_usage",
+            "invoices",
         }
     )
     assert {
@@ -754,6 +760,8 @@ def test_every_tenant_table_has_a_scoped_repository() -> None:
         SqlAlchemyBillLineRepository,
         SqlAlchemyPaymentRepository,
         SqlAlchemyVisitAttachmentRepository,
+        SqlAlchemyUsageRepository,
+        SqlAlchemyInvoiceRepository,
     } == set(TenantScopedRepository.__subclasses__())
 
 
@@ -1015,3 +1023,90 @@ def test_m6b_p1_portal_links_and_invites_are_scoped_to_their_clinic(
         assert uow.portal_lookup.active_links(account.id) == [link]
         assert uow.portal_lookup.invite_clinic(invite.token_hash) == b.clinic_id
         assert uow.portal_lookup.invite_clinic("c" * 64) is None
+
+
+def test_m8_p5_usage_and_invoices_are_scoped_to_their_clinic(
+    uow_factory: UowFactory, two_clinics: tuple[Tenant, Tenant]
+) -> None:
+    """M8-P5 (FR-BIL-WA-02): clinic A reaches neither B's usage ledger nor B's invoices."""
+    from mediease_api.domain.invoicing.invoice import (
+        Invoice,
+        InvoiceLine,
+        InvoiceStatus,
+        LineKind,
+    )
+    from mediease_api.domain.invoicing.usage import UsageEntry
+    from mediease_api.domain.messaging.message import Channel, Message, SourceType
+    from mediease_api.domain.patients.patient import Language
+    from mediease_api.domain.subscriptions.subscription import Plan
+
+    a, b = two_clinics
+    message = Message.prepare(
+        id=new_id(),
+        clinic_id=b.clinic_id,
+        patient_id=b.patient.id,
+        source_type=SourceType.REMINDER,
+        source_id=new_id(),
+        channel=Channel.WHATSAPP,
+        provider="whatsapp_cloud",
+        template_key="follow_up_due",
+        template_version=1,
+        language=Language.EN,
+        variables={},
+        to_phone_encrypted="ciphertext",
+        idempotency_key=f"test:{new_id()}",
+        request_id=None,
+        job_id=None,
+        now=NOW,
+    )
+    entry = UsageEntry(
+        id=new_id(),
+        clinic_id=b.clinic_id,
+        message_id=message.id,
+        channel=Channel.WHATSAPP,
+        category="utility",
+        units=1,
+        cost_millipaise=11_500,
+        markup_basis_points=2_000,
+        billing_period="2026-10",
+        recorded_at=NOW,
+    )
+    invoice = Invoice.draft(
+        id=new_id(),
+        clinic_id=b.clinic_id,
+        period="2026-10",
+        plan=Plan.SOLO,
+        lines=(InvoiceLine(1, LineKind.SUBSCRIPTION, "Solo plan, October 2026", 1, 200_000),),
+        unpriced_messages=0,
+        unrecorded_messages=0,
+        now=NOW,
+    )
+    with uow_factory() as uow:
+        staff_b = uow.tenant(b.clinic_id)
+        staff_b.messages.add(message)
+        staff_b.usage.add(entry)
+        staff_b.invoices.add(invoice)
+        uow.commit()
+
+    with uow_factory() as uow:
+        staff_a = uow.tenant(a.clinic_id)
+        assert staff_a.usage.for_period("2026-10") == []
+        assert staff_a.invoices.get(invoice.id) is None
+        assert staff_a.invoices.get(invoice.id, for_update=True) is None
+        assert staff_a.invoices.for_period("2026-10") is None
+        assert staff_a.invoices.list(list(InvoiceStatus)) == []
+        with pytest.raises(TenancyViolation):
+            staff_a.usage.add(entry)
+        with pytest.raises(TenancyViolation):
+            staff_a.invoices.add(invoice)
+        with pytest.raises(TenancyViolation):
+            staff_a.invoices.update(invoice)
+        forged = Invoice(**{**_fields(invoice), "clinic_id": a.clinic_id})
+        forged.void(by=a.owner.user_id, now=LATER)
+        with pytest.raises(NotFound):
+            staff_a.invoices.update(forged)
+
+    with uow_factory() as uow:
+        staff_b = uow.tenant(b.clinic_id)
+        assert staff_b.usage.for_period("2026-10") == [entry]
+        assert staff_b.invoices.get(invoice.id) == invoice
