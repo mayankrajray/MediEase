@@ -80,6 +80,27 @@ test("M8-P6: ops issue and mark paid Sample Clinic's invoice; its owner sees it 
   await owner.context().close();
 });
 
+test("M8: Draft a month says why a month in the trial is not drafted", async ({ browser }) => {
+  test.setTimeout(90_000);
+  // make seed ends the sample clinics' trial on the 10th of last month: three months back is all
+  // trial, so there is nothing to charge, on a fresh seed or a run before.
+  const ops = await signedIn(browser, OPS, 1366, "light");
+  await ops.goto("/ops/invoices");
+  await expect(ops.getByRole("heading", { level: 1, name: "Invoices" })).toBeVisible();
+  await ops.getByRole("button", { name: "Draft a month" }).click();
+  const dialog = ops.getByRole("dialog", { name: "Draft a month" });
+  await dialog.getByLabel("Clinic").selectOption({ label: CLINIC });
+  const month = dialog.getByLabel("Month");
+  await expect(month.locator("option")).toHaveCount(12);
+  await month.selectOption({ index: 2 });
+  await expectAccessible(ops);
+  await dialog.getByRole("button", { name: "Draft the invoice" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(`Nothing was drafted. ${CLINIC} already has an open invoice`);
+  await dialog.getByRole("button", { name: "Go back" }).click();
+  await expect(dialog).toHaveCount(0);
+  await ops.context().close();
+});
+
 for (const width of [1366, 360] as const) {
   for (const theme of ["light", "dark"] as const) {
     test(`M8-P6: the two invoice screens at ${width} px, ${theme}, fit and pass axe`, async ({ browser }) => {
