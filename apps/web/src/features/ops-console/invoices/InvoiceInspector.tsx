@@ -117,10 +117,10 @@ export function InvoiceInspector({
                 <th scope="col" className="py-2 text-left">
                   Item
                 </th>
-                <th scope="col" className="py-2 text-right">
+                <th scope="col" className="py-2 pl-3 text-right">
                   Qty
                 </th>
-                <th scope="col" className="py-2 text-right">
+                <th scope="col" className="py-2 pl-3 text-right">
                   Amount
                 </th>
               </tr>
@@ -129,8 +129,8 @@ export function InvoiceInspector({
               {invoice.lines.map((line) => (
                 <tr key={line.position}>
                   <td className="py-2 pr-2 text-slate-900">{line.description}</td>
-                  <td className="py-2 text-right tabular-nums text-slate-700">{line.quantity}</td>
-                  <td className="py-2 text-right tabular-nums text-slate-900">{formatPaise(line.amount_paise)}</td>
+                  <td className="py-2 pl-3 text-right tabular-nums text-slate-700">{line.quantity}</td>
+                  <td className="py-2 pl-3 text-right whitespace-nowrap tabular-nums text-slate-900">{formatPaise(line.amount_paise)}</td>
                 </tr>
               ))}
             </tbody>
