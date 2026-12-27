@@ -313,3 +313,12 @@ from the plan above:
 - **"How to pay" shows only when `INVOICE_UPI_ID` is set**, as Q-P6-1 says; a local `.env` from
   before P6 has none until the four `INVOICE_*` lines from `.env.example` are copied in.
 
+**Added after P6 (27 Dec 2026, the developer's request): *Draft a month*.** A button at the top of
+*Billing → Invoices* opens a dialog: a clinic (by name) and one of the 12 months before the current
+one in India. It calls P5's `POST /ops/clinics/{id}/invoices` and, on success, shows that month
+with the new draft selected. "Nothing was drafted" explains a 409 `SUB_NOTHING_TO_INVOICE`. The
+route now refuses the clinic's current month or a later one (422 `SUB_MONTH_NOT_ENDED`, its zone),
+which it had accepted: such a draft would charge part of a month and block the month-end job's
+draft. The month select still lists only months with invoices. The current plan prices the whole
+month, as Q-P5-1 says; there is no plan history to price an older month differently.
+

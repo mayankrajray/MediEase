@@ -27,6 +27,10 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #122 (M8): *Draft a month* on the ops *Billing → Invoices* screen, to invoice a month that has
+  ended for one clinic: a clinic, one of the last 12 months, and the draft opens in the inspector.
+  The API now refuses the clinic's current month or a later one with 422 `SUB_MONTH_NOT_ENDED`
+  (contract 0.62.0); before, it would have charged a month still running. RUNBOOK §45.
 - #122 (M8-P6): the invoice screens and the PDF (FR-BIL-WA-02).
   - Owners: an *Invoices* tab after *Plan* in *Clinic & Team* (`/settings/invoices`). Each issued
     or paid invoice shows its month, number, state, lines and total, "Prices include GST", the

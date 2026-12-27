@@ -106,7 +106,8 @@ What only you can do. The decisions are in `docs/milestones/M8-multi-clinic-what
 - [ ] **3. Each month, after the 1st** (RUNBOOK §45): in the ops console,
       *Billing → Invoices*, check each draft (a warning on unpriced or unrecorded messages means
       ask the agent first), issue it, and mark it paid with the UPI reference when the money
-      arrives. A clinic not yet paying: void its draft.
+      arrives. A clinic not yet paying: void its draft. An earlier month: *Draft a month* on
+      the same screen (the clinic's current plan, and only recorded usage, are charged).
 - [ ] **4. The prices and the markup** are ₹2,000 / ₹3,500 / ₹5,000 a month and 20% from 1 Jan 2026
       (migration 0045). To change them, ask the agent for a new row with the date it applies from;
       past invoices keep the old prices.
