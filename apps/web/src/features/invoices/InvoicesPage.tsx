@@ -17,9 +17,11 @@ import "./invoices.css";
 
 /**
  * *Invoices* (M8-P6; FR-BIL-WA-02; Q5, Q-P6-1, Q-P6-2, Q-P6-4): MediEase's monthly invoices to
- * the clinic, issued and paid ones only, newest month first. Each card shows its lines, the total
- * and "Prices include GST" (no tax line: MediEase has no GSTIN yet), and opens its PDF. *How to
- * pay* gives MediEase's UPI ID; a paid invoice shows the UPI reference it was paid with.
+ * the clinic, issued, paid and cancelled ones, newest month first. Each card shows its lines, the
+ * total and "Prices include GST" (no tax line: MediEase has no GSTIN yet), and opens its PDF. *How
+ * to pay* gives MediEase's UPI ID; a paid invoice shows the UPI reference it was paid with. A
+ * cancelled one (M8 credit notes, Q-CN-3, Q-CN-6) says which credit note cancelled it and why, and
+ * opens the credit note too.
  */
 export function InvoicesPage() {
   const api = useInvoiceApi();
@@ -50,6 +52,19 @@ export function InvoicesPage() {
     });
   }
 
+  function downloadCreditNote(invoice: Invoice) {
+    setError(null);
+    openPdf(api.creditNotePdf(invoice.id), `credit-note-${(invoice.credit_note?.number ?? invoice.period).replaceAll("/", "-")}.pdf`, (failure) => {
+      if (!endSession(failure)) setError(failure);
+    });
+  }
+
+  function stateOf(invoice: Invoice): string {
+    if (invoice.credit_note !== null) return `Cancelled ${formatDate(invoice.credit_note.issued_at, clinic.timezone)}`;
+    if (invoice.status === "PAID" && invoice.paid_at !== null) return `Paid on ${formatDate(invoice.paid_at, clinic.timezone)}`;
+    return `Issued ${invoice.issued_at === null ? "" : formatDate(invoice.issued_at, clinic.timezone)}`;
+  }
+
   return (
     <section className="space-y-4">
       <PageHeader title="Invoices" description="MediEase's monthly invoices to your clinic: your plan and your messages." />
@@ -78,10 +93,8 @@ export function InvoicesPage() {
                       <h2 className="invoice-month">{invoice.month}</h2>
                       <p className="invoice-number">{invoice.number}</p>
                     </div>
-                    <p className="invoice-state" data-paid={invoice.status === "PAID" ? "" : undefined}>
-                      {invoice.status === "PAID" && invoice.paid_at !== null
-                        ? `Paid on ${formatDate(invoice.paid_at, clinic.timezone)}`
-                        : `Issued ${invoice.issued_at === null ? "" : formatDate(invoice.issued_at, clinic.timezone)}`}
+                    <p className="invoice-state" data-paid={invoice.status === "PAID" ? "" : undefined} data-cancelled={invoice.status === "CANCELLED" ? "" : undefined}>
+                      {stateOf(invoice)}
                     </p>
                   </div>
                   <table className="invoice-lines">
@@ -115,14 +128,28 @@ export function InvoicesPage() {
                       </tr>
                     </tfoot>
                   </table>
+                  {invoice.credit_note !== null && (
+                    <p className="invoice-credit" role="note">
+                      Cancelled in full by credit note <strong>{invoice.credit_note.number}</strong>.{" "}
+                      {invoice.paid_reference === null ? "Nothing is owed for this invoice." : "MediEase will contact you about the amount you paid."}
+                      <span className="block">Reason: {invoice.credit_note.reason}</span>
+                    </p>
+                  )}
                   <div className="invoice-foot">
                     <p className="invoice-gst">
                       Prices include GST.
                       {invoice.paid_reference !== null && ` Paid with UPI ref ${invoice.paid_reference}.`}
                     </p>
-                    <Button onClick={() => download(invoice)} icon={<Download className="size-4" />}>
-                      Download PDF{" "}<span className="sr-only">for {invoice.month}</span>
-                    </Button>
+                    <div className="invoice-actions">
+                      <Button onClick={() => download(invoice)} icon={<Download className="size-4" />}>
+                        Download PDF{" "}<span className="sr-only">for {invoice.month}</span>
+                      </Button>
+                      {invoice.credit_note !== null && (
+                        <Button onClick={() => downloadCreditNote(invoice)} icon={<Download className="size-4" />}>
+                          Download credit note{" "}<span className="sr-only">for {invoice.month}</span>
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </li>
               ))}

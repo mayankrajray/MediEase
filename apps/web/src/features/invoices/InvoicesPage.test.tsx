@@ -34,6 +34,7 @@ function invoice(overrides: Partial<Invoice> = {}): Invoice {
     issued_at: "2027-01-02T05:00:00+00:00",
     paid_at: null,
     paid_reference: null,
+    credit_note: null,
     created_at: "2027-01-01T05:00:00+00:00",
     ...overrides,
   };
@@ -107,5 +108,43 @@ describe("the owner's invoices (M8-P6, FR-BIL-WA-02)", () => {
     await waitFor(() => expect(tab.location.href).toBe("blob:pdf"));
     expect(opened).toHaveBeenCalledWith("", "_blank");
     expect(api.calls.some((c) => c.path.endsWith("/invoice.pdf"))).toBe(true);
+  }, 15_000);
+  it("M8 credit notes: a cancelled invoice names its credit note and the reason, and opens it", async () => {
+    const api = mockApi({
+      ...routes({
+        items: [
+          invoice({
+            status: "CANCELLED",
+            paid_at: "2027-01-03T06:00:00+00:00",
+            paid_reference: "UPI-4021",
+            credit_note: { number: "ME/CN/2026-27/0001", issued_at: "2027-01-05T06:00:00+00:00", reason: "Charged on the wrong plan" },
+          }),
+        ],
+        payment: PAYMENT,
+      }),
+      "GET /api/v1/clinic/invoices/0192f0a0-0000-7000-8000-00000000e001/credit-note.pdf": () =>
+        new Response("%PDF-1.7", { status: 200, headers: { "Content-Type": "application/pdf" } }),
+    });
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:note"), revokeObjectURL: vi.fn() });
+    const tab = { location: { href: "" }, close: vi.fn() };
+    vi.spyOn(window, "open").mockReturnValueOnce(tab as unknown as Window);
+    renderInWorkspace(<InvoicesPage />);
+    const card = (await screen.findByRole("heading", { name: "December 2026" }, { timeout: 5000 })).closest("li");
+    const inCard = within(card as HTMLElement);
+    expect(inCard.getByText("Cancelled 5 Jan 2027")).toBeInTheDocument();
+    const note = inCard.getByRole("note");
+    expect(note).toHaveTextContent("Cancelled in full by credit note ME/CN/2026-27/0001.");
+    expect(note).toHaveTextContent("MediEase will contact you about the amount you paid.");
+    expect(note).toHaveTextContent("Reason: Charged on the wrong plan");
+    fireEvent.click(inCard.getByRole("button", { name: "Download credit note for December 2026" }));
+    await waitFor(() => expect(tab.location.href).toBe("blob:note"));
+    expect(api.calls.some((c) => c.path.endsWith("/credit-note.pdf"))).toBe(true);
+  }, 15_000);
+
+  it("an invoice not cancelled has no credit note button", async () => {
+    mockApi(routes({ items: [invoice()], payment: PAYMENT }));
+    renderInWorkspace(<InvoicesPage />);
+    await screen.findByRole("heading", { name: "December 2026" }, { timeout: 5000 });
+    expect(screen.queryByRole("button", { name: /Download credit note/ })).not.toBeInTheDocument();
   }, 15_000);
 });

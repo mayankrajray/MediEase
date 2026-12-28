@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, FileCheck2, RotateCcw, Send, Trash2 } from "lucide-react";
+import { Ban, Download, FileCheck2, RotateCcw, Send, Trash2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { ErrorNotice } from "@/features/auth/ErrorNotice";
@@ -15,7 +15,7 @@ import { OpsDialog, useOpsToast } from "../ui";
 import { checks, StateBadge, type OpsInvoiceSummary } from "./InvoicesScreen";
 
 type OpsInvoice = components["schemas"]["OpsInvoice"];
-type Dialog = "issue" | "pay" | "void" | null;
+type Dialog = "issue" | "pay" | "void" | "cancel" | null;
 
 // The platform runs in India (M5-P6 decision 6A); ops read dates there.
 const OPS_ZONE = "Asia/Kolkata";
@@ -23,8 +23,9 @@ const OPS_ZONE = "Asia/Kolkata";
 /**
  * M8-P6: the selected invoice. Its lines and total, the checks, *PDF* (a draft's is a preview),
  * then what its state allows: a draft *Issue…* or *Void…*, an issued one *Mark paid…* (asks for
- * the UPI reference), a void month *Draft again*. Issuing and voiding ask to confirm. Every
- * action is the ops API (OPS_ADMIN), audited there.
+ * the UPI reference), an issued or paid one *Cancel with credit note…* (asks for the reason), a
+ * void or cancelled month *Draft again*. Issuing and voiding ask to confirm. A cancelled one shows
+ * its credit note and both PDFs. Every action is the ops API (OPS_ADMIN), audited there.
  */
 export function InvoiceInspector({
   summary,
@@ -81,6 +82,11 @@ export function InvoiceInspector({
     act(
       async () => (await sessionPost("/api/v1/ops/invoices/{invoice_id}/mark-paid", { reference }, path)).data,
       `Marked ${summary.number ?? "the invoice"} paid`,
+    );
+  const cancel = (reason: string) =>
+    act(
+      async () => (await sessionPost("/api/v1/ops/invoices/{invoice_id}/cancel", { reason }, path)).data,
+      `Cancelled ${summary.number ?? "the invoice"} with a credit note`,
     );
   const redraft = () =>
     act(
@@ -149,6 +155,12 @@ export function InvoiceInspector({
             Paid on {formatDate(invoice.paid_at, OPS_ZONE)}, UPI ref <strong className="text-slate-900">{invoice.paid_reference}</strong>.
           </p>
         )}
+        {invoice?.credit_note != null && (
+          <p className="ops-invoice-note" role="note">
+            Cancelled in full by credit note <strong>{invoice.credit_note.number}</strong> on {formatDate(invoice.credit_note.issued_at, OPS_ZONE)}.
+            <span className="block">Reason: {invoice.credit_note.reason}</span>
+          </p>
+        )}
         {problem !== null && <ErrorNotice error={problem} />}
 
         <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
@@ -164,6 +176,24 @@ export function InvoiceInspector({
             >
               <Download aria-hidden="true" className="size-4" />
               <span>{summary.status === "DRAFT" ? "Preview PDF" : "PDF"}</span>
+            </button>
+          )}
+          {summary.status === "CANCELLED" && (
+            <button
+              type="button"
+              className="ops-invoice-secondary"
+              onClick={() =>
+                openPdf(
+                  fetchPdfAt(`/api/v1/ops/invoices/${encodeURIComponent(summary.id)}/credit-note.pdf`, undefined),
+                  `credit-note-${summary.period}.pdf`,
+                  (failure) => {
+                    if (!endSession(failure)) setProblem(failure);
+                  },
+                )
+              }
+            >
+              <Download aria-hidden="true" className="size-4" />
+              <span>Credit note PDF</span>
             </button>
           )}
           {summary.status === "DRAFT" && (
@@ -184,7 +214,13 @@ export function InvoiceInspector({
               <span>Mark paid…</span>
             </button>
           )}
-          {summary.status === "VOID" && reopenable && (
+          {(summary.status === "ISSUED" || summary.status === "PAID") && (
+            <button type="button" className="ops-invoice-secondary" onClick={() => setDialog("cancel")}>
+              <Ban aria-hidden="true" className="size-4" />
+              <span>Cancel with credit note…</span>
+            </button>
+          )}
+          {(summary.status === "VOID" || summary.status === "CANCELLED") && reopenable && (
             <button type="button" className="ops-invoice-primary" disabled={busy} onClick={() => void redraft()}>
               <RotateCcw aria-hidden="true" className="size-4" />
               <span>Draft again</span>
@@ -214,6 +250,7 @@ export function InvoiceInspector({
         />
       )}
       {dialog === "pay" && <PaidDialog summary={summary} busy={busy} onClose={() => setDialog(null)} onPaid={(reference) => void pay(reference)} />}
+      {dialog === "cancel" && <CancelDialog summary={summary} busy={busy} onClose={() => setDialog(null)} onCancel={(reason) => void cancel(reason)} />}
     </div>
   );
 }
@@ -300,6 +337,74 @@ function PaidDialog({
           </button>
           <button type="submit" disabled={busy} className="ops-invoice-primary">
             {busy ? "Saving…" : "Mark paid"}
+          </button>
+        </div>
+      </form>
+    </OpsDialog>
+  );
+}
+
+const REASON_MAX = 200;
+
+/** Q-CN-2, Q-CN-3: the reason is printed on the credit note the owner receives. */
+function CancelDialog({
+  summary,
+  busy,
+  onClose,
+  onCancel,
+}: {
+  summary: OpsInvoiceSummary;
+  busy: boolean;
+  onClose: () => void;
+  onCancel: (reason: string) => void;
+}) {
+  const reasonId = useId();
+  const hintId = useId();
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const missing = reason.trim() === "";
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setTried(true);
+    if (!missing) onCancel(reason.trim());
+  }
+
+  return (
+    <OpsDialog title={`Cancel ${summary.number ?? "the invoice"} with a credit note`} crumb={summary.clinic_name} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4 p-6" noValidate>
+        <p className="text-sm text-slate-900">
+          A credit note cancels the whole invoice, {formatPaise(summary.total_paise)} for {summary.month}. It gets its own number and cannot be undone. The clinic&apos;s owners are
+          told in the app and by email.
+          {summary.status === "PAID" && " The invoice is paid: settle the amount with the clinic outside MediEase."}
+        </p>
+        <div>
+          <label htmlFor={reasonId} className="mb-1 block text-sm font-semibold text-slate-900">
+            Reason <span className="text-brand-700">*</span>
+          </label>
+          <textarea
+            id={reasonId}
+            data-autofocus
+            required
+            rows={3}
+            maxLength={REASON_MAX}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            aria-invalid={tried && missing}
+            aria-describedby={hintId}
+            className="w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900 focus:border-brand-700 focus:outline-none"
+          />
+          <p id={hintId} className="mt-1 text-xs text-slate-600">
+            Printed on the credit note for the owner. Up to {REASON_MAX} characters.
+          </p>
+          {tried && missing && <p className="mt-1 text-xs font-semibold text-danger">Enter why the invoice is cancelled.</p>}
+        </div>
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onClick={onClose} className="ops-invoice-secondary">
+            Go back
+          </button>
+          <button type="submit" disabled={busy} className="ops-invoice-primary">
+            {busy ? "Cancelling…" : "Issue the credit note"}
           </button>
         </div>
       </form>

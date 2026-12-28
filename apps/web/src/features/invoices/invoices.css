@@ -121,3 +121,27 @@
   font-size: 0.875rem;
   color: var(--color-slate-700);
 }
+
+/* M8 credit notes: a cancelled invoice and its credit note. */
+.invoice-state[data-cancelled] {
+  background-color: var(--color-surface-muted);
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-slate-900);
+}
+
+.invoice-credit {
+  margin-top: 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-muted);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-slate-900);
+}
+
+.invoice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+

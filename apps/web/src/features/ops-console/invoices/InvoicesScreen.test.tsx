@@ -43,6 +43,8 @@ function summary(overrides: Partial<OpsInvoiceSummary> = {}): OpsInvoiceSummary 
     unrecorded_messages: 0,
     issued_at: null,
     paid_at: null,
+    credit_number: null,
+    credited_at: null,
     ...overrides,
   };
 }
@@ -57,6 +59,8 @@ const detail = (s: OpsInvoiceSummary) => ({
   ],
   created_at: "2027-01-01T05:00:00+00:00",
   paid_reference: s.status === "PAID" ? "UPI-9" : null,
+  credit_note:
+    s.credit_number === null ? null : { number: s.credit_number, issued_at: s.credited_at ?? "2027-01-05T06:00:00+00:00", reason: "Charged on the wrong plan" },
   voided_at: null,
 });
 
@@ -224,5 +228,44 @@ describe("ops Billing → Invoices (M8-P6, FR-BIL-WA-02)", () => {
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(/Nothing was drafted\. Sunrise Care Clinic already has an open invoice/);
     fireEvent.click(within(dialog).getByRole("button", { name: "Draft the invoice" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(/has not ended yet where Sunrise Care Clinic is/);
+  }, 20_000);
+  it("M8 credit notes: Cancel with credit note asks for the reason, then shows the credit note", async () => {
+    const issuedOne = summary({ status: "ISSUED", number: "ME/2026-27/0001" });
+    const cancelled = summary({
+      status: "CANCELLED",
+      number: "ME/2026-27/0001",
+      credit_number: "ME/CN/2026-27/0001",
+      credited_at: "2027-01-05T06:00:00+00:00",
+    });
+    let done = false;
+    const api = mockApi({
+      ...frame,
+      "GET /api/v1/ops/invoices": () => json(200, { items: [done ? cancelled : issuedOne] }),
+      [`GET /api/v1/ops/invoices/${A}`]: () => json(200, detail(done ? cancelled : issuedOne)),
+      [`POST /api/v1/ops/invoices/${A}/cancel`]: () => {
+        done = true;
+        return json(200, detail(cancelled));
+      },
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel with credit note…" }, { timeout: 5000 }));
+    const dialog = await screen.findByRole("dialog", { name: "Cancel ME/2026-27/0001 with a credit note" });
+    expect(dialog).toHaveTextContent("cannot be undone");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Issue the credit note" }));
+    expect(await within(dialog).findByText("Enter why the invoice is cancelled.")).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: " Charged on the wrong plan " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Issue the credit note" }));
+    await waitFor(() => expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({ reason: "Charged on the wrong plan" }));
+    expect(await screen.findByText("Cancelled ME/2026-27/0001 with a credit note")).toBeInTheDocument();
+
+    const inspector = screen.getByRole("complementary", { name: "Selected invoice" });
+    const note = await within(inspector).findByRole("note", {}, { timeout: 5000 });
+    expect(note).toHaveTextContent("Cancelled in full by credit note ME/CN/2026-27/0001 on 5 Jan 2027.");
+    expect(note).toHaveTextContent("Reason: Charged on the wrong plan");
+    expect(within(inspector).getByRole("button", { name: "Credit note PDF" })).toBeInTheDocument();
+    // The month is free again: Draft again, and no second cancel.
+    expect(within(inspector).getByRole("button", { name: "Draft again" })).toBeInTheDocument();
+    expect(within(inspector).queryByRole("button", { name: "Cancel with credit note…" })).not.toBeInTheDocument();
+    expect(screen.getByText(/cancelled by ME\/CN\/2026-27\/0001/)).toBeInTheDocument();
   }, 20_000);
 });
