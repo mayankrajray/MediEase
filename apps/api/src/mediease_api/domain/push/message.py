@@ -88,6 +88,10 @@ _STAFF: dict[NotificationKind, tuple[str, str]] = {
     _S.BOOKING_REQUESTED: ("New booking request", "A patient asked for an appointment."),
     # M8-P5: owners only; no amount or number on a lock screen.
     _S.INVOICE_ISSUED: ("MediEase invoice ready", "Your clinic's MediEase invoice was issued."),
+    _S.INVOICE_CREDITED: (
+        "MediEase invoice cancelled",
+        "MediEase cancelled one of your clinic's invoices.",
+    ),
 }
 
 _SHORT_PATIENT = frozenset({_P.MEDICINE_DUE})

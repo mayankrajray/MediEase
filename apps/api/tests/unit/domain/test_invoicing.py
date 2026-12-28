@@ -9,11 +9,13 @@ import pytest
 from mediease_api.domain.invoicing.invoice import (
     Invoice,
     InvoiceLine,
+    InvoiceNotCancellable,
     InvoiceNotDraft,
     InvoiceNotIssued,
     InvoiceStatus,
     LineKind,
     financial_year,
+    format_credit_number,
     format_number,
 )
 from mediease_api.domain.invoicing.rates import Markup, PlanPrice, RateBook
@@ -185,3 +187,39 @@ def test_rule_5_only_a_draft_is_voided_and_an_invoice_needs_a_line() -> None:
         )
     with pytest.raises(InvalidValue):
         InvoiceLine(1, LineKind.SMS, "SMS", 1, -1)
+
+
+def test_q_cn_1_credit_notes_have_their_own_series() -> None:
+    assert format_credit_number("2026-27", 1) == "ME/CN/2026-27/0001"
+
+
+@pytest.mark.parametrize("paid", [False, True])
+def test_q_cn_2_3_a_credit_note_cancels_an_issued_or_paid_invoice_in_full(paid: bool) -> None:
+    invoice = _draft()
+    by = new_id()
+    invoice.issue(seq=4, by=by, now=NOW)
+    if paid:
+        invoice.mark_paid(reference="UPI-1", by=by, now=NOW)
+    invoice.cancel(seq=1, reason="  Charged on the\nwrong plan ", by=by, now=LATER)
+    assert invoice.status is InvoiceStatus.CANCELLED
+    assert (invoice.credit_number, invoice.credit_reason) == (
+        "ME/CN/2026-27/0001",
+        "Charged on the wrong plan",
+    )
+    assert (invoice.credited_by, invoice.credited_at) == (by, LATER)
+    # The invoice itself is unchanged: its number, lines, total and payment stay.
+    assert invoice.number == "ME/2026-27/0004" and invoice.total_paise > 0
+    assert (invoice.paid_reference is not None) is paid
+    with pytest.raises(InvoiceNotCancellable):
+        invoice.cancel(seq=2, reason="again", by=by, now=LATER)
+
+
+def test_q_cn_a_draft_is_voided_not_credited_and_a_reason_is_needed() -> None:
+    invoice = _draft()
+    with pytest.raises(InvoiceNotCancellable):
+        invoice.cancel(seq=1, reason="no", by=new_id(), now=NOW)
+    invoice.issue(seq=1, by=new_id(), now=NOW)
+    for reason in ("   ", "x" * 201):
+        with pytest.raises(InvalidValue):
+            invoice.cancel(seq=1, reason=reason, by=new_id(), now=NOW)
+    assert invoice.status is InvoiceStatus.ISSUED

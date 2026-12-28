@@ -16,7 +16,7 @@
     {% endfor %}
   </div>
   <div class="invoice">
-    <h2>Invoice</h2>
+    <h2>{{ doc.heading }}</h2>
     {% for label, value in doc.facts %}
     <p><span class="label">{{ label }}:</span> {{ value }}</p>
     {% endfor %}
@@ -24,7 +24,7 @@
 </header>
 
 <section class="billed">
-  <p class="label">Billed to</p>
+  <p class="label">{{ doc.party_label }}</p>
   <p class="clinic">{{ doc.clinic_name }}</p>
   {% for line in doc.clinic_lines %}
   <p>{{ line }}</p>
@@ -47,7 +47,7 @@
 </table>
 
 <table class="totals">
-  <tr class="total"><th>Total</th><td class="num">{{ doc.total }}</td></tr>
+  <tr class="total"><th>{{ doc.total_label }}</th><td class="num">{{ doc.total }}</td></tr>
 </table>
 
 <section class="notes">

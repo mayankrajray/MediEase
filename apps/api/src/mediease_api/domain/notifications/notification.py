@@ -35,6 +35,8 @@ class NotificationKind(StrEnum):
     BOOKING_REQUESTED = "booking.requested"
     # M8-P5 (Q8): MediEase issued the clinic's monthly invoice; owners only.
     INVOICE_ISSUED = "invoice.issued"
+    # M8 credit notes (Q-CN-4): MediEase cancelled one of its invoices; owners only.
+    INVOICE_CREDITED = "invoice.credited"
 
 
 class Channel(StrEnum):
@@ -64,6 +66,7 @@ KINDS: dict[NotificationKind, KindInfo] = {
     NotificationKind.BOOKINGS_TO_MOVE: KindInfo("Bookings need moving after a schedule change"),
     NotificationKind.BOOKING_REQUESTED: KindInfo("A patient asks for an appointment online"),
     NotificationKind.INVOICE_ISSUED: KindInfo("MediEase issued the clinic's invoice"),
+    NotificationKind.INVOICE_CREDITED: KindInfo("MediEase cancelled one of its invoices"),
 }
 
 
@@ -143,6 +146,11 @@ def staff_joined_title(person: PersonName, role: RoleLabel) -> str:
 def invoice_issued_title(number: str, month: str) -> str:
     """M8-P5: e.g. "MediEase invoice ME/2026-27/0001 for December 2026": a number and a month."""
     return f"MediEase invoice {number[:30]} for {month[:20]}"
+
+
+def invoice_credited_title(credit_number: str, number: str) -> str:
+    """E.g. "MediEase credit note ME/CN/2026-27/0001 cancels invoice ME/2026-27/0004"."""
+    return f"MediEase credit note {credit_number[:30]} cancels invoice {number[:30]}"
 
 
 def bookings_to_move_title(doctor: PersonName, count: int, on_date: date | None) -> str:

@@ -163,6 +163,7 @@ from mediease_api.application.identity.accept_invite import AcceptInvite, Descri
 from mediease_api.application.invoicing.drafts import DraftInvoice, SweepInvoiceDrafts
 from mediease_api.application.invoicing.emails import SendInvoiceEmail
 from mediease_api.application.invoicing.manage import (
+    CancelInvoice,
     DraftInvoiceAgain,
     GetClinicInvoice,
     GetOpsInvoice,
@@ -1327,6 +1328,9 @@ class _UseCases:
 
     def void_invoice(self) -> VoidInvoice:
         return VoidInvoice(uow=self._uow(), clock=self.clock, ids=self.ids)
+
+    def cancel_invoice(self) -> CancelInvoice:
+        return CancelInvoice(uow=self._uow(), clock=self.clock, ids=self.ids)
 
     def draft_invoice_again(self) -> DraftInvoiceAgain:
         return DraftInvoiceAgain(uow=self._uow(), clock=self.clock, ids=self.ids)

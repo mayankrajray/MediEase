@@ -7,15 +7,19 @@
 | ``POST /api/v1/ops/invoices/{id}/issue`` | ``@ops``: number it; the owners are told; audited |
 | ``POST /api/v1/ops/invoices/{id}/mark-paid`` | ``@ops``: with the UPI reference; audited |
 | ``POST /api/v1/ops/invoices/{id}/void`` | ``@ops``: discard a draft; audited |
+| ``POST /api/v1/ops/invoices/{id}/cancel`` | ``@ops``: a credit note cancels it in full; audited |
 | ``POST /api/v1/ops/clinics/{clinic_id}/invoices`` | ``@ops``: draft a month again; audited |
-| ``GET /api/v1/clinic/invoices`` | ``CLINIC_MANAGE`` (owners): issued and paid only |
+| ``GET /api/v1/clinic/invoices`` | ``CLINIC_MANAGE`` (owners): issued, paid and cancelled |
 | ``GET /api/v1/clinic/invoices/{id}`` | ``CLINIC_MANAGE``: one, with its lines; a draft is 404 |
 | ``GET /api/v1/clinic/invoices/{id}/invoice.pdf`` | ``CLINIC_MANAGE``: its PDF (M8-P6) |
+| ``GET /api/v1/clinic/invoices/{id}/credit-note.pdf`` | ``CLINIC_MANAGE``: a cancelled one's |
 | ``GET /api/v1/ops/invoices/{id}/invoice.pdf`` | ``@ops``: its PDF; a draft's is a preview |
+| ``GET /api/v1/ops/invoices/{id}/credit-note.pdf`` | ``@ops``: a cancelled one's credit note |
 
 Prices include GST and no tax line is shown: MediEase has no GSTIN yet (Q5). The owner sees the
 UPI reference of a paid invoice too (Q-P6-4); it never enters the audit log. The owner's list
-carries ``payment``: whom to pay and the UPI ID (Q-P6-1).
+carries ``payment``: whom to pay and the UPI ID (Q-P6-1). A cancelled invoice carries
+``credit_note``: its number, date and reason, which the owner reads too (Q-CN-3).
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mediease_api.application.context import Actor
 from mediease_api.application.invoicing.manage import (
+    CancelInvoice,
     DraftInvoiceAgain,
     GetClinicInvoice,
     GetOpsInvoice,
@@ -62,6 +67,7 @@ class InvoiceUseCases(Protocol):
     def issue_invoice(self) -> IssueInvoice: ...
     def mark_invoice_paid(self) -> MarkInvoicePaid: ...
     def void_invoice(self) -> VoidInvoice: ...
+    def cancel_invoice(self) -> CancelInvoice: ...
     def draft_invoice_again(self) -> DraftInvoiceAgain: ...
     def list_clinic_invoices(self) -> ListClinicInvoices: ...
     def get_clinic_invoice(self) -> GetClinicInvoice: ...
@@ -71,6 +77,12 @@ class MarkPaidIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     reference: str = Field(min_length=1, max_length=100)
+
+
+class CancelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(min_length=1, max_length=200)
 
 
 class DraftIn(BaseModel):
@@ -108,6 +120,15 @@ def invoice_body(invoice: Invoice, *, for_ops: bool) -> dict[str, Any]:
         "issued_at": _iso(invoice.issued_at),
         "paid_at": _iso(invoice.paid_at),
         "paid_reference": invoice.paid_reference,
+        "credit_note": (
+            {
+                "number": invoice.credit_number,
+                "issued_at": _iso(invoice.credited_at),
+                "reason": invoice.credit_reason,
+            }
+            if invoice.credit_number is not None
+            else None
+        ),
         "created_at": invoice.created_at.isoformat(),
     }
     if for_ops:
@@ -134,6 +155,8 @@ def summary_body(summary: InvoiceSummary) -> dict[str, Any]:
         "unrecorded_messages": summary.unrecorded_messages,
         "issued_at": _iso(summary.issued_at),
         "paid_at": _iso(summary.paid_at),
+        "credit_number": summary.credit_number,
+        "credited_at": _iso(summary.credited_at),
     }
 
 
@@ -186,6 +209,13 @@ def create_invoices_blueprint(use_cases: InvoiceUseCases, seller: Seller) -> Blu
         invoice = use_cases.void_invoice().execute(_actor(), invoice_id)
         return jsonify(invoice_body(invoice, for_ops=True))
 
+    @bp.post("/ops/invoices/<uuid:invoice_id>/cancel")
+    @ops
+    def cancel_invoice(invoice_id: UUID) -> Response:
+        body = parse_json(CancelIn)
+        invoice = use_cases.cancel_invoice().execute(_actor(), invoice_id, body.reason)
+        return jsonify(invoice_body(invoice, for_ops=True))
+
     @bp.post("/ops/clinics/<uuid:clinic_id>/invoices")
     @ops
     def draft_invoice_again(clinic_id: UUID) -> tuple[Response, int]:
@@ -216,9 +246,20 @@ def create_invoices_blueprint(use_cases: InvoiceUseCases, seller: Seller) -> Blu
     def download_clinic_invoice_pdf(invoice_id: UUID) -> Response:
         return _pdf(use_cases.download_clinic_invoice_pdf().execute(current_context(), invoice_id))
 
+    @bp.get("/clinic/invoices/<uuid:invoice_id>/credit-note.pdf")
+    @clinic(Permission.CLINIC_MANAGE)
+    def download_clinic_credit_note_pdf(invoice_id: UUID) -> Response:
+        use_case = use_cases.download_clinic_invoice_pdf()
+        return _pdf(use_case.execute(current_context(), invoice_id, credit=True))
+
     @bp.get("/ops/invoices/<uuid:invoice_id>/invoice.pdf")
     @ops
     def download_ops_invoice_pdf(invoice_id: UUID) -> Response:
         return _pdf(use_cases.download_ops_invoice_pdf().execute(invoice_id))
+
+    @bp.get("/ops/invoices/<uuid:invoice_id>/credit-note.pdf")
+    @ops
+    def download_ops_credit_note_pdf(invoice_id: UUID) -> Response:
+        return _pdf(use_cases.download_ops_invoice_pdf().execute(invoice_id, credit=True))
 
     return bp

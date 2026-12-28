@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.62.0
+  version: 0.63.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -5127,8 +5127,9 @@ paths:
       summary: One of the clinic's MediEase invoices as a PDF
       description: |
         M8-P6, Q5, Q-P6-3. Permission CLINIC_MANAGE. "Invoice" with both parties, the lines,
-        the total and "Prices include GST"; no tax line. Rendered once per state (issued, paid)
-        and kept. A draft, a void one or another clinic's is 404.
+        the total and "Prices include GST"; no tax line. Rendered once per state (issued, paid,
+        cancelled) and kept; a cancelled one names its credit note. A draft, a void one or
+        another clinic's is 404.
       security:
         - sessionCookie: []
       parameters:
@@ -5154,6 +5155,38 @@ paths:
           $ref: '#/components/responses/PermissionError'
         '409':
           $ref: '#/components/responses/ConflictError'
+  /api/v1/clinic/invoices/{invoice_id}/credit-note.pdf:
+    get:
+      tags: [clinic]
+      operationId: downloadClinicCreditNotePdf
+      summary: The credit note of one of the clinic's cancelled MediEase invoices
+      description: |
+        M8 credit notes, Q-CN-6. Permission CLINIC_MANAGE. "Credit note" with its number, the
+        invoice it cancels, both parties, the cancelled lines, the total credited and the
+        reason. Rendered once and kept. An invoice not cancelled, or another clinic's, is 404.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The PDF
+          content:
+            application/pdf:
+              schema:
+                description: The PDF bytes (OpenAPI 3.1 binary content)
+                contentMediaType: application/pdf
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
   /api/v1/clinic/subscription:
     get:
       tags: [clinic]
@@ -5317,6 +5350,82 @@ paths:
           $ref: '#/components/responses/PermissionError'
         '409':
           $ref: '#/components/responses/ConflictError'
+  /api/v1/ops/invoices/{invoice_id}/credit-note.pdf:
+    get:
+      tags: [ops]
+      operationId: downloadOpsCreditNotePdf
+      summary: A cancelled invoice's credit note as a PDF
+      description: |
+        M8 credit notes, Q-CN-6. Platform ops. Rendered once and kept. An invoice not
+        cancelled is 404.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: The PDF
+          content:
+            application/pdf:
+              schema:
+                description: The PDF bytes (OpenAPI 3.1 binary content)
+                contentMediaType: application/pdf
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+  /api/v1/ops/invoices/{invoice_id}/cancel:
+    post:
+      tags: [ops]
+      operationId: cancelOpsInvoice
+      summary: Cancel an issued or paid invoice in full with a credit note
+      description: |
+        M8 credit notes, Q-CN-1..5. The credit note is numbered in its own series
+        (ME/CN/2026-27/0001) in the financial year of the day, with the reason, which the owner
+        reads. A paid invoice keeps its payment; the money is settled outside MediEase. The
+        owners are told in the app (invoice.credited) and by email. The month may then be
+        drafted again. 409 SUB_INVOICE_NOT_CANCELLABLE unless issued or paid. Records
+        invoice.credited (without the reason). Needs X-CSRF-Token.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - name: invoice_id
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCancelInput'
+      responses:
+        '200':
+          description: The cancelled invoice with its credit note
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpsInvoice'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '415':
+          $ref: '#/components/responses/AuthError'
+        '422':
+          $ref: '#/components/responses/AuthError'
   /api/v1/ops/invoices/{invoice_id}/issue:
     post:
       tags: [ops]
@@ -13344,7 +13453,7 @@ components:
       type: string
       enum: [appointment.booked, appointment.rescheduled, appointment.cancelled,
              appointment.arrived, message.failed, staff.joined, schedule.bookings_to_move,
-             booking.requested, invoice.issued]
+             booking.requested, invoice.issued, invoice.credited]
     Notification:
       type: object
       additionalProperties: false
@@ -13915,8 +14024,18 @@ components:
       description: M6d-P7 (D4). Solo 1 doctor and 2 users; Clinic 3 and 5; Plus (Clinic Plus) 5 and no user limit
     InvoiceStatus:
       type: string
-      description: M8-P5. DRAFT and VOID are seen by ops only.
-      enum: [DRAFT, ISSUED, PAID, VOID]
+      description: M8-P5. DRAFT and VOID are seen by ops only. CANCELLED (M8 credit notes) is
+        an issued or paid invoice cancelled in full by its credit note.
+      enum: [DRAFT, ISSUED, PAID, VOID, CANCELLED]
+    InvoiceCreditNote:
+      type: object
+      additionalProperties: false
+      description: M8 credit notes. Cancels its invoice in full; the owner sees the reason.
+      required: [number, issued_at, reason]
+      properties:
+        number: {type: string, description: 'ME/CN/2026-27/0001'}
+        issued_at: {type: string, format: date-time}
+        reason: {type: string, minLength: 1, maxLength: 200}
     InvoiceLine:
       type: object
       additionalProperties: false
@@ -13939,7 +14058,8 @@ components:
         M8-P5. MediEase's monthly invoice to the clinic: the plan, messaging usage at cost and
         the markup. Prices include GST; MediEase has no GSTIN yet, so there is no tax line (Q5).
       required: [id, clinic_id, period, month, status, plan, plan_name, number, total_paise,
-                 prices_include_gst, lines, issued_at, paid_at, paid_reference, created_at]
+                 prices_include_gst, lines, issued_at, paid_at, paid_reference, credit_note,
+                 created_at]
       properties:
         id: {type: string, format: uuid}
         clinic_id: {type: string, format: uuid}
@@ -13962,7 +14082,12 @@ components:
         paid_at: {type: [string, 'null'], format: date-time}
         paid_reference:
           type: [string, 'null']
-          description: The UPI reference of a paid invoice (M8-P6 Q-P6-4)
+          description: The UPI reference of a paid invoice (M8-P6 Q-P6-4), kept once cancelled
+        credit_note:
+          description: A cancelled invoice's credit note; otherwise null
+          oneOf:
+            - $ref: '#/components/schemas/InvoiceCreditNote'
+            - type: 'null'
         created_at: {type: string, format: date-time}
     InvoiceList:
       type: object
@@ -13987,7 +14112,7 @@ components:
       description: M8-P5. An invoice as ops see it, with the checks and the UPI reference.
       required: [id, clinic_id, period, month, status, plan, plan_name, number, total_paise,
                  prices_include_gst, lines, issued_at, paid_at, created_at, paid_reference,
-                 unpriced_messages, unrecorded_messages, voided_at]
+                 credit_note, unpriced_messages, unrecorded_messages, voided_at]
       properties:
         id: {type: string, format: uuid}
         clinic_id: {type: string, format: uuid}
@@ -14010,6 +14135,10 @@ components:
         paid_at: {type: [string, 'null'], format: date-time}
         created_at: {type: string, format: date-time}
         paid_reference: {type: [string, 'null']}
+        credit_note:
+          oneOf:
+            - $ref: '#/components/schemas/InvoiceCreditNote'
+            - type: 'null'
         unpriced_messages:
           type: integer
           minimum: 0
@@ -14023,7 +14152,8 @@ components:
       type: object
       additionalProperties: false
       required: [id, clinic_id, clinic_name, period, month, status, plan, number, total_paise,
-                 unpriced_messages, unrecorded_messages, issued_at, paid_at]
+                 unpriced_messages, unrecorded_messages, issued_at, paid_at, credit_number,
+                 credited_at]
       properties:
         id: {type: string, format: uuid}
         clinic_id: {type: string, format: uuid}
@@ -14041,6 +14171,8 @@ components:
         unrecorded_messages: {type: integer, minimum: 0}
         issued_at: {type: [string, 'null'], format: date-time}
         paid_at: {type: [string, 'null'], format: date-time}
+        credit_number: {type: [string, 'null'], description: The credit note of a cancelled one}
+        credited_at: {type: [string, 'null'], format: date-time}
     OpsInvoiceList:
       type: object
       additionalProperties: false
@@ -14056,6 +14188,16 @@ components:
       required: [reference]
       properties:
         reference: {type: string, minLength: 1, maxLength: 100, description: The UPI reference}
+    InvoiceCancelInput:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Why it is cancelled; printed on the credit note for the owner (Q-CN-3)
     InvoiceDraftInput:
       type: object
       additionalProperties: false

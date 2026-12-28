@@ -4,6 +4,11 @@
 issue it, which numbers and freezes it; ops mark it paid with the UPI reference. A void month may
 be drafted again. Amounts are integer paise; prices include GST and no tax line is shown, because
 MediEase has no GSTIN yet (Q5).
+
+An issued or paid invoice is never changed. Ops cancel it in full with a **credit note** (M8
+credit notes, Q-CN-1..6): ``ISSUED`` or ``PAID`` → ``CANCELLED``, numbered in its own series
+(``ME/CN/2026-27/0001``) with the reason, which the owner sees. A paid one keeps its payment; the
+money is settled with the clinic outside MediEase. A cancelled month may be drafted again.
 """
 
 from __future__ import annotations
@@ -21,6 +26,7 @@ from mediease_api.domain.subscriptions.subscription import Plan
 INVOICE_ZONE = "Asia/Kolkata"
 NUMBER_PREFIX = "ME"
 REFERENCE_MAX = 100
+CREDIT_REASON_MAX = 200
 
 
 class InvoiceStatus(StrEnum):
@@ -28,6 +34,8 @@ class InvoiceStatus(StrEnum):
     ISSUED = "ISSUED"
     PAID = "PAID"
     VOID = "VOID"
+    # Cancelled in full by a credit note.
+    CANCELLED = "CANCELLED"
 
 
 class LineKind(StrEnum):
@@ -55,6 +63,21 @@ class InvoiceNotIssued(DomainError):
         super().__init__("Only an issued invoice can be marked paid.")
 
 
+class InvoiceNotCancellable(DomainError):
+    """Only an issued or paid invoice is cancelled by a credit note; a draft is voided."""
+
+    code = "SUB_INVOICE_NOT_CANCELLABLE"
+
+    def __init__(self) -> None:
+        super().__init__("Only an issued or paid invoice can be cancelled with a credit note.")
+
+
+# The states that hold a number and the money, which a credit note cancels.
+CANCELLABLE = frozenset({InvoiceStatus.ISSUED, InvoiceStatus.PAID})
+# The states that take the month: one per clinic and month (rule 5).
+OPEN_STATUSES = frozenset({InvoiceStatus.DRAFT, InvoiceStatus.ISSUED, InvoiceStatus.PAID})
+
+
 def financial_year(day: date) -> str:
     """Q7: the Indian financial year of ``day``, April to March: 2026-12-27 is ``2026-27``."""
     start = day.year if day.month >= 4 else day.year - 1
@@ -64,6 +87,11 @@ def financial_year(day: date) -> str:
 def format_number(year: str, seq: int) -> str:
     """Q7: ``ME/2026-27/0001``."""
     return f"{NUMBER_PREFIX}/{year}/{seq:04d}"
+
+
+def format_credit_number(year: str, seq: int) -> str:
+    """Q-CN-1: credit notes have their own series, ``ME/CN/2026-27/0001``."""
+    return f"{NUMBER_PREFIX}/CN/{year}/{seq:04d}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +137,12 @@ class Invoice:
     paid_reference: str | None = None
     voided_at: datetime | None = None
     voided_by: UUID | None = None
+    credit_number: str | None = None
+    credit_financial_year: str | None = None
+    credit_seq: int | None = None
+    credited_at: datetime | None = None
+    credited_by: UUID | None = None
+    credit_reason: str | None = None
 
     @classmethod
     def draft(
@@ -175,4 +209,22 @@ class Invoice:
         self.status = InvoiceStatus.VOID
         self.voided_at = now
         self.voided_by = by
+        self.updated_at = now
+
+    def cancel(self, *, seq: int, reason: str, by: UUID, now: datetime) -> None:
+        """Q-CN-1..3: a credit note for the whole total, numbered in its own series in the
+        financial year of the day it is issued, with the reason the owner reads."""
+        if self.status not in CANCELLABLE:
+            raise InvoiceNotCancellable()
+        reason = " ".join(reason.split())
+        if not reason or len(reason) > CREDIT_REASON_MAX:
+            raise InvalidValue("reason", f"must be 1-{CREDIT_REASON_MAX} characters")
+        now = require_utc(now, "now")
+        self.credit_financial_year = financial_year(local_date(now, INVOICE_ZONE))
+        self.credit_seq = seq
+        self.credit_number = format_credit_number(self.credit_financial_year, seq)
+        self.credit_reason = reason
+        self.credited_at = now
+        self.credited_by = by
+        self.status = InvoiceStatus.CANCELLED
         self.updated_at = now

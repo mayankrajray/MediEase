@@ -50,7 +50,7 @@ class InvoiceRepository(Protocol):
         ...
 
     def for_period(self, period: str) -> Invoice | None:
-        """The month's invoice that is not void, if any."""
+        """The month's invoice that is neither void nor cancelled, if any."""
         ...
 
     def list(self, statuses: Sequence[InvoiceStatus]) -> Sequence[Invoice]:
@@ -74,6 +74,8 @@ class InvoiceSummary:
     unrecorded_messages: int
     issued_at: datetime | None
     paid_at: datetime | None
+    credit_number: str | None = None
+    credited_at: datetime | None = None
 
 
 class InvoiceLookup(Protocol):
@@ -93,4 +95,8 @@ class InvoiceLookup(Protocol):
 class InvoiceSeries(Protocol):
     def next_seq(self, financial_year: str) -> int:
         """Q7: the next number in the year's series; concurrent callers get different ones."""
+        ...
+
+    def next_credit_seq(self, financial_year: str) -> int:
+        """Q-CN-1: the same, in the year's credit note series."""
         ...

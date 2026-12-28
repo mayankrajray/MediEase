@@ -59,6 +59,13 @@ class InvoiceIssued:
 
 
 @dataclass(frozen=True, slots=True)
+class InvoiceCredited:
+    """M8 credit notes (Q-CN-4): MediEase cancelled an invoice in full; the owners are told."""
+
+    invoice_id: UUID
+
+
+@dataclass(frozen=True, slots=True)
 class BookingsToMove:
     """M6a-P8 (FR-APT-09): a schedule change closed sessions with live bookings.
 
@@ -105,4 +112,5 @@ Event = (
     | BookingRequestAnswered
     | BookingRequestExpired
     | InvoiceIssued
+    | InvoiceCredited
 )

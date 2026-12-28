@@ -1276,17 +1276,20 @@ Index `(clinic_id, billing_period)`.
 | id | uuid PK | UUIDv7 |
 | clinic_id | uuid not null, FK clinics | |
 | period | text not null | `YYYY-MM` (CHECK) |
-| status | text not null | `DRAFT` \| `ISSUED` \| `PAID` \| `VOID` (CHECK) |
+| status | text not null | `DRAFT` \| `ISSUED` \| `PAID` \| `VOID` \| `CANCELLED` (CHECK; `CANCELLED` from migration 0048) |
 | plan | text not null | The plan charged |
 | total_paise | bigint not null, ≥ 0 | The sum of the lines |
 | unpriced_messages, unrecorded_messages | integer not null, ≥ 0 | For ops before issuing (rule 3) |
-| number, financial_year, seq | text unique, text, integer null | `ME/2026-27/0001`; set exactly when issued (CHECK); `(financial_year, seq)` unique |
+| number, financial_year, seq | text unique, text, integer null | `ME/2026-27/0001`; set exactly when issued, paid or cancelled (CHECK); `(financial_year, seq)` unique |
 | issued_at, issued_by | timestamptz, uuid FK users null | With the number (CHECK) |
-| paid_at, paid_by, paid_reference | timestamptz, uuid FK users, text null | Together, exactly when `PAID` (CHECK) |
+| paid_at, paid_by, paid_reference | timestamptz, uuid FK users, text null | Together (CHECK); set when `PAID`, kept when a paid invoice is `CANCELLED`, null otherwise |
 | voided_at, voided_by | timestamptz, uuid FK users null | Together, exactly when `VOID` (CHECK) |
+| credit_number, credit_financial_year, credit_seq | text unique, text, integer null | The credit note, `ME/CN/2026-27/0001` (M8 credit notes, 0048); `(credit_financial_year, credit_seq)` unique |
+| credited_at, credited_by, credit_reason | timestamptz, uuid FK users, text 1–200 null | With the credit number, exactly when `CANCELLED` (CHECK). The reason is printed for the owner, never audited |
 | created_at, updated_at | timestamptz not null | |
 
-Unique `(clinic_id, period) WHERE status <> 'VOID'`: one open invoice per clinic and month.
+Unique `(clinic_id, period) WHERE status NOT IN ('VOID', 'CANCELLED')`: one open invoice per
+clinic and month, so a void or cancelled month can be drafted again.
 Index `(period)` for the ops list.
 
 ### `invoice_lines`
@@ -1304,4 +1307,10 @@ Index `(period)` for the ops list.
 |---|---|---|
 | financial_year | text PK | `2026-27` |
 | last_number | integer not null, ≥ 1 | Bumped in one statement at issue, so concurrent issues get different numbers (Q7) |
+
+### `credit_note_series`
+| Column | Type | Notes |
+|---|---|---|
+| financial_year | text PK | `2026-27` |
+| last_number | integer not null, ≥ 1 | The credit notes' own series (Q-CN-1), bumped the same way at cancel. Platform data (migration 0048) |
 

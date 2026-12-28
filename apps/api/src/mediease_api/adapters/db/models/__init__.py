@@ -23,6 +23,7 @@ from mediease_api.adapters.db.models.booking import BookingRequestRow
 from mediease_api.adapters.db.models.clinics import ClinicRow, DoctorRow, OnboardingChecklistRow
 from mediease_api.adapters.db.models.identity import ClinicMembershipRow, RefreshTokenRow, UserRow
 from mediease_api.adapters.db.models.invoicing import (
+    CreditNoteSeriesRow,
     InvoiceLineRow,
     InvoiceRow,
     InvoiceSeriesRow,
@@ -79,6 +80,7 @@ __all__ = [
     "ClinicRow",
     "ClinicServiceRow",
     "ClinicSubscriptionRow",
+    "CreditNoteSeriesRow",
     "DoctorRow",
     "DoctorScheduleRow",
     "DoctorServicePriceRow",
