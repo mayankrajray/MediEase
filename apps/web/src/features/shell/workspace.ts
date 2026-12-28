@@ -115,6 +115,8 @@ export const WORKSPACE_NAV: Readonly<Record<Workspace, readonly NavItem[]>> = {
       icon: Building2,
       group: CLINIC_AND_HELP,
       tabs: [
+        // Issue #131 (Q-C1): the clinic's details and doctors, owners only.
+        { href: "/settings/clinic", label: "Clinic", requires: "CLINIC_MANAGE" },
         { href: "/team", label: "Team", requires: "STAFF_MANAGE" },
         { href: "/settings/schedule", label: "Schedule", requires: "SCHEDULES_MANAGE" },
         // M6d-P1 (FR-BIL-01): the fee schedule, owners only (others reach it by URL to read it).
