@@ -15,12 +15,14 @@ import { StatusBadge, useOpsToast } from "../ui";
 import { ImportDialog } from "./ImportDialog";
 import { count, people, planOption, started, STEPS, weekShort, type ClinicCard } from "./model";
 import { SuspendDialog } from "./SuspendDialog";
+import { WhatsAppSection } from "./WhatsAppSection";
 
 /**
  * M10-P2c (issue #102): the selected clinic, as the mockup's inspector: name, status, slug and
  * *Full usage →*; when it started and its people; the plan with *Save plan* (enabled once
- * changed); the four-week visits snapshot and WhatsApp delivery; the onboarding steps; *Import
- * patients* and *Suspend…* or *Reactivate*. Every action is the existing ops API (OPS_ADMIN).
+ * changed); the four-week visits snapshot and WhatsApp delivery; the clinic's own WhatsApp number
+ * (M8-P1); the onboarding steps; *Import patients* and *Suspend…* or *Reactivate*. Every action is
+ * the existing ops API (OPS_ADMIN).
  */
 export function Inspector({ card, labels, weeks }: { card: ClinicCard; labels: readonly string[]; weeks: OpsUsage["weeks"] }) {
   const { clinic } = card;
@@ -157,6 +159,8 @@ export function Inspector({ card, labels, weeks }: { card: ClinicCard; labels: r
             </span>
           </div>
         </div>
+
+        <WhatsAppSection key={clinic.id} clinicId={clinic.id} clinicName={clinic.name} />
 
         <div className="space-y-2">
           <span className="block text-xs font-bold uppercase tracking-wide text-slate-600">Onboarding steps</span>

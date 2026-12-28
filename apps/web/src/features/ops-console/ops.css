@@ -77,6 +77,19 @@
 .ops-invoice-state[data-state="CANCELLED"] {
   @apply border-slate-400 text-slate-800;
 }
+/* M8-P1: a clinic's own WhatsApp number in the clinic inspector. */
+.ops-wa-card {
+  @apply rounded-lg border border-line bg-surface-muted/60 px-3 py-2.5;
+}
+.ops-wa-state {
+  @apply inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold;
+}
+.ops-wa-state[data-state="ACTIVE"] {
+  @apply border-emerald-300 bg-emerald-50 text-emerald-900;
+}
+.ops-wa-state[data-state="ERROR"] {
+  @apply border-amber-300 bg-amber-50 text-slate-900;
+}
 .ops-invoice-note {
   @apply rounded-lg border border-line bg-surface-muted px-3 py-2 text-sm text-slate-900;
 }

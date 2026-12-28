@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SessionProvider } from "@/features/auth/SessionProvider";
 import { ops } from "@/features/auth/testing";
 import { resetRefreshState } from "@/lib/auth/refresh";
-import { json, mockApi, noContent, type Recorded } from "@/test/api";
+import { apiError, json, mockApi, noContent, type Recorded } from "@/test/api";
 import { navigation, resetNavigation } from "@/test/navigation";
 
 import { OpsShell } from "../OpsShell";
@@ -77,6 +77,10 @@ function routes(extra: Record<string, (call: Recorded) => Response> = {}) {
     "GET /api/v1/ops/clinics": () => json(200, CLINICS),
     "GET /api/v1/ops/clinic-usage": () => json(200, USAGE),
     "GET /api/v1/ops/applications": () => json(200, { items: [{ id: "a1" }] }),
+    // M8-P1: no clinic has its own WhatsApp number unless a test says so.
+    "GET /api/v1/ops/clinics/c1/whatsapp": () => json(200, { connection: null }),
+    "GET /api/v1/ops/clinics/c2/whatsapp": () => json(200, { connection: null }),
+    "GET /api/v1/ops/clinics/c3/whatsapp": () => json(200, { connection: null }),
     ...extra,
   });
 }
@@ -196,4 +200,103 @@ describe("Clinics screen (M10-P2c, issue #102)", () => {
     await waitFor(() => expect(sent).toEqual({ reason: "OTHER", note: "Asked by phone" }));
     expect(await screen.findByText("Sunrise Care Clinic suspended")).toBeInTheDocument();
   });
+});
+
+const CONNECTION = {
+  id: "w1",
+  status: "ACTIVE",
+  phone_number_id: "106540352242922",
+  waba_id: "102290129340398",
+  display_phone: "+91 90000 00001",
+  verified_name: "Sunrise Care Clinic",
+  quality_rating: "GREEN",
+  connected_at: "2026-12-28T06:00:00Z",
+  error_code: null,
+  error_at: null,
+};
+
+describe("a clinic's own WhatsApp number (M8-P1, FR-BIL-WA-01)", () => {
+  it("Connect asks for the four details and the templates, then shows the number Meta confirmed", async () => {
+    let body: unknown = null;
+    routes({
+      "PUT /api/v1/ops/clinics/c1/whatsapp": (call) => {
+        body = call.body;
+        return json(200, { connection: CONNECTION });
+      },
+    });
+    await renderScreen();
+    const section = await screen.findByRole("group", { name: "WhatsApp number" }, { timeout: 5000 });
+    expect(await within(section).findByText(/Sends from MediEase's number/, {}, { timeout: 5000 })).toBeInTheDocument();
+    fireEvent.click(within(section).getByRole("button", { name: "Connect…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Connect a WhatsApp number" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Check and connect" }));
+    expect(within(dialog).getByText("Enter the phone number id.")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Confirm the templates are approved first/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/Access token/)).toHaveAttribute("type", "password");
+    expect(within(dialog).getByLabelText(/App secret/)).toHaveAttribute("type", "password");
+    fireEvent.change(within(dialog).getByLabelText(/Phone number ID/), { target: { value: " 106540352242922 " } });
+    fireEvent.change(within(dialog).getByLabelText(/WhatsApp Business account ID/), { target: { value: "102290129340398" } });
+    fireEvent.change(within(dialog).getByLabelText(/Access token/), { target: { value: "EAAG-synthetic-token-0123456789" } });
+    fireEvent.change(within(dialog).getByLabelText(/App secret/), { target: { value: "synthetic-app-secret-01" } });
+    fireEvent.click(within(dialog).getByRole("checkbox"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Check and connect" }));
+    await waitFor(() =>
+      expect(body).toEqual({
+        phone_number_id: "106540352242922",
+        waba_id: "102290129340398",
+        access_token: "EAAG-synthetic-token-0123456789",
+        app_secret: "synthetic-app-secret-01",
+        templates_approved: true,
+      }),
+    );
+    expect(await screen.findByText("Connected +91 90000 00001 for Sunrise Care Clinic")).toBeInTheDocument();
+    expect(within(section).getByText("+91 90000 00001")).toBeInTheDocument();
+    expect(within(section).getByText("Sending")).toBeInTheDocument();
+    expect(within(section).getByRole("button", { name: "Replace…" })).toBeInTheDocument();
+  }, 20_000);
+
+  it("says why Meta refused the details", async () => {
+    routes({
+      "PUT /api/v1/ops/clinics/c1/whatsapp": () =>
+        apiError(422, "MSG_CONNECTION_CHECK_FAILED", "Meta did not accept these details: the access token was refused."),
+    });
+    await renderScreen();
+    const section = await screen.findByRole("group", { name: "WhatsApp number" }, { timeout: 5000 });
+    fireEvent.click(await within(section).findByRole("button", { name: "Connect…" }, { timeout: 5000 }));
+    const dialog = await screen.findByRole("dialog", { name: "Connect a WhatsApp number" });
+    for (const [label, value] of [
+      [/Phone number ID/, "106540352242922"],
+      [/WhatsApp Business account ID/, "102290129340398"],
+      [/Access token/, "EAAG-synthetic-token-0123456789"],
+      [/App secret/, "synthetic-app-secret-01"],
+    ] as const) {
+      fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+    }
+    fireEvent.click(within(dialog).getByRole("checkbox"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Check and connect" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("the access token was refused");
+  }, 20_000);
+
+  it("Q-P1-4: a connection in error says messages are not sent; Disconnect goes back to MediEase's number", async () => {
+    let deleted = false;
+    routes({
+      "GET /api/v1/ops/clinics/c1/whatsapp": () =>
+        json(200, { connection: { ...CONNECTION, status: "ERROR", error_code: "MSG_PROVIDER_AUTH", error_at: "2026-12-29T06:00:00Z" } }),
+      "DELETE /api/v1/ops/clinics/c1/whatsapp": () => {
+        deleted = true;
+        return noContent();
+      },
+    });
+    await renderScreen();
+    const section = await screen.findByRole("group", { name: "WhatsApp number" }, { timeout: 5000 });
+    expect(await within(section).findByRole("note", {}, { timeout: 5000 })).toHaveTextContent(
+      "Meta refused this number's token on 29 Dec 2026. The clinic's WhatsApp messages are not sent",
+    );
+    expect(within(section).getByText("Error")).toBeInTheDocument();
+    fireEvent.click(within(section).getByRole("button", { name: "Disconnect…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Disconnect the WhatsApp number" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Disconnect" }));
+    await waitFor(() => expect(deleted).toBe(true));
+    expect(await within(section).findByText(/Sends from MediEase's number/)).toBeInTheDocument();
+  }, 20_000);
 });
