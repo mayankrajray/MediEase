@@ -74,6 +74,12 @@
 .ops-invoice-state[data-state="VOID"] {
   @apply text-slate-600 line-through;
 }
+.ops-invoice-state[data-state="CANCELLED"] {
+  @apply border-slate-400 text-slate-800;
+}
+.ops-invoice-note {
+  @apply rounded-lg border border-line bg-surface-muted px-3 py-2 text-sm text-slate-900;
+}
 .ops-invoice-warning {
   @apply rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-slate-900;
 }

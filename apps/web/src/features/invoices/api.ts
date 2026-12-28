@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * MediEase's invoices to the clinic (M8-P5, P6; FR-BIL-WA-02). Owners read the issued and paid ones
- * (CLINIC_MANAGE); ops act on them from the ops console. Amounts are paise.
+ * MediEase's invoices to the clinic (M8-P5, P6; FR-BIL-WA-02). Owners read the issued, paid and
+ * cancelled ones, with a cancelled one's credit note (CLINIC_MANAGE); ops act on them from the ops
+ * console. Amounts are paise.
  */
 
 import { useMemo } from "react";
@@ -20,6 +21,7 @@ export type InvoiceList = components["schemas"]["InvoiceList"];
 export interface InvoiceApi {
   readonly list: () => Promise<InvoiceList>;
   readonly pdf: (invoiceId: string) => Promise<Blob>;
+  readonly creditNotePdf: (invoiceId: string) => Promise<Blob>;
 }
 
 export function useInvoiceApi(): InvoiceApi {
@@ -30,6 +32,7 @@ export function useInvoiceApi(): InvoiceApi {
     return {
       list: async () => (await sessionGet("/api/v1/clinic/invoices", base)).data,
       pdf: (invoiceId) => fetchPdfAt(`/api/v1/clinic/invoices/${encodeURIComponent(invoiceId)}/invoice.pdf`, clinicId),
+      creditNotePdf: (invoiceId) => fetchPdfAt(`/api/v1/clinic/invoices/${encodeURIComponent(invoiceId)}/credit-note.pdf`, clinicId),
     };
   }, [clinicId]);
 }

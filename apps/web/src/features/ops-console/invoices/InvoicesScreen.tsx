@@ -20,7 +20,10 @@ export type InvoiceStatus = components["schemas"]["InvoiceStatus"];
 
 type Load = { readonly status: "loading" } | { readonly status: "ready"; readonly items: readonly OpsInvoiceSummary[] } | { readonly status: "failed"; readonly error: unknown };
 
-export const STATUS_LABELS: Readonly<Record<InvoiceStatus, string>> = { DRAFT: "Draft", ISSUED: "Issued", PAID: "Paid", VOID: "Void" };
+export const STATUS_LABELS: Readonly<Record<InvoiceStatus, string>> = { DRAFT: "Draft", ISSUED: "Issued", PAID: "Paid", VOID: "Void", CANCELLED: "Cancelled" };
+
+/** A void or cancelled invoice leaves its month free to be drafted again. */
+const CLOSED: ReadonlySet<InvoiceStatus> = new Set(["VOID", "CANCELLED"]);
 
 /** The months with invoices, newest first ("2026-12" before "2026-11"). */
 export function monthsOf(items: readonly OpsInvoiceSummary[]): readonly string[] {
@@ -155,7 +158,10 @@ export function InvoicesScreen() {
                     >
                       <span className="min-w-0">
                         <span className="block truncate font-bold text-slate-900">{item.clinic_name}</span>
-                        <span className="block text-xs text-slate-600">{item.number ?? "Not numbered yet"}</span>
+                        <span className="block text-xs text-slate-600">
+                          {item.number ?? "Not numbered yet"}
+                          {item.credit_number !== null && ` · cancelled by ${item.credit_number}`}
+                        </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-3">
                         {warning !== null && <AlertTriangle aria-label={warning} className="size-4 text-amber-700" />}
@@ -173,7 +179,7 @@ export function InvoicesScreen() {
               <InvoiceInspector
                 key={`${current.id}:${current.status}`}
                 summary={current}
-                reopenable={current.status === "VOID" && !shown.some((i) => i.clinic_id === current.clinic_id && i.status !== "VOID")}
+                reopenable={CLOSED.has(current.status) && !shown.some((i) => i.clinic_id === current.clinic_id && !CLOSED.has(i.status))}
                 onChanged={(id) => {
                   if (id !== undefined) setSelected(id);
                   reload();
