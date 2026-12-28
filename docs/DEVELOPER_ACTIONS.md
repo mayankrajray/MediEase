@@ -93,7 +93,16 @@ The rehearsal is yours: the agent prepared the steps and the clock. About 70 min
 ## M8 — MediEase's invoices to clinics (P5 built 27 Dec 2026; P6 in progress; issue #122)
 
 What only you can do. The decisions are in `docs/milestones/M8-multi-clinic-whatsapp.md`
-(Q1-Q8, Q-P5-1..4, Q-P6-1..5); this list is what is left for you.
+(Q1-Q8, Q-P5-1..4, Q-P6-1..5, Q-CN-1..6, Q-P1-1..8); this list is what is left for you.
+
+- [ ] **0. Before deploying M8-P1: `WHATSAPP_TOKEN_KEYS` on the VM.** The API refuses to start in
+      production without it. On the VM, `nano .env` and add
+      `WHATSAPP_TOKEN_KEYS=<a new Fernet key>` (generate it as RUNBOOK §46 shows; never the
+      phone key, never in the repo). Then `make up` and `make config-check`.
+- [ ] **P1. Try a real number in Meta's development mode** (optional, before a clinic uses
+      it). Locally set `MESSAGING_PROVIDER=whatsapp_cloud` with your test app's values, connect
+      the test number to Sample Clinic from the ops console (RUNBOOK §46), book an appointment
+      for a patient whose number is on your test list, and check the confirmation arrives.
 
 - [ ] **1. GST, with your accountant.** MediEase has no GSTIN yet, so invoices say "Prices include
       GST" and show no tax line (Q5), and usage is billed at its recorded cost plus 20% under the
