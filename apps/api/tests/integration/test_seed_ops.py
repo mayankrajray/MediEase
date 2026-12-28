@@ -15,7 +15,7 @@ import pytest
 from flask.testing import FlaskClient
 
 from mediease_api.delivery.cli import seed
-from mediease_api.delivery.cli.seed_ops import OPS_CLINICS
+from mediease_api.delivery.cli.seed_ops import OPS_CLINICS, _days_ago, _tz
 from tests.conftest import TEST_IP_SALT, TEST_SIGNING_KEY, SetEnv, UowFactory, make_db_app
 
 USAGE = "/api/v1/ops/clinic-usage"
@@ -58,12 +58,16 @@ def test_m10_p2c_the_seed_gives_the_ops_console_weeks_of_history(
 
     usage = ops.get(f"{USAGE}?weeks=12").get_json()
     rows = {c["slug"]: c for c in usage["clinics"]}
+    # The current week has only the days before today, so on a Monday its visits are not made
+    # (seed_ops._days_ago); the count follows the same rule as the seed.
+    weekday = datetime.now(_tz()).weekday()
     for clinic in OPS_CLINICS:
         row = rows[clinic.slug]
+        visits = len(_days_ago(clinic.weekly, weekday))
         weekly = [w["counts"]["visits"] for w in row["weeks"]]
-        assert sum(weekly) == sum(clinic.weekly), clinic.slug
-        assert row["totals"]["bills"] == sum(clinic.weekly)
-        assert 0 < row["totals"]["prescriptions"] <= sum(clinic.weekly)
+        assert sum(weekly) == visits, clinic.slug
+        assert row["totals"]["bills"] == visits
+        assert 0 < row["totals"]["prescriptions"] <= visits
         assert row["health"]["not_sent"] == len(clinic.not_sent)
         assert row["staff"]["owners"] == 1 and row["staff"]["doctors"] == 1
         assert row["staff"]["front_desk"] == (0 if clinic.plan.value == "SOLO" else 1)
