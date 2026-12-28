@@ -12,7 +12,7 @@ Legend: `▶ ACTIVE` · `☐ todo` · `✅ done` · `⏸ blocked` · Requirement
 | Field | Value |
 |---|---|
 | Active milestone | **M8 — Multi-clinic WhatsApp and consolidated billing**: the phases that need no partner (P5, P6, P1, with Draft a month and credit notes) are merged (PR #123, 28 Dec 2026); P2-P4 wait for the BSP partner (L-08). M10 is done; M9's only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
-| Active phase | None in M8 until L-08. Outside the milestones: the owner's *Clinic* tab (issue #131, PR #132). Before deploying PR #123's work: `WHATSAPP_TOKEN_KEYS` on the VM (`docs/DEVELOPER_ACTIONS.md` §M8) |
+| Active phase | None in M8 until L-08. Outside the milestones: ops change a clinic's timezone (issue #133). Before deploying PR #123's work: `WHATSAPP_TOKEN_KEYS` on the VM (`docs/DEVELOPER_ACTIONS.md` §M8) |
 | Design notes | `docs/milestones/M10-frontend-polish.md` (done); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 in `docs/milestones/M8-multi-clinic-whatsapp.md` (P5, P6, P1, credit notes built; P2-P4 planned) |
 | Approved plan | `NEXT_STEPS_PLAN.md` §0 (M9-P2..P5); M9-P1, M7e, M7d, M7c and M7 below it as history. **The developer's own steps (VM, Console, accounts): `docs/DEVELOPER_ACTIONS.md`** |
 | Workflow | One issue, one branch, one PR per milestone; phases land as logical commits on that branch; PR is a draft until the milestone is done → CODEOWNERS review → maintainer merge (ADR-0010, ADR-0011) |
@@ -378,7 +378,8 @@ Small changes the developer approved as their own issue, branch and PR while a m
 | #118 | Dependencies: react and react-dom 19.3.1, motion 14.14.0, sqlalchemy 2.1.10 (the newest within each major version), replacing Dependabot PRs #47, #58, #60 and #61 | NFR-16 | `deps/118-patch-updates` | ✅ 26 Dec 2026: merged in PR #119 |
 | #120 | Follow-ups: filter by reminder (Failed, No consent, None) and by doctor, from the owner's mockup (M10-P5c Q3); `reminder` on `GET /follow-ups/pending`, contract 0.59.0 | FR-REM-07 | `rem/120-follow-up-filters` | ✅ 26 Dec 2026: merged in PR #121 |
 | #129 | Docs: record M8's partner-free phases as done on this board | — | `m8/129-m8-board` | ✅ 28 Dec 2026: merged in PR #130 |
-| #131 | The owner's *Clinic* tab: clinic details and doctors (add, edit, deactivate, reactivate); owners cannot change the timezone; no deactivation with upcoming bookings (Q-C1..4); contract 0.65.0, RUNBOOK §47 | FR-ORG-01, FR-ORG-02 | `org/131-clinic-settings` | ✅ 28 Dec 2026: this change |
+| #131 | The owner's *Clinic* tab: clinic details and doctors (add, edit, deactivate, reactivate); owners cannot change the timezone; no deactivation with upcoming bookings (Q-C1..4); contract 0.65.0, RUNBOOK §47 | FR-ORG-01, FR-ORG-02 | `org/131-clinic-settings` | ✅ 28 Dec 2026: merged in PR #132 |
+| #133 | Ops change a clinic's timezone from the clinic inspector; refused while it has bookings today or later; future sessions follow the new zone; audited (Q-T1..4), contract 0.66.0 | FR-ORG-01 | `org/133-clinic-timezone` | ✅ 28 Dec 2026: this change |
 
 ---
 

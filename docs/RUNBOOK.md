@@ -1510,7 +1510,14 @@ Owners change these themselves under **Clinic & Team → Clinic** (`/settings/cl
   specialties (separated by commas). Only what changed is saved and audited (`clinic.updated`
   names the fields). The slug never changes.
 - **Timezone:** shown, not editable by owners (422 `CLN_TIMEZONE_FIXED`), because it moves every
-  schedule and reminder. There is no screen for MediEase to change it yet: ask the agent.
+  schedule and reminder. MediEase changes it (issue #133): ops console → **Clinics** → the clinic
+  → *Timezone* → **Change…** → the zone (Asia/Kolkata is first) → *Change the timezone*.
+  - Refused while the clinic has bookings today or later (409 `CLN_CLINIC_HAS_BOOKINGS`, with
+    the count): wait until they are over, or have the clinic move or cancel them.
+  - The clinic's future sessions move to the new zone's times, with the same hours on the clock.
+    Reminders already queued and the current month's invoice keep the times they were set with.
+  - The owner sees "MediEase changed the clinic's timezone" in their audit log
+    (`clinic.timezone_changed`, from and to); nobody is notified otherwise.
 - **Doctors:** *Add a doctor* with the name as printed, qualification, registration number and
   council (specialty optional); a new doctor waits for MediEase's check before showing in the
   directory. *Edit* corrects the details; a new registration number or council clears the
