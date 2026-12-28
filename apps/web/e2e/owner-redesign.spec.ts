@@ -75,13 +75,14 @@ test("M10-P5c: the owner's hubs, each page a tab that keeps its URL", async ({ b
   await expect(billing.getByRole("link", { name: /^Dues/ })).toHaveAttribute("aria-current", "page");
   await expect(billing.getByRole("link", { name: /^Dues \(₹[\d,]+\)$/ })).toBeVisible();
 
+  // Issue #131 (Q-C1): the hub opens its first tab, Clinic.
   await nav.getByRole("link", { name: "Clinic & Team" }).click();
-  await expect(page).toHaveURL(/\/team$/);
+  await expect(page).toHaveURL(/\/settings\/clinic$/);
   await page.getByRole("navigation", { name: "Clinic & Team" }).getByRole("link", { name: "Fees" }).click();
   await expect(page).toHaveURL(/\/settings\/fees$/);
   await expect(page.getByRole("heading", { level: 1, name: "Fees" })).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(/\/team$/);
+  await expect(page).toHaveURL(/\/settings\/clinic$/);
   await page.context().close();
 });
 
