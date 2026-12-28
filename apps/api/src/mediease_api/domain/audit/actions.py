@@ -190,6 +190,10 @@ class AuditAction(StrEnum):
     # M8 credit notes: the invoice cancelled in full (its number and the credit note's; the
     # reason is on the credit note, not here).
     INVOICE_CREDITED = "invoice.credited"
+    # M8-P1 (Q1): ops connected, replaced or disconnected the clinic's own WhatsApp number
+    # (the number's ID only; never the token or the app secret).
+    WHATSAPP_CONNECTED = "whatsapp.connected"
+    WHATSAPP_DISCONNECTED = "whatsapp.disconnected"
     # M6b-P5 (R34-R43, R32): the answers. IDs and the decline reason code only, never the note.
     BOOKING_REQUEST_ACCEPTED = "booking_request.accepted"
     BOOKING_REQUEST_DECLINED = "booking_request.declined"

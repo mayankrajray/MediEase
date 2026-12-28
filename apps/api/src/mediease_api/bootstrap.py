@@ -40,6 +40,12 @@ from mediease_api.adapters.messaging.console import ConsoleMessagingAdapter
 from mediease_api.adapters.messaging.console_sms import ConsoleSmsAdapter
 from mediease_api.adapters.messaging.disabled import DisabledMessagingAdapter
 from mediease_api.adapters.messaging.prices import load_price_table
+from mediease_api.adapters.messaging.whatsapp_account import (
+    CloudClinicMessaging,
+    ConsoleAccountCheck,
+    ConsoleClinicMessaging,
+    GraphAccountCheck,
+)
 from mediease_api.adapters.messaging.whatsapp_cloud import WhatsAppCloudAdapter
 from mediease_api.adapters.messaging.whatsapp_webhook import PROVIDER as WHATSAPP_PROVIDER
 from mediease_api.adapters.messaging.whatsapp_webhook import (
@@ -193,6 +199,13 @@ from mediease_api.application.links.use_cases import (
 )
 from mediease_api.application.messaging.booking import SendBookingConfirmation
 from mediease_api.application.messaging.cancellation import SendCancellationNotice
+from mediease_api.application.messaging.connections import (
+    ClinicConnections,
+    ConnectionSignatures,
+    ConnectWhatsApp,
+    DisconnectWhatsApp,
+    GetWhatsAppConnection,
+)
 from mediease_api.application.messaging.opt_out import OptOutByReply, SendOptOutConfirmation
 from mediease_api.application.messaging.rx_link import SendRxLink
 from mediease_api.application.messaging.sender import MessageSender
@@ -399,6 +412,9 @@ from mediease_api.delivery.http.rx_library import create_rx_library_blueprint
 from mediease_api.delivery.http.scheduling import create_scheduling_blueprint
 from mediease_api.delivery.http.subscriptions import create_subscriptions_blueprint
 from mediease_api.delivery.http.visits import create_visits_blueprint
+from mediease_api.delivery.http.whatsapp_connections import (
+    create_whatsapp_connections_blueprint,
+)
 from mediease_api.delivery.middleware import register_request_middleware
 from mediease_api.delivery.webhooks.whatsapp import create_whatsapp_webhook_blueprint
 from mediease_api.delivery.worker.heartbeat import beat
@@ -447,6 +463,11 @@ from mediease_api.ports.readiness import DatabaseCheck
 from mediease_api.ports.security import AccessTokenIssuer, FlowSealer, PasswordHasher
 from mediease_api.ports.storage import BlobStoragePort
 from mediease_api.ports.unit_of_work import UnitOfWork
+from mediease_api.ports.whatsapp import (
+    ClinicMessagingFactory,
+    SecretCipher,
+    WhatsAppAccountCheck,
+)
 
 logger = structlog.get_logger(__name__)
 
@@ -499,6 +520,9 @@ class _UseCases:
     vapid_public_key: str = ""
     # M8-P6 (Q-P6-1): MediEase as its invoices name it, from the INVOICE_* settings.
     invoice_seller: Seller = DEFAULT_SELLER
+    # M8-P1: clinics' own WhatsApp numbers: Meta's check and their credentials' cipher.
+    whatsapp_check: WhatsAppAccountCheck | None = None
+    whatsapp_cipher: SecretCipher | None = None
 
     # --- M7e: web push devices (spec web-push) ---------------------------------------------------
     def push_config(self) -> GetPushConfig:
@@ -629,7 +653,28 @@ class _UseCases:
             verifier=HmacWebhookVerifier(self.whatsapp_app_secret),
             parser=WhatsAppWebhookParser(self.phones),
             provider=WHATSAPP_PROVIDER,
+            connections=(
+                ConnectionSignatures(cipher=self.whatsapp_cipher, verifier_for=HmacWebhookVerifier)
+                if self.whatsapp_cipher is not None
+                else None
+            ),
         )
+
+    def get_whatsapp_connection(self) -> GetWhatsAppConnection:
+        return GetWhatsAppConnection(uow=self._uow())
+
+    def connect_whatsapp(self) -> ConnectWhatsApp:
+        assert self.whatsapp_check is not None and self.whatsapp_cipher is not None
+        return ConnectWhatsApp(
+            uow=self._uow(),
+            clock=self.clock,
+            ids=self.ids,
+            check=self.whatsapp_check,
+            cipher=self.whatsapp_cipher,
+        )
+
+    def disconnect_whatsapp(self) -> DisconnectWhatsApp:
+        return DisconnectWhatsApp(uow=self._uow(), clock=self.clock, ids=self.ids)
 
     def sign_in(self) -> SignIn:
         return SignIn(
@@ -1530,6 +1575,26 @@ def build_messaging(settings: AppSettings) -> MessagingPort:
     return ConsoleMessagingAdapter()
 
 
+def build_clinic_messaging(settings: AppSettings) -> ClinicMessagingFactory:
+    """M8-P1 (Q-P1-5): clinics' own numbers send for real unless messaging is the console."""
+    if settings.MESSAGING_PROVIDER == "console":
+        if settings.APP_ENV is AppEnv.PRODUCTION:  # pragma: no cover - build_messaging refuses
+            raise ValueError("MESSAGING_PROVIDER=console sends nothing; refused in production")
+        return ConsoleClinicMessaging()
+    return CloudClinicMessaging(
+        api_version=settings.WHATSAPP_API_VERSION, graph_url=settings.WHATSAPP_GRAPH_URL
+    )
+
+
+def build_whatsapp_check(settings: AppSettings) -> WhatsAppAccountCheck:
+    """M8-P1 (Q-P1-8): Meta's check of a clinic's number; the console checks nothing."""
+    if settings.MESSAGING_PROVIDER == "console" and settings.APP_ENV is not AppEnv.PRODUCTION:
+        return ConsoleAccountCheck()
+    return GraphAccountCheck(
+        api_version=settings.WHATSAPP_API_VERSION, graph_url=settings.WHATSAPP_GRAPH_URL
+    )
+
+
 def build_email(settings: AppSettings) -> EmailPort:
     """The email adapter (M6a-P4, ADR-0016); the console sends nothing, refused in production."""
     if settings.EMAIL_PROVIDER == "smtp":
@@ -1591,6 +1656,11 @@ def _messaging_handlers(
         templates=templates,
         phones=phones,
         prices=prices,
+        # M8-P1: a clinic's own WhatsApp number, if ops connected one.
+        connections=ClinicConnections(
+            cipher=FernetTextCipher(settings.whatsapp_token_keys()),
+            factory=build_clinic_messaging(settings),
+        ),
     )
     sms = build_sms(settings)
     sms_sender = (
@@ -1771,6 +1841,7 @@ def create_app(
     blob_storage: BlobStoragePort | None = None,
     oidc: OidcPort | None = None,
     llm: LlmPort | None = None,
+    whatsapp_check: WhatsAppAccountCheck | None = None,
 ) -> Flask:
     """Build and wire the Flask application from validated settings.
 
@@ -1844,6 +1915,8 @@ def create_app(
             email=settings.INVOICE_SELLER_EMAIL,
             upi_id=settings.INVOICE_UPI_ID,
         ),
+        whatsapp_check=whatsapp_check or build_whatsapp_check(settings),
+        whatsapp_cipher=FernetTextCipher(settings.whatsapp_token_keys()),
     )
 
     # static_folder=None: the API serves JSON only, so there is no static route
@@ -1889,6 +1962,7 @@ def create_app(
     app.register_blueprint(create_attachments_blueprint(use_cases))
     app.register_blueprint(create_subscriptions_blueprint(use_cases))
     app.register_blueprint(create_invoices_blueprint(use_cases, use_cases.invoice_seller))
+    app.register_blueprint(create_whatsapp_connections_blueprint(use_cases))
     app.register_blueprint(
         create_prescriptions_blueprint(use_cases, public_base_url=settings.PUBLIC_BASE_URL)
     )

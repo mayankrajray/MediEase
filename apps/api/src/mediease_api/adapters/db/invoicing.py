@@ -102,13 +102,14 @@ _SETTLED_AT = (
     "CASE WHEN m.channel = 'WHATSAPP' THEN m.delivered_at WHEN m.channel = 'SMS' THEN m.sent_at END"
 )
 
+# M8-P1 (Q-P1-1): a message from the clinic's own number is billed by Meta, never by MediEase.
 _UNPRICED = text(
-    f"SELECT count(*) FROM messages m WHERE m.clinic_id = :clinic"
+    f"SELECT count(*) FROM messages m WHERE m.clinic_id = :clinic AND m.connection_id IS NULL"
     f" AND m.cost_millipaise IS NULL AND {_SETTLED_AT} >= :start AND {_SETTLED_AT} < :end"
 )
 
 _UNRECORDED = text(
-    f"SELECT count(*) FROM messages m WHERE m.clinic_id = :clinic"
+    f"SELECT count(*) FROM messages m WHERE m.clinic_id = :clinic AND m.connection_id IS NULL"
     f" AND m.cost_millipaise > 0 AND {_SETTLED_AT} >= :start AND {_SETTLED_AT} < :end"
     " AND NOT EXISTS (SELECT 1 FROM messaging_usage u"
     " WHERE u.clinic_id = :clinic AND u.message_id = m.id)"

@@ -221,6 +221,10 @@ EXPECTED_POLICIES = {
     "invoices.void_invoice": (Access.OPS, None),
     "invoices.draft_invoice_again": (Access.OPS, None),
     "invoices.cancel_invoice": (Access.OPS, None),
+    # M8-P1: a clinic's own WhatsApp number.
+    "whatsapp_connections.get_whatsapp_connection": (Access.OPS, None),
+    "whatsapp_connections.connect_whatsapp": (Access.OPS, None),
+    "whatsapp_connections.disconnect_whatsapp": (Access.OPS, None),
     "invoices.download_ops_credit_note_pdf": (Access.OPS, None),
     "invoices.download_clinic_credit_note_pdf": (Access.CLINIC, Permission.CLINIC_MANAGE),
     "invoices.list_clinic_invoices": (Access.CLINIC, Permission.CLINIC_MANAGE),
