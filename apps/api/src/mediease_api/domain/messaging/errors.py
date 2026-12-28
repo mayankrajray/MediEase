@@ -29,6 +29,10 @@ MSG_NOT_APPLICABLE = "MSG_NOT_APPLICABLE"
 # M9-P1 (decision 1): the clinic-wide channel is switched off (``MESSAGING_PROVIDER=disabled``).
 # Nothing was sent; the message is closed with this code, never retried, and not an alert.
 MSG_CHANNEL_DISABLED = "MSG_CHANNEL_DISABLED"
+# M8-P1 (Q-P1-4): the clinic's own WhatsApp connection is in error (Meta refused its token).
+# Its messages fail with this until ops replace the connection; never retried, and never sent
+# from the platform's number instead.
+MSG_CONNECTION_ERROR = "MSG_CONNECTION_ERROR"
 
 RETRYABLE_CODES = frozenset({MSG_PROVIDER_RATE_LIMIT, MSG_PROVIDER_UNAVAILABLE})
 

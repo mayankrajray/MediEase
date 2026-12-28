@@ -69,6 +69,7 @@ _MANAGED_VARS = (
     "WORKER_BATCH_SIZE",
     "MESSAGING_PROVIDER",
     "MESSAGING_PHONE_KEYS",
+    "WHATSAPP_TOKEN_KEYS",
     "RX_LINK_SEND_WINDOW_HOURS",
     "MESSAGING_SMS_FALLBACK_ENABLED",
     "SMS_PROVIDER",
@@ -117,6 +118,8 @@ _VALID_TEST_ENV = {
     "PATIENT_LINK_SIGNING_KEYS": "t1:synthetic-link-key-for-tests-0123456789",  # gitleaks:allow
     # M5-P2: a synthetic Fernet key (url-safe base64 of 32 bytes), for the same reason.
     "MESSAGING_PHONE_KEYS": base64.urlsafe_b64encode(b"synthetic-phone-key-for-tests-01").decode(),
+    # M8-P1: the same for clinics' WhatsApp credentials.
+    "WHATSAPP_TOKEN_KEYS": base64.urlsafe_b64encode(b"synthetic-token-key-for-tests-01").decode(),
 }
 
 

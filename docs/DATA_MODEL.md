@@ -1314,3 +1314,32 @@ Index `(period)` for the ops list.
 | financial_year | text PK | `2026-27` |
 | last_number | integer not null, ≥ 1 | The credit notes' own series (Q-CN-1), bumped the same way at cancel. Platform data (migration 0048) |
 
+## M8 — WhatsApp connections (migration `0049`, M8-P1)
+
+A clinic's own WhatsApp Cloud API number, entered by ops (Q1). Tenant rows, read through
+`SqlAlchemyWhatsAppConnectionRepository` (`uow.tenant(...).whatsapp_connections`). The webhook's
+reviewed cross-clinic read (`uow.whatsapp_connection_lookup`) returns, for the phone number IDs a
+body names, the open connections' clinic, ID and encrypted app secret, and which clinic holds a
+number.
+
+### `whatsapp_connections`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | UUIDv7 |
+| clinic_id | uuid not null, FK clinics | |
+| status | text not null | `ACTIVE` \| `ERROR` \| `DISCONNECTED` (CHECK) |
+| phone_number_id, waba_id | text not null | Meta's IDs, 5-30 digits (CHECK) |
+| display_phone, verified_name, quality_rating | text not null | What Meta said at connect |
+| token_encrypted, app_secret_encrypted | text not null | Fernet ciphertext under `WHATSAPP_TOKEN_KEYS`; never returned |
+| connected_by, connected_at | uuid FK users, timestamptz not null | The ops user |
+| error_code, error_at | text, timestamptz null | Together; set when Meta refused the token (`ERROR`), kept once disconnected, null while `ACTIVE` (CHECK) |
+| disconnected_by, disconnected_at | uuid FK users, timestamptz null | Together, exactly when `DISCONNECTED` (CHECK) |
+| created_at, updated_at | timestamptz not null | |
+
+Unique `(clinic_id) WHERE status <> 'DISCONNECTED'`: one open connection per clinic. Unique
+`(phone_number_id) WHERE status <> 'DISCONNECTED'`: an open number belongs to one clinic.
+
+### `messages` (changed)
+| Column | Type | Notes |
+|---|---|---|
+| connection_id | uuid null, FK whatsapp_connections | The clinic's own number it went out through; null is MediEase's number. Such a message is never on MediEase's invoice (Q-P1-1) |

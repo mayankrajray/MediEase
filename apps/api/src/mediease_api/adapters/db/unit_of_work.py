@@ -99,6 +99,10 @@ from mediease_api.adapters.db.uploads import (
     SqlAlchemyPrescriptionLookup,
     SqlAlchemyPrescriptionUploadRepository,
 )
+from mediease_api.adapters.db.whatsapp import (
+    SqlAlchemyWhatsAppConnectionLookup,
+    SqlAlchemyWhatsAppConnectionRepository,
+)
 
 
 def build_session_factory(engine: Engine) -> sessionmaker[Session]:
@@ -154,6 +158,8 @@ class SqlAlchemyTenantRepositories:
         # M8-P5: the messaging usage ledger and MediEase's invoices to the clinic.
         self._usage = SqlAlchemyUsageRepository(session, clinic_id)
         self._invoices = SqlAlchemyInvoiceRepository(session, clinic_id)
+        # M8-P1: the clinic's own WhatsApp number.
+        self._whatsapp_connections = SqlAlchemyWhatsAppConnectionRepository(session, clinic_id)
 
     @property
     def clinic_id(self) -> UUID:
@@ -291,6 +297,10 @@ class SqlAlchemyTenantRepositories:
     def invoices(self) -> SqlAlchemyInvoiceRepository:
         return self._invoices
 
+    @property
+    def whatsapp_connections(self) -> SqlAlchemyWhatsAppConnectionRepository:
+        return self._whatsapp_connections
+
 
 class _OpenUnit:
     """The session and platform repositories of one open unit of work."""
@@ -350,6 +360,8 @@ class _OpenUnit:
         self.invoice_series = SqlAlchemyInvoiceSeries(session)
         # Reviewed cross-clinic read: ops work on every clinic's invoices (summaries, IDs).
         self.invoice_lookup = SqlAlchemyInvoiceLookup(session)
+        # Reviewed cross-clinic read: a webhook's numbers to their connections' secrets.
+        self.whatsapp_connection_lookup = SqlAlchemyWhatsAppConnectionLookup(session)
 
 
 class SqlAlchemyUnitOfWork:
@@ -430,6 +442,10 @@ class SqlAlchemyUnitOfWork:
     @property
     def invoice_lookup(self) -> SqlAlchemyInvoiceLookup:
         return self._require_open().invoice_lookup
+
+    @property
+    def whatsapp_connection_lookup(self) -> SqlAlchemyWhatsAppConnectionLookup:
+        return self._require_open().whatsapp_connection_lookup
 
     @property
     def portal_lookup(self) -> SqlAlchemyPortalLookup:

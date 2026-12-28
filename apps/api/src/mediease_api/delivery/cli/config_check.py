@@ -68,6 +68,9 @@ def describe(s: AppSettings) -> list[Line]:
     if s.MESSAGING_PROVIDER == "disabled":
         # M9-P1: say plainly what staff will see, so "disabled" is not mistaken for a fault.
         lines.append(("whatsapp", "sending", "off: each message is recorded as not sent"))
+    # M8-P1 (Q-P1-5, Q-P1-6): a clinic connected by ops sends from its own number even then;
+    # its token and app secret are encrypted with these keys.
+    lines.append(("whatsapp", "WHATSAPP_TOKEN_KEYS", _set(s.WHATSAPP_TOKEN_KEYS)))
     lines.append(("sms", "MESSAGING_SMS_FALLBACK_ENABLED", str(s.MESSAGING_SMS_FALLBACK_ENABLED)))
     lines.append(("email", "EMAIL_PROVIDER", s.EMAIL_PROVIDER))
     lines.append(("push", "PUSH_PROVIDER", s.PUSH_PROVIDER))
