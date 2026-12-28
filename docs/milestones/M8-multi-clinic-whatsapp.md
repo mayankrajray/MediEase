@@ -322,3 +322,34 @@ which it had accepted: such a draft would charge part of a month and block the m
 draft. The month select still lists only months with invoices. The current plan prices the whole
 month, as Q-P5-1 says; there is no plan history to price an older month differently.
 
+## Credit notes (planned and built 27-28 Dec 2026, the developer's request)
+
+**Requirement:** FR-BIL-WA-02; Q8. An issued invoice never changes (rule 4), so a wrong one is
+corrected by a credit note that cancels it **in full** (the developer: "a credit note allow only a
+full cancellation"), then a new invoice for the month.
+
+**Decisions (the developer accepted the recommendations):**
+- **Q-CN-1, numbering:** its own series per financial year, `ME/CN/2026-27/0001`, as clinic bills'
+  credit notes have.
+- **Q-CN-2, paid invoices:** may be cancelled too. The payment stays recorded; the money is settled
+  with the clinic outside MediEase (a refund, or carried to the corrected invoice).
+- **Q-CN-3, the reason:** required, 1-200 characters, printed on the credit note and shown to the
+  owner; not in the audit log.
+- **Q-CN-4, telling the owners:** in the app (`invoice.credited`, owners only) and by email, as
+  issuing does.
+- **Q-CN-5, the corrected invoice:** drafted by ops with *Draft again* (or *Draft a month*) after
+  fixing the cause; nothing is drafted by itself.
+- **Q-CN-6, the credit note's content:** the cancelled invoice's lines and total ("Total
+  credited"), its number and date, the month, both parties, the reason, and for a paid invoice
+  that the payment is settled with the clinic. Rendered once and kept.
+
+**Built** (migration 0048, contract 0.63.0). Where it departs from the plan:
+- **The credit note is columns of its invoice** (`credit_number`, `credit_financial_year`,
+  `credit_seq`, `credited_at`, `credited_by`, `credit_reason`), not a table of its own: there is
+  exactly one per invoice and it always cancels the whole total, so a table would add a tenant
+  repository and joins for nothing. `credit_note_series` is its own table.
+- **The cancelled invoice's own PDF changes once more**: rendered again for `CANCELLED` and kept,
+  it ends "Cancelled in full by credit note … on …" and no longer asks to be paid.
+- **Ops' button is *Cancel with credit note…***, on issued and paid invoices; a cancelled one shows
+  the credit note in a note with *Credit note PDF* and, when the month has no other open invoice,
+  *Draft again*.

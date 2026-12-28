@@ -27,6 +27,15 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #122 (M8): credit notes for MediEase's invoices to clinics (FR-BIL-WA-02; Q-CN-1..6). Ops
+  cancel an issued or paid invoice in full with *Cancel with credit note…* and a reason. The
+  credit note is numbered in its own series (`ME/CN/2026-27/0001`), and the invoice becomes
+  *Cancelled* with its number, lines and any payment kept. The owners are told in the app
+  (`invoice.credited`) and by email, see the reason on their *Invoices* page and download the
+  credit note's PDF (the invoice's own PDF says which credit note cancelled it). A paid invoice's
+  money is settled with the clinic outside MediEase. The month can then be drafted again.
+  Migration 0048; `POST /api/v1/ops/invoices/{id}/cancel` and two `credit-note.pdf` routes;
+  409 `SUB_INVOICE_NOT_CANCELLABLE` (contract 0.63.0). RUNBOOK §45.
 - #122 (M8): *Draft a month* on the ops *Billing → Invoices* screen, to invoice a month that has
   ended for one clinic: a clinic, one of the last 12 months, and the draft opens in the inspector.
   The API now refuses the clinic's current month or a later one with 422 `SUB_MONTH_NOT_ENDED`

@@ -108,6 +108,9 @@ What only you can do. The decisions are in `docs/milestones/M8-multi-clinic-what
       ask the agent first), issue it, and mark it paid with the UPI reference when the money
       arrives. A clinic not yet paying: void its draft. An earlier month: *Draft a month* on
       the same screen (the clinic's current plan, and only recorded usage, are charged).
+      A wrong issued or paid invoice: *Cancel with credit note…* with the reason, settle any
+      payment with the clinic yourself (a refund or carried to the corrected invoice), then
+      *Draft again* (RUNBOOK §45).
 - [ ] **4. The prices and the markup** are ₹2,000 / ₹3,500 / ₹5,000 a month and 20% from 1 Jan 2026
       (migration 0045). To change them, ask the agent for a new row with the date it applies from;
       past invoices keep the old prices.
