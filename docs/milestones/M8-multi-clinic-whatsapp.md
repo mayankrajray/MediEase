@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Designed 20 Oct 2026 (developer's decisions below). 27 Dec 2026: the phases that need no partner (P5, P6, P1) started on issue #122, branch `m8/122-billing`. Each phase is designed in detail and approved at its start |
+| Status | Designed 20 Oct 2026 (developer's decisions below). 27 Dec 2026: the phases that need no partner (P5, P6, P1) started on issue #122, branch `m8/122-billing`; with *Draft a month* and credit notes, merged in PR #123 on 28 Dec 2026. P2-P4 wait for L-08. Each phase is designed in detail and approved at its start |
 | ADR | ADR-0014 (Proposed) |
 | Covers | FR-BIL-WA-01..02; PRD v1.1 C5 |
 | Exit criterion | Two clinics, each on its own number, send and receive independently; one month's usage of each appears on that clinic's MediEase invoice only, and matches the provider's report |

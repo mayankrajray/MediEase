@@ -11,14 +11,14 @@ Legend: `▶ ACTIVE` · `☐ todo` · `✅ done` · `⏸ blocked` · Requirement
 
 | Field | Value |
 |---|---|
-| Active milestone | **M8 — Multi-clinic WhatsApp and consolidated billing**, the phases that need no partner: P5, P6, P1 (issue #122, branch `m8/122-billing`; developer, 27 Dec 2026). M10 is done; M9's only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
-| Active phase | **M8-P6 — the invoice screens and the PDF** (built 27 Dec 2026; approved with the recommended answers to Q-P6-1..5; P5 built; the developer's own steps in `docs/DEVELOPER_ACTIONS.md` §M8): design `docs/milestones/M8-multi-clinic-whatsapp.md` §P6. Before it, **M8-P5 — usage ledger and invoices** (built 27 Dec 2026; approved with the recommended answers to Q-P5-1..4): design `docs/milestones/M8-multi-clinic-whatsapp.md` §P5 |
-| Design notes | `docs/milestones/M10-frontend-polish.md` (done); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 in `docs/milestones/M8-multi-clinic-whatsapp.md` (active: P5, P6, P1) |
+| Active milestone | **M8 — Multi-clinic WhatsApp and consolidated billing**: the phases that need no partner (P5, P6, P1, with Draft a month and credit notes) are merged (PR #123, 28 Dec 2026); P2-P4 wait for the BSP partner (L-08). M10 is done; M9's only open item is the developer's onboarding rehearsal (M9-P5, their timed run) |
+| Active phase | None in M8 until L-08. Next, outside the milestones: the owner's *Settings → Clinic* page (clinic details and doctors; developer, 28 Dec 2026). Before deploying PR #123's work: `WHATSAPP_TOKEN_KEYS` on the VM (`docs/DEVELOPER_ACTIONS.md` §M8) |
+| Design notes | `docs/milestones/M10-frontend-polish.md` (done); `docs/milestones/M9-deploy-demo.md`; M7e (done) in `docs/milestones/M7e-pwa-push.md`; M8 in `docs/milestones/M8-multi-clinic-whatsapp.md` (P5, P6, P1, credit notes built; P2-P4 planned) |
 | Approved plan | `NEXT_STEPS_PLAN.md` §0 (M9-P2..P5); M9-P1, M7e, M7d, M7c and M7 below it as history. **The developer's own steps (VM, Console, accounts): `docs/DEVELOPER_ACTIONS.md`** |
 | Workflow | One issue, one branch, one PR per milestone; phases land as logical commits on that branch; PR is a draft until the milestone is done → CODEOWNERS review → maintainer merge (ADR-0010, ADR-0011) |
 | Blockers | W-5: branch protection / CODEOWNERS enforcement on `main` not available on the current GitHub plan (`NEXT_STEPS_PLAN.md` §3.1). `@akhtarjamal10` needs write access before their CODEOWNERS entry takes effect |
 | Open decisions | L-09 (Google sign-in), L-10 (Groq key) and L-11 (Brevo email) are done (9 Nov 2026). The issue #49 title still says "MVP demo" (rename on GitHub by the developer). Deployment and hosting are skipped for now (developer, 20 Oct 2026). Pending from M5: the live WhatsApp test (L-01, L-02; RUNBOOK §9) and the real SMS provider (L-03). For M8: the BSP partner (L-08). Outside the milestones: the M4-P3 suggestions timing test checks the index plan in CI and the 150 ms bound locally (11 Nov 2026) |
-| Last updated | 26 Dec 2026 |
+| Last updated | 28 Dec 2026 |
 
 
 ---
@@ -307,18 +307,19 @@ PR #72, 12 Nov 2026), PR #74, one PR. Nothing is built yet.
 | M7e-E4 | Appointment and follow-up reminders for app users | ✅ 13 Nov 2026: spec `web-push.md` R40–R46, migration `0044`, contract 0.53.0, status `SENT_IN_APP`; 7 integration, 3 domain, 1 migration and 1 web test; 6 journeys 10/10; design §8 |
 | M7e-E5 | Settings, offline, docs, full suites and real-device checks | ✅ 13 Nov 2026: spec `web-push.md` R50–R57, `make vapid-keys`, service worker alerts, both settings screens; journey `push-settings`; Android checked on two phones (staff and patient alerts, Chrome and installed app, app closed), two fixes from it; iPhone check pending (none available) |
 
-## M8 — Multi-clinic WhatsApp and consolidated billing  `▶`
+## M8 — Multi-clinic WhatsApp and consolidated billing  `◐ (P2-P4 wait for L-08)`
 
 **Covers:** FR-BIL-WA-01..02 (PRD v1.1). **ADR:** 0014 (Proposed). **Design:**
 `docs/milestones/M8-multi-clinic-whatsapp.md`. About 6 phases; needs L-08 for the live part.
 **Issue:** #122, branch `m8/122-billing` (the phases without a partner, in the order P5, P6, P1;
-developer, 27 Dec 2026).
+developer, 27 Dec 2026), merged in PR #123 on 28 Dec 2026.
 
 | Phase | Scope | Status |
 |---|---|---|
-| M8-P5 | Plan prices and markup as data, append-only usage ledger, monthly invoice drafts, issue / paid / void, the HTTP API | ✅ 27 Dec 2026: built (migrations 0045-0047, contract 0.60.0), on PR #123 |
-| M8-P6 | Owner billing page, ops billing console, invoice PDF | ✅ 27 Dec 2026: built (contract 0.61.0, RUNBOOK §45), on PR #123 |
-| M8-P1 | Per-clinic WhatsApp connections (entered by ops), encrypted tokens, sender lookup with the fallback | ☐ |
+| M8-P5 | Plan prices and markup as data, append-only usage ledger, monthly invoice drafts, issue / paid / void, the HTTP API | ✅ 28 Dec 2026: merged in PR #123 (migrations 0045-0047, contract 0.60.0) |
+| M8-P6 | Owner billing page, ops billing console, invoice PDF | ✅ 28 Dec 2026: merged in PR #123 (contract 0.61.0, RUNBOOK §45) |
+| M8 (added) | *Draft a month* for a month that has ended; credit notes that cancel an issued or paid invoice in full (developer's requests) | ✅ 28 Dec 2026: merged in PR #123 (migration 0048, contracts 0.62.0, 0.63.0) |
+| M8-P1 | Per-clinic WhatsApp connections (entered by ops), encrypted tokens, sender lookup with the fallback | ✅ 28 Dec 2026: merged in PR #123 (migration 0049, contract 0.64.0, RUNBOOK §46) |
 | M8-P2..P4 | Signup, templates, webhook routing, per-clinic STOP | ⏸ needs the partner (L-08) |
 
 ## M9 — Pilot hardening and deployment  `▶`
@@ -375,7 +376,8 @@ Small changes the developer approved as their own issue, branch and PR while a m
 | #112 | CI: the prescription suggestions plan test runs `ANALYZE` on both tables, so stale statistics after other tests cannot change the plan | FR-RX-05 | `m10/112-plan-test-stats` | ✅ 26 Dec 2026: merged in PR #113 |
 | #116 | Docs: close M10 on this board and bring the rows above up to date | — | `m10/116-close-m10` | ✅ 26 Dec 2026: merged in PR #117 |
 | #118 | Dependencies: react and react-dom 19.3.1, motion 14.14.0, sqlalchemy 2.1.10 (the newest within each major version), replacing Dependabot PRs #47, #58, #60 and #61 | NFR-16 | `deps/118-patch-updates` | ✅ 26 Dec 2026: merged in PR #119 |
-| #120 | Follow-ups: filter by reminder (Failed, No consent, None) and by doctor, from the owner's mockup (M10-P5c Q3); `reminder` on `GET /follow-ups/pending`, contract 0.59.0 | FR-REM-07 | `rem/120-follow-up-filters` | ✅ 26 Dec 2026: this change |
+| #120 | Follow-ups: filter by reminder (Failed, No consent, None) and by doctor, from the owner's mockup (M10-P5c Q3); `reminder` on `GET /follow-ups/pending`, contract 0.59.0 | FR-REM-07 | `rem/120-follow-up-filters` | ✅ 26 Dec 2026: merged in PR #121 |
+| #129 | Docs: record M8's partner-free phases as done on this board | — | `m8/129-m8-board` | ✅ 28 Dec 2026: this change |
 
 ---
 
