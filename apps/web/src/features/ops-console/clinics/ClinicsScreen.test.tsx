@@ -9,6 +9,7 @@ import { navigation, resetNavigation } from "@/test/navigation";
 
 import { OpsShell } from "../OpsShell";
 import { ClinicsScreen } from "./ClinicsScreen";
+import { zoneOptions } from "./TimezoneDialog";
 import { cards, delivery, filtered, kpis, people, planOption } from "./model";
 
 vi.mock("next/navigation", async () => (await import("@/test/navigation")).nextNavigationMock);
@@ -298,5 +299,40 @@ describe("a clinic's own WhatsApp number (M8-P1, FR-BIL-WA-01)", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Disconnect" }));
     await waitFor(() => expect(deleted).toBe(true));
     expect(await within(section).findByText(/Sends from MediEase's number/)).toBeInTheDocument();
+  }, 20_000);
+});
+
+describe("a clinic's timezone, changed by MediEase (issue #133)", () => {
+  it("lists Asia/Kolkata first and keeps the current zone", () => {
+    const zones = zoneOptions("Etc/Sample");
+    expect(zones[0]).toBe("Asia/Kolkata");
+    expect(zones).toContain("Etc/Sample");
+    expect(new Set(zones).size).toBe(zones.length);
+  });
+
+  it("Change… sends the new zone; a clinic with bookings is refused with the reason", async () => {
+    const bodies: unknown[] = [];
+    routes({
+      "PUT /api/v1/ops/clinics/c1/timezone": (call) => {
+        bodies.push(call.body);
+        return bodies.length === 1
+          ? apiError(409, "CLN_CLINIC_HAS_BOOKINGS", "This clinic has 3 upcoming bookings. Its timezone can be changed once they are over, moved or cancelled.")
+          : json(200, { id: "c1", timezone: "Asia/Dubai" });
+      },
+    });
+    await renderScreen();
+    const inspector = await screen.findByRole("complementary", { name: "Selected clinic" });
+    expect(within(inspector).getByText("Asia/Kolkata")).toBeInTheDocument();
+    fireEvent.click(within(inspector).getByRole("button", { name: "Change… the timezone" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change the timezone" });
+    const submit = within(dialog).getByRole("button", { name: "Change the timezone" });
+    expect(submit).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText("Timezone"), { target: { value: "Asia/Dubai" } });
+    fireEvent.click(submit);
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("This clinic has 3 upcoming bookings");
+    fireEvent.change(within(dialog).getByLabelText("Timezone"), { target: { value: "Asia/Dubai" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Change the timezone" }));
+    expect(await screen.findByText("Sunrise Care Clinic now runs on Asia/Dubai")).toBeInTheDocument();
+    expect(bodies).toEqual([{ timezone: "Asia/Dubai" }, { timezone: "Asia/Dubai" }]);
   }, 20_000);
 });

@@ -15,6 +15,7 @@ import { StatusBadge, useOpsToast } from "../ui";
 import { ImportDialog } from "./ImportDialog";
 import { count, people, planOption, started, STEPS, weekShort, type ClinicCard } from "./model";
 import { SuspendDialog } from "./SuspendDialog";
+import { TimezoneDialog } from "./TimezoneDialog";
 import { WhatsAppSection } from "./WhatsAppSection";
 
 /**
@@ -32,7 +33,7 @@ export function Inspector({ card, labels, weeks }: { card: ClinicCard; labels: r
   const [choice, setChoice] = useState<{ readonly id: string; readonly plan: Plan }>({ id: clinic.id, plan: clinic.subscription.plan });
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<unknown>(null);
-  const [dialog, setDialog] = useState<"import" | "suspend" | null>(null);
+  const [dialog, setDialog] = useState<"import" | "suspend" | "timezone" | null>(null);
   // A new clinic selected starts from its own plan.
   const plan = choice.id === clinic.id ? choice.plan : clinic.subscription.plan;
   const changed = plan !== clinic.subscription.plan;
@@ -86,6 +87,16 @@ export function Inspector({ card, labels, weeks }: { card: ClinicCard; labels: r
           <div className="rounded-lg border border-line bg-surface px-3 py-2">
             <span className="block text-slate-500">People</span>
             <span className="font-semibold text-slate-900">{people(card.usage)}</span>
+          </div>
+          {/* Issue #133: MediEase changes the clinic's timezone; owners cannot (#131, Q-C4). */}
+          <div className="col-span-2 flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+            <span>
+              <span className="block text-slate-500">Timezone</span>
+              <span className="font-semibold text-slate-900">{clinic.timezone}</span>
+            </span>
+            <button type="button" onClick={() => setDialog("timezone")} className="text-xs font-semibold text-brand-800 hover:underline">
+              Change…{" "}<span className="sr-only">the timezone</span>
+            </button>
           </div>
         </div>
       </div>
@@ -220,6 +231,19 @@ export function Inspector({ card, labels, weeks }: { card: ClinicCard; labels: r
       </div>
 
       {dialog === "import" && <ImportDialog clinic={clinic} onClose={() => setDialog(null)} />}
+      {dialog === "timezone" && (
+        <TimezoneDialog
+          clinicId={clinic.id}
+          clinicName={clinic.name}
+          current={clinic.timezone}
+          onClose={() => setDialog(null)}
+          onChanged={(zone) => {
+            setDialog(null);
+            toast(`${clinic.name} now runs on ${zone}`);
+            refresh();
+          }}
+        />
+      )}
       {dialog === "suspend" && (
         <SuspendDialog
           clinic={clinic}
