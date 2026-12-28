@@ -27,6 +27,12 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #133: ops change a clinic's timezone in the ops console's clinic inspector (*Timezone* →
+  *Change…*, every IANA zone with Asia/Kolkata first). Refused while the clinic has bookings today
+  or later (409 `CLN_CLINIC_HAS_BOOKINGS`, with the count). Otherwise the clinic's future sessions
+  follow the new zone's times; reminders already queued and the current month's invoice keep
+  theirs. Audited as `clinic.timezone_changed` (from and to), which the owner reads in their audit
+  log. `PUT /api/v1/ops/clinics/{id}/timezone` (contract 0.66.0); RUNBOOK §47.
 - #131: the owner's **Clinic** tab, first in *Clinic & Team* (`/settings/clinic`; FR-ORG-01,
   FR-ORG-02). Owners edit the clinic's name, phone, address, city, state, pincode and specialties,
   and add, correct, deactivate and reactivate doctors; the server could already do this, but no
