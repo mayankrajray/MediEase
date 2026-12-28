@@ -1302,6 +1302,27 @@ class SqlAlchemyAppointmentRepository(TenantScopedRepository[AppointmentRow]):
         query = select(func.count()).select_from(self._to_move(from_date, doctor_id).subquery())
         return int(self._session.scalar(query) or 0)
 
+    def count_upcoming(self, *, doctor_id: UUID, from_date: date) -> int:
+        query = (
+            select(func.count())
+            .select_from(AppointmentRow)
+            .join(SessionRow, SessionRow.id == AppointmentRow.session_id)
+            .where(
+                AppointmentRow.clinic_id == self.clinic_id,
+                SessionRow.clinic_id == self.clinic_id,
+                AppointmentRow.doctor_id == doctor_id,
+                AppointmentRow.status.in_(
+                    [
+                        AppointmentStatus.BOOKED.value,
+                        AppointmentStatus.ARRIVED.value,
+                        AppointmentStatus.IN_CONSULTATION.value,
+                    ]
+                ),
+                SessionRow.on_date >= from_date,
+            )
+        )
+        return int(self._session.scalar(query) or 0)
+
 
 class SqlAlchemyAppointmentHistoryRepository(TenantScopedRepository[AppointmentStatusHistoryRow]):
     model = AppointmentStatusHistoryRow

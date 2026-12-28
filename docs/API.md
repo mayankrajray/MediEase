@@ -121,11 +121,11 @@ Any tenant resource outside the request's clinic returns `404 REQ_NOT_FOUND` (R8
 | Method | Path | Purpose | Role | Status |
 |---|---|---|---|---|
 | GET | `/api/v1/clinic` | Clinic settings | every role (`CLINIC_VIEW`) | Implemented (M1-P3) |
-| PATCH | `/api/v1/clinic` | Edit clinic settings | OWNER (`CLINIC_MANAGE`) | Implemented (M1-P5) |
+| PATCH | `/api/v1/clinic` | Edit clinic settings; not the timezone (422 `CLN_TIMEZONE_FIXED`, issue #131); the *Clinic* tab | OWNER (`CLINIC_MANAGE`) | Implemented (M1-P5) |
 | GET | `/api/v1/clinic/doctors` | List doctors | every role (`DOCTORS_VIEW`) | Implemented (M1-P3) |
 | POST | `/api/v1/clinic/doctors` | Add a doctor | OWNER (`CLINIC_MANAGE`) | Implemented (M1-P5) |
 | GET | `/api/v1/clinic/doctors/{doctor_id}` | One doctor | every role (`DOCTORS_VIEW`) | Implemented (M1-P3) |
-| PATCH | `/api/v1/clinic/doctors/{doctor_id}` | Edit or deactivate a doctor | OWNER (`CLINIC_MANAGE`) | Implemented (M1-P5) |
+| PATCH | `/api/v1/clinic/doctors/{doctor_id}` | Edit or deactivate a doctor; not with upcoming bookings (409 `CLN_DOCTOR_HAS_BOOKINGS`, issue #131); the *Clinic* tab | OWNER (`CLINIC_MANAGE`) | Implemented (M1-P5) |
 | GET | `/api/v1/clinic/staff` | List staff with roles; from M6a-P5 also email, phone, invitation expiry and a doctor-profile flag | OWNER (`STAFF_MANAGE`) | Implemented (M1-P3, M6a-P5) |
 | POST | `/api/v1/clinic/staff` | Invite staff, or invite a deactivated member back; emailed when they have an email address (`delivery: email`), else the link once (`delivery: link`); 10 an hour per clinic | OWNER (`STAFF_MANAGE`) | Implemented (M1-P5, M6a-P5) |
 | POST | `/api/v1/clinic/staff/{membership_id}/resend` | A pending invitation again; the old link stops working; 3 an hour per member | OWNER (`STAFF_MANAGE`) | Implemented (M6a-P5) |

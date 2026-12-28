@@ -257,6 +257,35 @@ def test_an_invalid_clinic_edit_is_422(world: World, body: dict[str, Any]) -> No
     assert _patch(owner, CLINIC, body).status_code == 422
 
 
+def test_issue_131_q_c4_the_owner_cannot_change_the_timezone(world: World) -> None:
+    owner = world.client_for(world.a.owner)
+    current = owner.get(CLINIC).get_json()["timezone"]
+    other = "Asia/Dubai" if current != "Asia/Dubai" else "Asia/Kolkata"
+    refused = _patch(owner, CLINIC, {"timezone": other})
+    assert refused.status_code == 422
+    assert refused.get_json()["error"]["code"] == "CLN_TIMEZONE_FIXED"
+    assert owner.get(CLINIC).get_json()["timezone"] == current
+    # Sending the timezone it already has, with other changes, is fine.
+    same = _patch(owner, CLINIC, {"timezone": current, "city": "Sample City"})
+    assert same.status_code == 200, same.get_json()
+
+
+def test_issue_131_q_c3_a_doctor_with_upcoming_bookings_is_not_deactivated(
+    world: World,
+) -> None:
+    from tests.integration.test_messaging_db import _booked
+
+    _booked(world)
+    owner = world.client_for(world.a.owner)
+    refused = _patch(owner, f"{DOCTORS}/{world.a.doctor.id}", {"is_active": False})
+    assert refused.status_code == 409
+    error = refused.get_json()["error"]
+    assert (error["code"], error["details"]["count"]) == ("CLN_DOCTOR_HAS_BOOKINGS", "1")
+    assert "1 upcoming booking" in error["message"]
+    doctor = owner.get(f"{DOCTORS}/{world.a.doctor.id}").get_json()
+    assert doctor["is_active"] is True
+
+
 def test_the_front_desk_cannot_edit_the_clinic(world: World) -> None:
     desk = world.client_for(world.a.desk)
     resp = _patch(desk, CLINIC, {"name": "Not Allowed"})
