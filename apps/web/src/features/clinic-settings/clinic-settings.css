@@ -1,0 +1,109 @@
+/* Issue #131: the owner's Clinic page, in the clinic frame's tokens (plain CSS, so patient pages
+   are unaffected). Light and dark through the same variables. */
+
+.clinic-settings {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 56rem;
+}
+
+.clinic-settings-status {
+  min-height: 1.5rem;
+  font-weight: 500;
+  color: var(--color-emerald-900);
+}
+
+.clinic-settings-card {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  padding: 1.25rem;
+}
+
+.clinic-settings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.clinic-settings-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+}
+
+.clinic-settings-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .clinic-settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .clinic-settings-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.clinic-settings-note {
+  font-size: 0.875rem;
+  color: var(--color-slate-700);
+}
+
+.clinic-settings-blocked {
+  border: 1px solid var(--color-amber-300);
+  border-radius: 0.5rem;
+  background-color: var(--color-amber-50);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-slate-900);
+}
+
+.clinic-doctors {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.clinic-doctor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.clinic-doctor[data-inactive] {
+  background-color: var(--color-surface-muted);
+}
+
+.clinic-doctor-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
+  overflow-wrap: anywhere;
+}
+
+.clinic-doctor-meta {
+  font-size: 0.875rem;
+  color: var(--color-slate-700);
+  overflow-wrap: anywhere;
+}
+
+.clinic-doctor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

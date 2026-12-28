@@ -211,7 +211,7 @@ export function LinkDoctorDialog({
       </p>
       {doctors === undefined && error === null && <p role="status">Loading the doctors…</p>}
       {doctors !== undefined && doctors.length === 0 && (
-        <p>Every doctor profile is already linked. Add the doctor in the clinic settings first.</p>
+        <p>Every doctor profile is already linked. Add the doctor on the Clinic tab first.</p>
       )}
       {doctors !== undefined && doctors.length > 0 && (
         <SelectField
