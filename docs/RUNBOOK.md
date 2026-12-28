@@ -1437,8 +1437,25 @@ clinic's zone.
 **Checks:**
 - `make config-check` lists `INVOICE_SELLER_NAME`, `…_ADDRESS`, `…_EMAIL` and `INVOICE_UPI_ID`.
   An unset UPI ID leaves "How to pay" off the owner's page and "Pay by UPI" off the PDF.
-- An issued invoice cannot be changed or voided (409 `SUB_INVOICE_NOT_DRAFT`); a correction
-  (credit note) is not built yet. Ask the agent.
-- The PDF of an issued, then a paid, invoice is rendered once and kept (`invoice/<clinic>/<id>/`
-  in blob storage); deleting those files only makes the next download render it again.
+- An issued invoice cannot be changed or voided (409 `SUB_INVOICE_NOT_DRAFT`); it is corrected
+  with a credit note (below).
+- The PDF of an issued, then a paid, then a cancelled invoice, and a credit note, are each
+  rendered once and kept (`invoice/<clinic>/<id>/` in blob storage); deleting those files only
+  makes the next download render them again.
+
+**A wrong issued or paid invoice: cancel it with a credit note.** A credit note cancels the whole
+invoice; there are no partial credit notes.
+1. Open the invoice → **Cancel with credit note…** → the reason (up to 200 characters; the owner
+   reads it on the credit note) → *Issue the credit note*. It gets the next number of the
+   financial year in its own series (`ME/CN/2026-27/0001`) and cannot be undone. The invoice
+   becomes *Cancelled* and keeps its number and lines.
+2. The owners get a notice in the app and an email with the reason. Their *Invoices* page shows
+   the cancelled invoice with **Download credit note**.
+3. **If it was paid:** the payment stays recorded on the invoice. Settle the money with the clinic
+   outside MediEase: refund it by UPI, or agree that it pays the corrected invoice, and record
+   the corrected invoice as paid with the same UPI reference.
+4. Fix the cause (for example the clinic's plan), then **Draft again** on the cancelled invoice
+   (or *Draft a month*). Check and issue the new draft as usual; it gets a new invoice number.
+The audit log records `invoice.credited` with both numbers, never the reason.
+Once MediEase registers for GST, credit notes have legal time limits: ask your accountant.
 
