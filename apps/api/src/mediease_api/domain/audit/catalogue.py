@@ -194,6 +194,7 @@ ACTIONS: dict[A, ActionInfo] = {
         # M8-P1: the clinic's own WhatsApp number.
         (A.WHATSAPP_CONNECTED, "MediEase connected the clinic's WhatsApp number"),
         (A.WHATSAPP_DISCONNECTED, "MediEase disconnected the clinic's WhatsApp number"),
+        (A.CLINIC_TIMEZONE_CHANGED, "MediEase changed the clinic's timezone"),
         (A.NOTIFICATION_PREFERENCES_CHANGED, "Changed notification settings"),
         (A.RETENTION_PURGED, "Deleted expired data"),
         (A.AUDIT_EXPORTED, "Exported the audit log"),

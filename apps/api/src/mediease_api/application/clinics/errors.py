@@ -101,3 +101,19 @@ class TimezoneFixed(DomainError):
 
     def __init__(self) -> None:
         super().__init__("The clinic's timezone is changed by MediEase. Contact MediEase.")
+
+
+class ClinicHasBookings(DomainError):
+    """Issue #133 (Q-T1): the clinic's timezone is not changed while it has bookings today or
+    later; their times would move. ``count`` says how many."""
+
+    code = "CLN_CLINIC_HAS_BOOKINGS"
+
+    def __init__(self, count: int) -> None:
+        what = "1 upcoming booking" if count == 1 else f"{count} upcoming bookings"
+        super().__init__(
+            f"This clinic has {what}. Its timezone can be changed once they are over, moved"
+            " or cancelled.",
+            count=str(count),
+        )
+        self.count = count

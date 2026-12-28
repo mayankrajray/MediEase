@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.65.0
+  version: 0.66.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -2706,7 +2706,8 @@ paths:
         FR-ORG-01. Permission: CLINIC_MANAGE (owners). Only the fields sent are changed; send
         at least one. The slug is not editable (it appears in public links from M7) and the
         status has its own transitions. A different timezone is 422 CLN_TIMEZONE_FIXED (issue
-        #131, Q-C4: MediEase changes it); the same one is accepted. Records clinic.updated. Needs
+        #131, Q-C4: MediEase changes it, PUT /ops/clinics/{id}/timezone); the same one is
+        accepted. Records clinic.updated. Needs
         X-CSRF-Token.
       security:
         - sessionCookie: []
@@ -5536,6 +5537,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OpsInvoice'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '415':
+          $ref: '#/components/responses/AuthError'
+        '422':
+          $ref: '#/components/responses/AuthError'
+  /api/v1/ops/clinics/{clinic_id}/timezone:
+    put:
+      tags: [ops]
+      operationId: changeOpsClinicTimezone
+      summary: Change a clinic's timezone
+      description: |
+        Issue #133, Q-T1..4. Platform ops; owners cannot (422 CLN_TIMEZONE_FIXED on PATCH
+        /clinic). An IANA zone other than the current one (422 otherwise). Refused while the
+        clinic has bookings today or later: 409 CLN_CLINIC_HAS_BOOKINGS with details.count.
+        The clinic's future sessions then follow the new zone's times; reminders already
+        queued and the current month's invoice keep theirs. Records clinic.timezone_changed
+        (from, to). Needs X-CSRF-Token.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicPath'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClinicTimezoneInput'
+      responses:
+        '200':
+          description: The clinic's new timezone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicTimezone'
         '401':
           $ref: '#/components/responses/AuthError'
         '403':
@@ -14286,6 +14330,19 @@ components:
       required: [reference]
       properties:
         reference: {type: string, minLength: 1, maxLength: 100, description: The UPI reference}
+    ClinicTimezoneInput:
+      type: object
+      additionalProperties: false
+      required: [timezone]
+      properties:
+        timezone: {type: string, minLength: 1, maxLength: 64, description: An IANA zone name}
+    ClinicTimezone:
+      type: object
+      additionalProperties: false
+      required: [id, timezone]
+      properties:
+        id: {type: string, format: uuid}
+        timezone: {type: string}
     WhatsAppConnection:
       type: object
       additionalProperties: false

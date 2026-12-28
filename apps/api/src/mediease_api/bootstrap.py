@@ -162,6 +162,7 @@ from mediease_api.application.clinics.onboard_clinic import (
     UpdateDoctor,
 )
 from mediease_api.application.clinics.queries import GetClinic, GetDoctor, ListDoctors, ListStaff
+from mediease_api.application.clinics.timezone import ChangeClinicTimezone
 from mediease_api.application.dashboard.counts import GetClinicCounts
 from mediease_api.application.dashboard.today import GetToday
 from mediease_api.application.discovery.search import SearchClinics, SearchDoctors
@@ -385,6 +386,7 @@ from mediease_api.delivery.http.ops_applications import (
     create_ops_verification_blueprint,
 )
 from mediease_api.delivery.http.ops_suspension import create_ops_suspension_blueprint
+from mediease_api.delivery.http.ops_timezone import create_ops_timezone_blueprint
 from mediease_api.delivery.http.patient_portal import (
     create_patient_portal_blueprint,
     create_portal_records_blueprint,
@@ -672,6 +674,9 @@ class _UseCases:
             check=self.whatsapp_check,
             cipher=self.whatsapp_cipher,
         )
+
+    def change_clinic_timezone(self) -> ChangeClinicTimezone:
+        return ChangeClinicTimezone(uow=self._uow(), clock=self.clock, ids=self.ids)
 
     def disconnect_whatsapp(self) -> DisconnectWhatsApp:
         return DisconnectWhatsApp(uow=self._uow(), clock=self.clock, ids=self.ids)
@@ -1963,6 +1968,7 @@ def create_app(
     app.register_blueprint(create_subscriptions_blueprint(use_cases))
     app.register_blueprint(create_invoices_blueprint(use_cases, use_cases.invoice_seller))
     app.register_blueprint(create_whatsapp_connections_blueprint(use_cases))
+    app.register_blueprint(create_ops_timezone_blueprint(use_cases))
     app.register_blueprint(
         create_prescriptions_blueprint(use_cases, public_base_url=settings.PUBLIC_BASE_URL)
     )

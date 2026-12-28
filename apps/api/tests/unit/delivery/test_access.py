@@ -225,6 +225,8 @@ EXPECTED_POLICIES = {
     "whatsapp_connections.get_whatsapp_connection": (Access.OPS, None),
     "whatsapp_connections.connect_whatsapp": (Access.OPS, None),
     "whatsapp_connections.disconnect_whatsapp": (Access.OPS, None),
+    # Issue #133: MediEase changes a clinic's timezone.
+    "ops_timezone.change_clinic_timezone": (Access.OPS, None),
     "invoices.download_ops_credit_note_pdf": (Access.OPS, None),
     "invoices.download_clinic_credit_note_pdf": (Access.CLINIC, Permission.CLINIC_MANAGE),
     "invoices.list_clinic_invoices": (Access.CLINIC, Permission.CLINIC_MANAGE),

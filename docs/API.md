@@ -381,6 +381,7 @@ accepting an invitation and bringing a doctor back (`is_active: true`) can answe
 |---|---|---|---|---|
 | GET | `/api/v1/clinic/subscription` | The plan, its limits, what is used and the trial | FR-SUB-01 | Implemented (M6d-P7), `CLINIC_MANAGE` |
 | PUT | `/api/v1/ops/clinics/{clinic_id}/plan` | Set the plan (never below the use), audited | FR-SUB-01 | Implemented (M6d-P7), `OPS_ADMIN` |
+| PUT | `/api/v1/ops/clinics/{clinic_id}/timezone` | `{timezone}`: an IANA zone; refused while the clinic has bookings today or later (409 `CLN_CLINIC_HAS_BOOKINGS`); future sessions follow it; audited | FR-ORG-01 | Implemented (#133), ops |
 | GET | `/api/v1/ops/clinics/{clinic_id}/whatsapp` | The clinic's own WhatsApp number, or null; never a secret | FR-BIL-WA-01 | Implemented (M8-P1), ops |
 | PUT | `/api/v1/ops/clinics/{clinic_id}/whatsapp` | `{phone_number_id, waba_id, access_token, app_secret, templates_approved}`: checked with Meta, then connected or replaced; secrets stored encrypted; audited | FR-BIL-WA-01 | Implemented (M8-P1), ops |
 | DELETE | `/api/v1/ops/clinics/{clinic_id}/whatsapp` | Stop using it; audited | FR-BIL-WA-01 | Implemented (M8-P1), ops |

@@ -427,9 +427,10 @@ class AppointmentRepository(Protocol):
 
     def count_to_move(self, *, from_date: date, doctor_id: UUID | None = None) -> int: ...
 
-    def count_upcoming(self, *, doctor_id: UUID, from_date: date) -> int:
-        """Issue #131: the doctor's live bookings (booked, arrived, in consultation) in
-        sessions from ``from_date`` on, whatever the session's state."""
+    def count_upcoming(self, *, from_date: date, doctor_id: UUID | None = None) -> int:
+        """Issue #131: live bookings (booked, arrived, in consultation) in sessions from
+        ``from_date`` on, whatever the session's state; one doctor's, or (issue #133)
+        the whole clinic's."""
         ...
 
 
