@@ -28,6 +28,7 @@ import structlog
 
 from mediease_api.application.context import RequestInfo
 from mediease_api.application.invoicing.ledger import record_usage
+from mediease_api.application.messaging.connections import ConnectionSignatures
 from mediease_api.application.messaging.opt_out import OptOutByReply
 from mediease_api.application.reminders.fallback import SmsFallback
 from mediease_api.domain.jobs.job import WEBHOOK_KIND, ClaimedJob, NewJob
@@ -98,6 +99,7 @@ class ReceiveWebhook:
         verifier: WebhookVerifier,
         parser: WebhookParser,
         provider: str,
+        connections: ConnectionSignatures | None = None,
     ) -> None:
         self._uow = uow
         self._clock = clock
@@ -105,20 +107,29 @@ class ReceiveWebhook:
         self._verifier = verifier
         self._parser = parser
         self._provider = provider
+        # M8-P1 (Q-P1-2): a clinic's own Meta app signs with its own secret.
+        self._connections = connections
 
     def execute(self, body: bytes, signature: str | None, info: RequestInfo) -> bool:
         """True if the body was new and stored; False for a redelivery or an unreadable body."""
         now = self._clock.now()
         self._rate_limit(info, now)
-        if not self._verifier.verify(body, signature):
-            logger.warning(
-                "webhook.signature_invalid", provider=self._provider, signed=bool(signature)
-            )
-            raise WebhookSignatureInvalid()
         try:
             document = json.loads(body)
         except ValueError:
             document = None
+        if not self._verifier.verify(body, signature):
+            clinic_id = (
+                self._connections.verify(self._uow, document, body, signature)
+                if self._connections is not None
+                else None
+            )
+            if clinic_id is None:
+                logger.warning(
+                    "webhook.signature_invalid", provider=self._provider, signed=bool(signature)
+                )
+                raise WebhookSignatureInvalid()
+            logger.info("webhook.connection_signed", clinic_id=str(clinic_id))
         if not isinstance(document, dict):
             logger.warning("webhook.unreadable", provider=self._provider)
             return False

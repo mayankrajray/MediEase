@@ -381,6 +381,9 @@ accepting an invitation and bringing a doctor back (`is_active: true`) can answe
 |---|---|---|---|---|
 | GET | `/api/v1/clinic/subscription` | The plan, its limits, what is used and the trial | FR-SUB-01 | Implemented (M6d-P7), `CLINIC_MANAGE` |
 | PUT | `/api/v1/ops/clinics/{clinic_id}/plan` | Set the plan (never below the use), audited | FR-SUB-01 | Implemented (M6d-P7), `OPS_ADMIN` |
+| GET | `/api/v1/ops/clinics/{clinic_id}/whatsapp` | The clinic's own WhatsApp number, or null; never a secret | FR-BIL-WA-01 | Implemented (M8-P1), ops |
+| PUT | `/api/v1/ops/clinics/{clinic_id}/whatsapp` | `{phone_number_id, waba_id, access_token, app_secret, templates_approved}`: checked with Meta, then connected or replaced; secrets stored encrypted; audited | FR-BIL-WA-01 | Implemented (M8-P1), ops |
+| DELETE | `/api/v1/ops/clinics/{clinic_id}/whatsapp` | Stop using it; audited | FR-BIL-WA-01 | Implemented (M8-P1), ops |
 | GET | `/api/v1/clinic/invoices` | The clinic's MediEase invoices, issued, paid and cancelled (with `credit_note`: number, date, reason), newest month first; prices include GST, no tax line; from M8-P6 `payment` (whom to pay, the UPI ID) and each paid one's UPI reference | FR-BIL-WA-02 | Implemented (M8-P5), `CLINIC_MANAGE` |
 | GET | `/api/v1/clinic/invoices/{invoice_id}` | One, with its lines; a draft, a void one or another clinic's is 404 | FR-BIL-WA-02 | Implemented (M8-P5), `CLINIC_MANAGE` |
 | GET | `/api/v1/clinic/invoices/{invoice_id}/invoice.pdf` | Its PDF: "Invoice", both parties, the lines, "Prices include GST"; kept once per state | FR-BIL-WA-02 | Implemented (M8-P6), `CLINIC_MANAGE` |

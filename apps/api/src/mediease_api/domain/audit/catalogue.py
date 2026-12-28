@@ -191,6 +191,9 @@ ACTIONS: dict[A, ActionInfo] = {
         (A.INVOICE_PAID, "MediEase recorded the invoice as paid"),
         (A.INVOICE_VOIDED, "MediEase discarded a draft invoice"),
         (A.INVOICE_CREDITED, "MediEase cancelled the invoice with a credit note"),
+        # M8-P1: the clinic's own WhatsApp number.
+        (A.WHATSAPP_CONNECTED, "MediEase connected the clinic's WhatsApp number"),
+        (A.WHATSAPP_DISCONNECTED, "MediEase disconnected the clinic's WhatsApp number"),
         (A.NOTIFICATION_PREFERENCES_CHANGED, "Changed notification settings"),
         (A.RETENTION_PURGED, "Deleted expired data"),
         (A.AUDIT_EXPORTED, "Exported the audit log"),

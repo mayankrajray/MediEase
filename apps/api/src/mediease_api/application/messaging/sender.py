@@ -17,6 +17,11 @@ Three short transactions and no lock held over the provider call:
 M9-P1: a provider switched off by configuration (``ChannelDisabled``) is a settled outcome, not
 a failure: the row is closed as ``FAILED`` with ``MSG_CHANNEL_DISABLED`` so staff see it was not
 sent, the job ends normally, and there is no "message failed" alert and no SMS fallback.
+
+M8-P1: a clinic with its own WhatsApp number (``ClinicConnections``) sends through it, even while
+the platform's messaging is off (Q-P1-5); the row records the connection. A connection in error
+fails the message with ``MSG_CONNECTION_ERROR`` and never falls back to the platform's number
+(Q-P1-4); Meta refusing the clinic's token puts the connection in error.
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 import structlog
@@ -34,6 +40,7 @@ from mediease_api.domain.jobs.retry import JobFailure
 from mediease_api.domain.messaging.errors import (
     MSG_CHANNEL_DISABLED,
     MSG_OUTCOME_UNKNOWN,
+    MSG_PROVIDER_AUTH,
     ChannelDisabled,
     ProviderOutcomeUnknown,
     ProviderRefused,
@@ -52,6 +59,9 @@ from mediease_api.ports.messaging import (
     TemplateCatalog,
 )
 from mediease_api.ports.unit_of_work import TenantRepositories, UnitOfWork
+
+if TYPE_CHECKING:
+    from mediease_api.application.messaging.connections import ClinicConnections
 
 logger = structlog.get_logger(__name__)
 
@@ -97,6 +107,7 @@ class MessageSender:
         templates: TemplateCatalog,
         phones: PhoneCipherPort,
         prices: PriceTable | None = None,
+        connections: ClinicConnections | None = None,
     ) -> None:
         self._uow = uow
         self._clock = clock
@@ -104,6 +115,8 @@ class MessageSender:
         self._messaging = messaging
         self._templates = templates
         self._phones = phones
+        # M8-P1: clinics' own WhatsApp numbers; None sends everything as before (the SMS sender).
+        self._connections = connections
         # M5-P5 (R18): none means every cost stays unknown, except the console's and a failure's.
         self._prices = prices or PriceTable()
 
@@ -122,7 +135,7 @@ class MessageSender:
         prepared = self._prepare(job, clinic_id, key, plan, after_sent)
         if prepared is None:
             return
-        message, outbound = prepared
+        message, outbound, port = prepared
         log = logger.bind(
             clinic_id=str(clinic_id),
             message_id=str(message.id),
@@ -130,7 +143,7 @@ class MessageSender:
             job_id=str(job.id),
         )
         try:
-            accepted = self._messaging.send_template(outbound)
+            accepted = port.send_template(outbound)
         except ChannelDisabled:
             self._finish(
                 clinic_id,
@@ -143,6 +156,11 @@ class MessageSender:
         except ProviderRefused as refusal:
             final = not refusal.retryable or job.attempts >= job.max_attempts
             code = refusal.code
+            if code == MSG_PROVIDER_AUTH and message.connection_id is not None:
+                assert self._connections is not None
+                self._connections.refused(
+                    self._uow, clinic_id, message.connection_id, code, self._clock.now()
+                )
             if final:
                 self._finish(clinic_id, key, lambda m, now: m.fail(code, now), failed=after_failed)
             else:
@@ -176,7 +194,7 @@ class MessageSender:
         key: str,
         plan: Plan,
         after_sent: AfterSent | None,
-    ) -> tuple[Message, OutboundTemplateMessage] | None:
+    ) -> tuple[Message, OutboundTemplateMessage, MessagingPort] | None:
         with self._uow as uow:
             tenant = uow.tenant(clinic_id)
             now = self._clock.now()
@@ -227,10 +245,16 @@ class MessageSender:
             patient = decision.patient
             ciphertext = self._phones.encrypt(patient.phone)
             stored = template.stored(values)
+            port, connection_id = self._messaging, None
+            if self._connections is not None:
+                route = self._connections.route(tenant)
+                if route is not None:
+                    port, connection_id = route.port, route.connection_id
             if existing is not None:
                 existing.restart(
                     variables=stored, to_phone_encrypted=ciphertext, job_id=job.id, now=now
                 )
+                existing.connection_id = connection_id
                 tenant.messages.update(existing)
                 message = existing
             else:
@@ -240,8 +264,8 @@ class MessageSender:
                     patient_id=patient.id,
                     source_type=decision.source_type,
                     source_id=decision.source_id,
-                    channel=self._messaging.channel,
-                    provider=self._messaging.provider,
+                    channel=port.channel,
+                    provider=port.provider,
                     template_key=template.key,
                     template_version=template.version,
                     language=patient.language,
@@ -252,15 +276,20 @@ class MessageSender:
                     job_id=job.id,
                     now=now,
                 )
+                message.connection_id = connection_id
                 tenant.messages.add(message)
             uow.commit()
-        return message, OutboundTemplateMessage(
-            idempotency_key=key,
-            to=patient.phone,
-            template=template,
-            language=patient.language,
-            variables=values,
-            message_id=message.id,
+        return (
+            message,
+            OutboundTemplateMessage(
+                idempotency_key=key,
+                to=patient.phone,
+                template=template,
+                language=patient.language,
+                variables=values,
+                message_id=message.id,
+            ),
+            port,
         )
 
     def _finish(

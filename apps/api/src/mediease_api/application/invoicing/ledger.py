@@ -3,7 +3,8 @@
 Called in the transaction that settled a message's cost: the status webhook for WhatsApp, the
 send for SMS. A cost above zero writes one ledger row at that day's markup, in the month (the
 clinic's zone) when it is written. Anything else writes nothing: an unknown cost, a free message,
-a console one.
+a console one, and (M8-P1, Q-P1-1) one sent from the clinic's own WhatsApp number, which Meta
+bills to the clinic directly.
 """
 
 from __future__ import annotations
@@ -36,6 +37,8 @@ def record_usage(
     """Write the message's ledger row if it is billed; True if one was written."""
     cost = message.cost_millipaise
     if cost is None or cost <= 0 or message.channel not in _BILLED:
+        return False
+    if message.connection_id is not None:
         return False
     clinic = uow.clinics.get(tenant.clinic_id)
     if clinic is None:  # pragma: no cover - a message's clinic always exists

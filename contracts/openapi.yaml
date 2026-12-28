@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MediEase API
-  version: 0.63.0
+  version: 0.64.0
   description: |
     Source of truth for the MediEase HTTP contract (ADR-0008).
     Endpoints are added here in the same change that implements them.
@@ -5543,6 +5543,99 @@ paths:
           $ref: '#/components/responses/AuthError'
         '422':
           $ref: '#/components/responses/AuthError'
+  /api/v1/ops/clinics/{clinic_id}/whatsapp:
+    get:
+      tags: [ops]
+      operationId: getOpsWhatsAppConnection
+      summary: The clinic's own WhatsApp number, if connected
+      description: |
+        M8-P1, Q1. Platform ops. The open connection (active, or in error after Meta refused its
+        token), or null: the clinic then sends from the platform's number. Never the token or
+        the app secret.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicPath'
+      responses:
+        '200':
+          description: The connection or null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppConnectionEnvelope'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+    put:
+      tags: [ops]
+      operationId: connectOpsWhatsApp
+      summary: Connect or replace the clinic's own WhatsApp number
+      description: |
+        M8-P1, Q1, Q-P1-2..6. The phone number ID and token are checked with Meta first (422
+        MSG_CONNECTION_CHECK_FAILED with Meta's reason; nothing saved). templates_approved must be
+        true (422 MSG_TEMPLATES_NOT_CONFIRMED). A number another clinic has open is 409
+        MSG_NUMBER_IN_USE. Replaces any open connection. The token and app secret are stored
+        encrypted (WHATSAPP_TOKEN_KEYS) and never returned. Records whatsapp.connected with the
+        number's ID only. Needs X-CSRF-Token.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicPath'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WhatsAppConnectInput'
+      responses:
+        '200':
+          description: The new connection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppConnectionEnvelope'
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '415':
+          $ref: '#/components/responses/AuthError'
+        '422':
+          $ref: '#/components/responses/AuthError'
+    delete:
+      tags: [ops]
+      operationId: disconnectOpsWhatsApp
+      summary: Stop using the clinic's own WhatsApp number
+      description: |
+        M8-P1. The clinic's messages then go out from the platform's number again. 409
+        MSG_NO_CONNECTION if none is open. Records whatsapp.disconnected. Needs X-CSRF-Token.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ClinicPath'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: Disconnected
+        '401':
+          $ref: '#/components/responses/AuthError'
+        '403':
+          $ref: '#/components/responses/PermissionError'
+        '404':
+          $ref: '#/components/responses/PermissionError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
   /api/v1/ops/clinics/{clinic_id}/invoices:
     post:
       tags: [ops]
@@ -14188,6 +14281,47 @@ components:
       required: [reference]
       properties:
         reference: {type: string, minLength: 1, maxLength: 100, description: The UPI reference}
+    WhatsAppConnection:
+      type: object
+      additionalProperties: false
+      description: M8-P1. A clinic's own WhatsApp Cloud API number, as Meta described it at connect.
+      required: [id, status, phone_number_id, waba_id, display_phone, verified_name,
+                 quality_rating, connected_at, error_code, error_at]
+      properties:
+        id: {type: string, format: uuid}
+        status:
+          type: string
+          enum: [ACTIVE, ERROR]
+          description: ERROR once Meta refused the token; messages fail until ops replace it
+        phone_number_id: {type: string, pattern: '^[0-9]{5,30}$'}
+        waba_id: {type: string, pattern: '^[0-9]{5,30}$'}
+        display_phone: {type: string}
+        verified_name: {type: string}
+        quality_rating: {type: string}
+        connected_at: {type: string, format: date-time}
+        error_code: {type: [string, 'null']}
+        error_at: {type: [string, 'null'], format: date-time}
+    WhatsAppConnectionEnvelope:
+      type: object
+      additionalProperties: false
+      required: [connection]
+      properties:
+        connection:
+          oneOf:
+            - $ref: '#/components/schemas/WhatsAppConnection'
+            - type: 'null'
+    WhatsAppConnectInput:
+      type: object
+      additionalProperties: false
+      required: [phone_number_id, waba_id, access_token, app_secret, templates_approved]
+      properties:
+        phone_number_id: {type: string, minLength: 1, maxLength: 30}
+        waba_id: {type: string, minLength: 1, maxLength: 30}
+        access_token: {type: string, minLength: 1, maxLength: 2000, writeOnly: true}
+        app_secret: {type: string, minLength: 1, maxLength: 200, writeOnly: true}
+        templates_approved:
+          type: boolean
+          description: Ops confirm MediEase's templates are approved in this account (Q-P1-3)
     InvoiceCancelInput:
       type: object
       additionalProperties: false
