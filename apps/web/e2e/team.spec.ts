@@ -20,8 +20,10 @@ test("M6a-P5: the owner invites by email, the person joins from the link, then i
   const email = `team.desk.${n}@example.test`;
 
   await signInAs(page, OWNER);
-  // M10-P5c: Team is the first tab of the owner's Clinic & Team hub.
+  // M10-P5c: Team is a tab of the owner's Clinic & Team hub, after Clinic (issue #131, Q-C1).
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Clinic & Team" }).click();
+  await expect(page).toHaveURL(/\/settings\/clinic$/);
+  await page.getByRole("navigation", { name: "Clinic & Team" }).getByRole("link", { name: "Team" }).click();
   await expect(page).toHaveURL(/\/team$/);
   await expect(page.getByRole("heading", { level: 1, name: "Team" })).toBeVisible();
 
