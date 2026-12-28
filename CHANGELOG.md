@@ -27,6 +27,14 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #131: the owner's **Clinic** tab, first in *Clinic & Team* (`/settings/clinic`; FR-ORG-01,
+  FR-ORG-02). Owners edit the clinic's name, phone, address, city, state, pincode and specialties,
+  and add, correct, deactivate and reactivate doctors; the server could already do this, but no
+  screen reached it. The timezone is shown but is changed by MediEase: `PATCH /api/v1/clinic`
+  refuses a different one with 422 `CLN_TIMEZONE_FIXED`. A doctor with bookings today or later is
+  not deactivated (409 `CLN_DOCTOR_HAS_BOOKINGS`, with the count), and a changed registration
+  number or council needs MediEase's verification again, as before. Contract 0.65.0;
+  RUNBOOK §47.
 - #122 (M8-P1): a clinic's own WhatsApp number (FR-BIL-WA-01; Q1, Q-P1-1..8). In the ops console's
   clinic inspector, *WhatsApp number* → *Connect…* takes the clinic's Cloud API phone number ID,
   business account ID, access token and app secret, with the confirmation that MediEase's

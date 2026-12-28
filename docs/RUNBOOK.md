@@ -57,6 +57,7 @@ Severity levels: **SEV1** patient data at risk or clinics cannot work · **SEV2*
 44. Onboarding rehearsal: a test clinic end to end in under 60 minutes (M9-P5)
 45. Monthly invoices to clinics: check, issue, mark paid (M8-P5, P6)
 46. A clinic's own WhatsApp number (M8-P1)
+47. Clinic details and doctors: the owner's Clinic tab (issue #131)
 
 ---
 
@@ -1501,3 +1502,20 @@ with the same number.
 
 **Disconnect…** stops using the number: the clinic's messages go out from MediEase's number again
 and its delivery reports are refused. The row stays as history; the number can be connected again.
+
+### 47. Clinic details and doctors: the owner's Clinic tab (issue #131)
+
+Owners change these themselves under **Clinic & Team → Clinic** (`/settings/clinic`):
+- **Details:** name, phone (with the country code), address, city, state, pincode and
+  specialties (separated by commas). Only what changed is saved and audited (`clinic.updated`
+  names the fields). The slug never changes.
+- **Timezone:** shown, not editable by owners (422 `CLN_TIMEZONE_FIXED`), because it moves every
+  schedule and reminder. There is no screen for MediEase to change it yet: ask the agent.
+- **Doctors:** *Add a doctor* with the name as printed, qualification, registration number and
+  council (specialty optional); a new doctor waits for MediEase's check before showing in the
+  directory. *Edit* corrects the details; a new registration number or council clears the
+  verification (spec R47), so check it again in the ops console (*verify doctor*).
+- **Deactivate…** a doctor who has left. Refused while they have bookings today or later
+  (409 `CLN_DOCTOR_HAS_BOOKINGS`, with the count): add leave for the doctor in *Schedule*, move or
+  cancel the bookings in *Bookings to move*, then deactivate. *Reactivate* brings them back if the
+  plan has room. Visits and prescriptions keep the doctor either way.
