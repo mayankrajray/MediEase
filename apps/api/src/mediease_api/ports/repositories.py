@@ -427,6 +427,11 @@ class AppointmentRepository(Protocol):
 
     def count_to_move(self, *, from_date: date, doctor_id: UUID | None = None) -> int: ...
 
+    def count_upcoming(self, *, doctor_id: UUID, from_date: date) -> int:
+        """Issue #131: the doctor's live bookings (booked, arrived, in consultation) in
+        sessions from ``from_date`` on, whatever the session's state."""
+        ...
+
 
 class AppointmentHistoryRepository(Protocol):
     """Append-only status history (FR-APT-05)."""

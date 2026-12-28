@@ -1511,7 +1511,9 @@ export interface paths {
          * Edit the clinic's details
          * @description FR-ORG-01. Permission: CLINIC_MANAGE (owners). Only the fields sent are changed; send
          *     at least one. The slug is not editable (it appears in public links from M7) and the
-         *     status has its own transitions. Records clinic.updated. Needs X-CSRF-Token.
+         *     status has its own transitions. A different timezone is 422 CLN_TIMEZONE_FIXED (issue
+         *     #131, Q-C4: MediEase changes it); the same one is accepted. Records clinic.updated. Needs
+         *     X-CSRF-Token.
          */
         readonly patch: operations["updateClinic"];
         readonly trace?: never;
@@ -1568,7 +1570,10 @@ export interface paths {
          *     at least one. The required fields can be corrected but not emptied (I3). Setting
          *     is_active to false stops offering the doctor for new work; history keeps referring to
          *     them; true brings them back if the plan has room (M6d-P7, 409 SUB_LIMIT_REACHED).
-         *     Records doctor.updated. Needs X-CSRF-Token.
+         *     A doctor with live bookings today or later is not deactivated: 409
+         *     CLN_DOCTOR_HAS_BOOKINGS with details.count (issue #131, Q-C3). A changed registration
+         *     number or council clears MediEase's verification (R47). Records doctor.updated. Needs
+         *     X-CSRF-Token.
          */
         readonly patch: operations["updateDoctor"];
         readonly trace?: never;

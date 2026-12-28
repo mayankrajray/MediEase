@@ -75,3 +75,29 @@ class NoDoctorProfile(DomainError):
         super().__init__(
             "You have no doctor profile in this clinic. The owner can link one on the Team page."
         )
+
+
+class DoctorHasBookings(DomainError):
+    """Issue #131 (Q-C3): a doctor with upcoming bookings is not deactivated; those patients
+    would keep a booking with a doctor nobody can see. ``count`` says how many."""
+
+    code = "CLN_DOCTOR_HAS_BOOKINGS"
+
+    def __init__(self, count: int) -> None:
+        what = "1 upcoming booking" if count == 1 else f"{count} upcoming bookings"
+        super().__init__(
+            f"This doctor has {what}. Add leave for the doctor in Schedule, move or cancel the"
+            " bookings in Bookings to move, then deactivate.",
+            count=str(count),
+        )
+        self.count = count
+
+
+class TimezoneFixed(DomainError):
+    """Issue #131 (Q-C4): a clinic's timezone moves every schedule and reminder, so only
+    MediEase changes it."""
+
+    code = "CLN_TIMEZONE_FIXED"
+
+    def __init__(self) -> None:
+        super().__init__("The clinic's timezone is changed by MediEase. Contact MediEase.")

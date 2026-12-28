@@ -46,7 +46,7 @@ from mediease_api.ports.clock import ClockPort
 from mediease_api.ports.ids import IdPort
 from mediease_api.ports.unit_of_work import UnitOfWork
 
-from .errors import SlugTaken
+from .errors import DoctorHasBookings, SlugTaken, TimezoneFixed
 
 logger = structlog.get_logger(__name__)
 
@@ -260,6 +260,15 @@ class UpdateDoctor:
             )
             changed = _changed_fields(cmd)
             if cmd.is_active is False and doctor.is_active:
+                # Issue #131 (Q-C3): not while patients are booked with them.
+                clinic = uow.clinics.get(clinic_id)
+                if clinic is None:  # pragma: no cover - the request's own clinic
+                    raise NotFound("clinic")
+                upcoming = uow.tenant(clinic_id).appointments.count_upcoming(
+                    doctor_id=doctor.id, from_date=local_date(now, clinic.timezone)
+                )
+                if upcoming:
+                    raise DoctorHasBookings(upcoming)
                 doctor.deactivate(now=now)
             elif cmd.is_active is True and not doctor.is_active:
                 # M6d-P7 (R5): bringing a doctor back takes a place on the plan.
@@ -296,6 +305,9 @@ class UpdateClinic:
             clinic = uow.clinics.get(clinic_id)
             if clinic is None:
                 raise NotFound("clinic")
+            # Issue #131 (Q-C4): owners see the timezone; MediEase changes it.
+            if cmd.timezone is not None and cmd.timezone != clinic.timezone:
+                raise TimezoneFixed()
 
             clinic.update_details(
                 now=now,
