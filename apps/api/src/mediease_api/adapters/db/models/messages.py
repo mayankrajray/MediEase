@@ -86,6 +86,8 @@ class MessageRow(TenantOwned, Timestamps, Base):
     failed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # M5-P3: the provider's pricing category from the status webhook (P5's cost ledger).
     pricing_category: Mapped[str | None] = mapped_column(Text)
+    # M8-P1: the clinic's own number it went out through; null is the platform's.
+    connection_id: Mapped[UUID | None] = mapped_column(ForeignKey("whatsapp_connections.id"))
 
 
 class WebhookEventRow(Keyed, Base):

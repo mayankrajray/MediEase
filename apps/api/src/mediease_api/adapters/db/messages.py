@@ -37,6 +37,7 @@ def _write(row: MessageRow, message: Message) -> None:
     row.failed_at = message.failed_at
     row.pricing_category = message.pricing_category
     row.cost_millipaise = message.cost_millipaise
+    row.connection_id = message.connection_id
     row.updated_at = message.updated_at
 
 
@@ -69,6 +70,7 @@ def _from_row(row: MessageRow) -> Message:
         read_at=row.read_at,
         pricing_category=row.pricing_category,
         cost_millipaise=row.cost_millipaise,
+        connection_id=row.connection_id,
     )
 
 

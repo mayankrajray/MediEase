@@ -89,6 +89,7 @@ from mediease_api.ports.repositories import (
 )
 from mediease_api.ports.subscriptions import SubscriptionRepository
 from mediease_api.ports.uploads import PrescriptionLookup, PrescriptionUploadRepository
+from mediease_api.ports.whatsapp import WhatsAppConnectionLookup, WhatsAppConnectionRepository
 
 
 class TenantRepositories(Protocol):
@@ -201,6 +202,11 @@ class TenantRepositories(Protocol):
         """M8-P5: MediEase's invoices to the clinic."""
         ...
 
+    @property
+    def whatsapp_connections(self) -> WhatsAppConnectionRepository:
+        """M8-P1: the clinic's own WhatsApp number, if ops connected one."""
+        ...
+
 
 class UnitOfWork(Protocol):
     @property
@@ -251,6 +257,11 @@ class UnitOfWork(Protocol):
     @property
     def invoice_lookup(self) -> InvoiceLookup:
         """M8-P5: every clinic's invoices for ops (a reviewed cross-clinic read)."""
+        ...
+
+    @property
+    def whatsapp_connection_lookup(self) -> WhatsAppConnectionLookup:
+        """M8-P1: open connections by phone number ID, for webhooks (reviewed cross-clinic)."""
         ...
 
     @property

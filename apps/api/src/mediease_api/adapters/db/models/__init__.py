@@ -64,6 +64,7 @@ from mediease_api.adapters.db.models.scheduling import (
 from mediease_api.adapters.db.models.subscriptions import ClinicSubscriptionRow
 from mediease_api.adapters.db.models.uploads import PrescriptionUploadRow
 from mediease_api.adapters.db.models.visits import VisitAddendumRow, VisitAttachmentRow, VisitRow
+from mediease_api.adapters.db.models.whatsapp import WhatsAppConnectionRow
 
 __all__ = [
     "AppointmentRow",
@@ -124,4 +125,5 @@ __all__ = [
     "VisitAttachmentRow",
     "VisitRow",
     "WebhookEventRow",
+    "WhatsAppConnectionRow",
 ]

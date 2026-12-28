@@ -44,6 +44,7 @@ _DEV_LINK_KEY = "dev:change-me-local-only-patient-link-key-0001"
 # M5-P2: phone encryption (Fernet keys, url-safe base64 of 32 bytes). The development key is used
 # only when none is set in local or test; it is not secret and must never protect real numbers.
 _DEV_PHONE_KEY = base64.urlsafe_b64encode(b"mediease-local-phone-key-32bytes").decode("ascii")
+_DEV_TOKEN_KEY = base64.urlsafe_b64encode(b"mediease-local-token-key-32bytes").decode("ascii")
 _FERNET_KEY_BYTES = 32
 
 
@@ -184,6 +185,9 @@ class AppSettings(BaseSettings):
     # Fernet keys for the phone numbers stored on messages, comma-separated; the first encrypts,
     # all decrypt. Empty in local and test means a fixed development key; required when deployed.
     MESSAGING_PHONE_KEYS: SecretStr = SecretStr("")
+    # M8-P1 (Q-P1-6): Fernet keys for clinics' own WhatsApp tokens and app secrets, kept apart
+    # from the phone keys. Comma-separated, the encrypting key first; required when deployed.
+    WHATSAPP_TOKEN_KEYS: SecretStr = SecretStr("")
     # Prescriptions R15: a pending link is sent only within this many hours of issue (max 24).
     RX_LINK_SEND_WINDOW_HOURS: int = Field(default=24, ge=1, le=24)
     # M5-P5 (FR-REM-06): a reminder WhatsApp could not deliver falls back to one SMS, if the
@@ -394,15 +398,16 @@ class AppSettings(BaseSettings):
             raise ValueError("must be at least 16 characters")
         return SecretStr(raw)
 
-    @field_validator("MESSAGING_PHONE_KEYS")
+    @field_validator("MESSAGING_PHONE_KEYS", "WHATSAPP_TOKEN_KEYS")
     @classmethod
     def _phone_keys(cls, value: SecretStr, info: ValidationInfo) -> SecretStr:
         env = _app_env(info)
         raw = value.get_secret_value().strip()
+        dev_key = _DEV_TOKEN_KEY if info.field_name == "WHATSAPP_TOKEN_KEYS" else _DEV_PHONE_KEY
         if not raw:
             if env is not None and env.is_deployed:
                 raise ValueError(f"is required when APP_ENV={env.value}")
-            return SecretStr(_DEV_PHONE_KEY)
+            return SecretStr(dev_key)
         for key in raw.split(","):
             try:
                 decoded = base64.urlsafe_b64decode(key.strip().encode("ascii"))
@@ -410,7 +415,7 @@ class AppSettings(BaseSettings):
                 decoded = b""
             if len(decoded) != _FERNET_KEY_BYTES:
                 raise ValueError("each key must be a Fernet key (url-safe base64 of 32 bytes)")
-        if env is not None and env.is_deployed and _DEV_PHONE_KEY in raw:
+        if env is not None and env.is_deployed and (_DEV_PHONE_KEY in raw or _DEV_TOKEN_KEY in raw):
             raise ValueError("must not contain the development key when deployed")
         return SecretStr(raw)
 
@@ -419,6 +424,13 @@ class AppSettings(BaseSettings):
         return [
             key.strip().encode("ascii")
             for key in self.MESSAGING_PHONE_KEYS.get_secret_value().split(",")
+        ]
+
+    def whatsapp_token_keys(self) -> list[bytes]:
+        """M8-P1: the keys for clinics' WhatsApp credentials, the encrypting key first."""
+        return [
+            key.strip().encode("ascii")
+            for key in self.WHATSAPP_TOKEN_KEYS.get_secret_value().split(",")
         ]
 
     @field_validator("PATIENT_LINK_SIGNING_KEYS")

@@ -62,6 +62,7 @@ from mediease_api.adapters.db.repositories import (
     SqlAlchemyVisitRepository,
 )
 from mediease_api.adapters.db.tenancy import TenancyViolation, TenantScopedRepository
+from mediease_api.adapters.db.whatsapp import SqlAlchemyWhatsAppConnectionRepository
 from mediease_api.domain.appointments.appointment import Appointment, history_entry
 from mediease_api.domain.billing.bill import NO_DISCOUNT, Bill, LineInput, price_lines
 from mediease_api.domain.billing.fees import ClinicService, DoctorPrice, ServiceKind
@@ -194,6 +195,12 @@ class Tenant:
 # and changed through its clinic's SqlAlchemyInvoiceRepository, and only ops routes reach it
 # (tests/integration/test_invoices_http.py). A credit note is columns of its invoice, so it is
 # scoped with it; ``credit_note_series`` is platform data, as ``invoice_series`` is.
+#
+# Reviewed exception (M8-P1, Q-P1-2): SqlAlchemyWhatsAppConnectionLookup reads open WhatsApp
+# connections across clinics by phone number ID: a webhook names its number before its clinic
+# is known. It returns the clinic, the connection's ID and the encrypted app secret to check the
+# signature with, or which clinic holds a number; never a token, a patient or a message
+# (tests/integration/test_whatsapp_connections_http.py).
 NOT_TENANT_SCOPED = {"audit_events", "jobs", "clinic_subscriptions", "prescription_uploads"}
 
 
@@ -732,6 +739,7 @@ def test_every_tenant_table_has_a_scoped_repository() -> None:
             "prescription_uploads",
             "messaging_usage",
             "invoices",
+            "whatsapp_connections",
         }
     )
     assert {
@@ -769,6 +777,7 @@ def test_every_tenant_table_has_a_scoped_repository() -> None:
         SqlAlchemyVisitAttachmentRepository,
         SqlAlchemyUsageRepository,
         SqlAlchemyInvoiceRepository,
+        SqlAlchemyWhatsAppConnectionRepository,
     } == set(TenantScopedRepository.__subclasses__())
 
 
@@ -1117,3 +1126,36 @@ def test_m8_p5_usage_and_invoices_are_scoped_to_their_clinic(
         staff_b = uow.tenant(b.clinic_id)
         assert staff_b.usage.for_period("2026-10") == [entry]
         assert staff_b.invoices.get(invoice.id) == invoice
+
+
+def test_m8_p1_whatsapp_connections_are_scoped_to_their_clinic(
+    uow_factory: UowFactory, two_clinics: tuple[Tenant, Tenant]
+) -> None:
+    """M8-P1: clinic A reaches neither B's WhatsApp connection nor its secrets."""
+    from mediease_api.domain.messaging.connection import AccountInfo, WhatsAppConnection
+
+    a, b = two_clinics
+    connection = WhatsAppConnection.connect(
+        id=new_id(),
+        clinic_id=b.clinic_id,
+        phone_number_id="106540352242922",
+        waba_id="102290129340398",
+        info=AccountInfo("+91 90000 00001", "Sample", "GREEN"),
+        token_encrypted="ciphertext-token",
+        app_secret_encrypted="ciphertext-secret",
+        by=b.owner.user_id,
+        now=NOW,
+    )
+    with uow_factory() as uow:
+        uow.tenant(b.clinic_id).whatsapp_connections.add(connection)
+        uow.commit()
+    with uow_factory() as uow:
+        staff_a = uow.tenant(a.clinic_id)
+        assert staff_a.whatsapp_connections.current() is None
+        assert staff_a.whatsapp_connections.current(for_update=True) is None
+        assert staff_a.whatsapp_connections.get(connection.id) is None
+        with pytest.raises(TenancyViolation):
+            staff_a.whatsapp_connections.add(connection)
+        with pytest.raises(TenancyViolation):
+            staff_a.whatsapp_connections.update(connection)
+        assert uow.tenant(b.clinic_id).whatsapp_connections.get(connection.id) == connection

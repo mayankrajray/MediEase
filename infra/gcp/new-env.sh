@@ -20,6 +20,7 @@ cp infra/gcp/env.production.example "$tmp"
 password=$(openssl rand -hex 24)
 sed -i "s/__POSTGRES_PASSWORD__/$password/g" "$tmp"
 sed -i "s/__FERNET__/$(fernet)/" "$tmp"
+sed -i "s/__FERNET_TOKENS__/$(fernet)/" "$tmp"
 while grep -q '__GENERATE__' "$tmp"; do
   sed -i "0,/__GENERATE__/s//$(secret)/" "$tmp"
 done

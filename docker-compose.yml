@@ -42,6 +42,7 @@ x-api-environment: &api-environment
   # M5-P2: messaging (empty phone keys locally means the development key; required when deployed).
   MESSAGING_PROVIDER: ${MESSAGING_PROVIDER:-console}
   MESSAGING_PHONE_KEYS: ${MESSAGING_PHONE_KEYS:-}
+  WHATSAPP_TOKEN_KEYS: ${WHATSAPP_TOKEN_KEYS:-}
   RX_LINK_SEND_WINDOW_HOURS: ${RX_LINK_SEND_WINDOW_HOURS:-24}
   # M5-P5: the SMS fallback for reminders (FR-REM-06), off unless set; console only until L-03.
   MESSAGING_SMS_FALLBACK_ENABLED: ${MESSAGING_SMS_FALLBACK_ENABLED:-false}

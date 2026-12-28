@@ -103,6 +103,8 @@ class Message:
     pricing_category: str | None = None
     # M5-P5 (R18, decision 5A): integer millipaise, set once (``domain/messaging/pricing.py``).
     cost_millipaise: int | None = None
+    # M8-P1: the clinic's own WhatsApp connection it went out through; None is the platform's.
+    connection_id: UUID | None = None
 
     @classmethod
     def prepare(

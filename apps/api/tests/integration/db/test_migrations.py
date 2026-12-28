@@ -23,7 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from mediease_api.adapters.db.models import Base
 from tests.conftest import ALEMBIC_INI, SetEnv, scratch_database
 
-HEAD = "0048"
+HEAD = "0049"
 M1_TABLES = ["alembic_version", "clinic_memberships", "clinics", "doctors", "users"]
 M1_P2_TABLES = sorted([*M1_TABLES, "refresh_tokens"])
 M1_P4_TABLES = sorted([*M1_P2_TABLES, "audit_events"])
@@ -70,6 +70,7 @@ M8_TABLES = sorted(
         "invoice_lines",
         "invoice_series",
         "credit_note_series",
+        "whatsapp_connections",
     ]
 )
 
