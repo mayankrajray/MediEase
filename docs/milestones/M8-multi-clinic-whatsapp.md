@@ -353,3 +353,33 @@ full cancellation"), then a new invoice for the month.
 - **Ops' button is *Cancel with credit note…***, on issued and paid invoices; a cancelled one shows
   the credit note in a note with *Credit note PDF* and, when the month has no other open invoice,
   *Draft again*.
+
+## P1 — A clinic's own WhatsApp number (planned and built 28 Dec 2026)
+
+**Requirement:** FR-BIL-WA-01; Q1 (ops enter a clinic's own Cloud API number before the BSP
+partner). P2-P4 (Embedded Signup, template provisioning, routing and per-clinic STOP) still wait
+for L-08.
+
+**Decisions (the developer accepted the recommendations):**
+- **Q-P1-1, billing:** messages from a clinic's own number are billed by Meta to the clinic, so
+  they are not on MediEase's invoice (no ledger row, not in the invoice checks); their cost is
+  still recorded for ops' reports.
+- **Q-P1-2, delivery reports:** the connection keeps the clinic's app secret; a webhook signed
+  with it is accepted for that connection's number only. STOP stays cross-clinic until P4.
+- **Q-P1-3, templates:** ops confirm they are approved in the clinic's account; a missing one
+  fails its message with Meta's error.
+- **Q-P1-4, a refused token:** the connection goes to `ERROR`; the clinic's messages fail with
+  `MSG_CONNECTION_ERROR` and never fall back to the platform's number.
+- **Q-P1-5, production with messaging off:** a clinic's own number sends anyway.
+- **Q-P1-6, keys:** `WHATSAPP_TOKEN_KEYS`, apart from `MESSAGING_PHONE_KEYS`.
+- **Q-P1-7, the owner:** nothing new on the owner's side until P2.
+- **Q-P1-8, tests:** a fake Meta in tests; `MESSAGING_PROVIDER=console` gives a console check and
+  console sending for clinics' numbers too, so the local stack and CI never call Meta.
+
+**Built** (migration 0049, contract 0.64.0). Where it departs from the planned data above:
+- `whatsapp_connections` has no `provider`, `messaging_limit` or `PENDING`/`CONNECTED` states:
+  ops connect only after Meta's check, so a connection is `ACTIVE`, `ERROR` or `DISCONNECTED`.
+  `whatsapp_templates` waits for P3.
+- **Replace** disconnects the open connection and adds a new one, so the history stays.
+- The webhook reads the phone number IDs from the body before the signature is proven, only to
+  choose which connection's secret to check it with (a reviewed cross-clinic read).

@@ -27,6 +27,20 @@ first production release.
   landing, so no other page changed.
 
 ### Added
+- #122 (M8-P1): a clinic's own WhatsApp number (FR-BIL-WA-01; Q1, Q-P1-1..8). In the ops console's
+  clinic inspector, *WhatsApp number* → *Connect…* takes the clinic's Cloud API phone number ID,
+  business account ID, access token and app secret, with the confirmation that MediEase's
+  templates are approved there. The token is checked with Meta before anything is saved. The
+  token and secret are stored encrypted under the new `WHATSAPP_TOKEN_KEYS` and never shown again.
+  - The clinic's WhatsApp messages then go out from its number, even while MediEase's own
+    messaging is off, and each message records the connection.
+  - If Meta refuses the token, the number shows *Error* and the clinic's messages fail with
+    `MSG_CONNECTION_ERROR`; they are never sent from MediEase's number instead.
+  - Delivery reports signed by the clinic's own app are accepted for its number.
+  - Messages from a clinic's own number are billed by Meta to the clinic, so they are not on
+    MediEase's invoice.
+  - Migration 0049; `GET`/`PUT`/`DELETE /api/v1/ops/clinics/{id}/whatsapp` (contract 0.64.0).
+    RUNBOOK §46. **Set `WHATSAPP_TOKEN_KEYS` on the VM before deploying** (DEVELOPER_ACTIONS §M8).
 - #122 (M8): credit notes for MediEase's invoices to clinics (FR-BIL-WA-02; Q-CN-1..6). Ops
   cancel an issued or paid invoice in full with *Cancel with credit note…* and a reason. The
   credit note is numbered in its own series (`ME/CN/2026-27/0001`), and the invoice becomes

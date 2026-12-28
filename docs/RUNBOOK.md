@@ -56,6 +56,7 @@ Severity levels: **SEV1** patient data at risk or clinics cannot work · **SEV2*
 43. Patient data requests: export and erasure (M9-P3)
 44. Onboarding rehearsal: a test clinic end to end in under 60 minutes (M9-P5)
 45. Monthly invoices to clinics: check, issue, mark paid (M8-P5, P6)
+46. A clinic's own WhatsApp number (M8-P1)
 
 ---
 
@@ -1459,3 +1460,44 @@ invoice; there are no partial credit notes.
 The audit log records `invoice.credited` with both numbers, never the reason.
 Once MediEase registers for GST, credit notes have legal time limits: ask your accountant.
 
+### 46. A clinic's own WhatsApp number (M8-P1)
+
+A clinic with its own Meta WhatsApp Business account can send its patients' messages from its own
+number. Ops enter it; every other clinic keeps sending from MediEase's number (the `WHATSAPP_*`
+settings, which production keeps `disabled`). Design: `docs/milestones/M8-multi-clinic-whatsapp.md`
+§P1.
+
+**Before you start.** `WHATSAPP_TOKEN_KEYS` must be set (the API does not start in production
+without it; `infra/gcp/new-env.sh` writes one for a new VM). Generate a key with
+`python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+Rotating works as for `MESSAGING_PHONE_KEYS`: put the new key first, keep the old one after it.
+
+**Ask the clinic for** (from Meta's WhatsApp Manager and its Meta app):
+- the **phone number ID** and the **WhatsApp Business account ID**;
+- a **system user access token** with the WhatsApp permissions (one that does not expire);
+- the **app secret** of its Meta app;
+- confirmation that MediEase's **templates** (`apps/api/src/mediease_api/adapters/messaging/
+  templates.yaml`, the provider names) are approved in its account under the same names.
+
+**Connect.** Ops console → **Clinics** → the clinic → *WhatsApp number* → **Connect…** → the four
+values → tick the templates box → *Check and connect*. MediEase asks Meta about the number with
+the token first; a refusal ("the access token was refused", "this token cannot see that phone
+number ID") saves nothing. Once connected the section shows the number, its verified name and
+quality. The token and the app secret are never shown again, and the audit log
+(`whatsapp.connected`) records the phone number ID only.
+
+**Delivery reports.** In the clinic's Meta app, set the webhook to `<public API URL>/webhooks/whatsapp`
+with MediEase's `WHATSAPP_VERIFY_TOKEN` (set it in `.env` if it is empty) and subscribe to
+`messages`. Reports signed with the clinic's app secret are accepted for its own number only. A
+STOP reply still opts the patient out at every clinic until per-clinic STOP (M8-P4).
+
+**Billing.** Meta charges the clinic directly for messages from its own number, so they are not on
+MediEase's invoice and are not counted in its checks; their cost still shows in *Messaging costs*.
+
+**"Error" on the number.** Meta refused the token (expired or permissions removed). The clinic's
+WhatsApp messages fail with `MSG_CONNECTION_ERROR`, and the front desk sees them as not sent; they
+are never sent from MediEase's number instead. Get a new token from the clinic, then **Replace…**
+with the same number.
+
+**Disconnect…** stops using the number: the clinic's messages go out from MediEase's number again
+and its delivery reports are refused. The row stays as history; the number can be connected again.
