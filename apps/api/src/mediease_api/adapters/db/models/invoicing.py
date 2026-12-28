@@ -90,15 +90,17 @@ class InvoiceRow(TenantOwned, Timestamps, Base):
         ),
         # Rule 4: a number exactly once issued, with its year, sequence and time.
         CheckConstraint(
-            "(status IN ('ISSUED', 'PAID')) = (number IS NOT NULL)"
+            "(status IN ('ISSUED', 'PAID', 'CANCELLED')) = (number IS NOT NULL)"
             " AND (number IS NULL) = (seq IS NULL)"
             " AND (number IS NULL) = (financial_year IS NULL)"
             " AND (number IS NULL) = (issued_at IS NULL)"
             " AND (number IS NULL) = (issued_by IS NULL)",
             name="numbered_when_issued",
         ),
+        # A cancelled invoice keeps the payment it had, if any (Q-CN-2).
         CheckConstraint(
-            "(status = 'PAID') = (paid_at IS NOT NULL)"
+            "(status = 'PAID' OR status = 'CANCELLED' OR paid_at IS NULL)"
+            " AND (status <> 'PAID' OR paid_at IS NOT NULL)"
             " AND (paid_at IS NULL) = (paid_by IS NULL)"
             " AND (paid_at IS NULL) = (paid_reference IS NULL)",
             name="paid_shape",
@@ -108,15 +110,35 @@ class InvoiceRow(TenantOwned, Timestamps, Base):
             " AND (voided_at IS NULL) = (voided_by IS NULL)",
             name="void_shape",
         ),
-        # Rule 5: one invoice per clinic and month, apart from void ones.
+        # Q-CN-1..3: a credit note's number, year, sequence, time, author and reason together.
+        CheckConstraint(
+            "(status = 'CANCELLED') = (credit_number IS NOT NULL)"
+            " AND (credit_number IS NULL) = (credit_seq IS NULL)"
+            " AND (credit_number IS NULL) = (credit_financial_year IS NULL)"
+            " AND (credit_number IS NULL) = (credited_at IS NULL)"
+            " AND (credit_number IS NULL) = (credited_by IS NULL)"
+            " AND (credit_number IS NULL) = (credit_reason IS NULL)",
+            name="credit_shape",
+        ),
+        CheckConstraint(
+            "credit_reason IS NULL OR char_length(credit_reason) BETWEEN 1 AND 200",
+            name="credit_reason_length",
+        ),
+        # Rule 5: one invoice per clinic and month, apart from void and cancelled ones.
         Index(
             "uq_invoices_clinic_id_period",
             "clinic_id",
             "period",
             unique=True,
-            postgresql_where=text("status <> 'VOID'"),
+            postgresql_where=text("status NOT IN ('VOID', 'CANCELLED')"),
         ),
         Index("uq_invoices_financial_year_seq", "financial_year", "seq", unique=True),
+        Index(
+            "uq_invoices_credit_financial_year_seq",
+            "credit_financial_year",
+            "credit_seq",
+            unique=True,
+        ),
         Index("ix_invoices_period", "period"),
     )
 
@@ -136,6 +158,12 @@ class InvoiceRow(TenantOwned, Timestamps, Base):
     paid_reference: Mapped[str | None] = mapped_column(Text)
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     voided_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    credit_number: Mapped[str | None] = mapped_column(Text, unique=True)
+    credit_financial_year: Mapped[str | None] = mapped_column(Text)
+    credit_seq: Mapped[int | None] = mapped_column(Integer)
+    credited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    credited_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    credit_reason: Mapped[str | None] = mapped_column(Text)
 
 
 class InvoiceLineRow(Base):
@@ -160,6 +188,16 @@ class InvoiceSeriesRow(Base):
     """Q7: the last number given in each financial year, bumped at issue."""
 
     __tablename__ = "invoice_series"
+    __table_args__ = (CheckConstraint("last_number >= 1", name="last_number_positive"),)
+
+    financial_year: Mapped[str] = mapped_column(Text, primary_key=True)
+    last_number: Mapped[int] = mapped_column(Integer)
+
+
+class CreditNoteSeriesRow(Base):
+    """Q-CN-1: the last credit note number given in each financial year, bumped at cancel."""
+
+    __tablename__ = "credit_note_series"
     __table_args__ = (CheckConstraint("last_number >= 1", name="last_number_positive"),)
 
     financial_year: Mapped[str] = mapped_column(Text, primary_key=True)

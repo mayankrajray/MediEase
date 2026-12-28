@@ -2,9 +2,10 @@
 
 Ops (the billing console) list every clinic's invoices through the reviewed lookup, then read and
 change one through its clinic's repository: issue a draft (numbered, the owners told in the app
-and by email), mark an issued one paid with the UPI reference, discard a draft, or draft a month
-again. Owners read their clinic's issued and paid invoices only, never a draft or a void one.
-Every change by ops is audited on the clinic.
+and by email), mark an issued one paid with the UPI reference, discard a draft, draft a month
+again, or cancel an issued or paid one with a credit note (the owners told again). Owners read
+their clinic's issued, paid and cancelled invoices only, never a draft or a void one. Every
+change by ops is audited on the clinic.
 """
 
 from __future__ import annotations
@@ -22,15 +23,17 @@ from mediease_api.application.notifications.service import publish
 from mediease_api.domain.audit.actions import AuditAction
 from mediease_api.domain.identity.membership import MembershipStatus, Role
 from mediease_api.domain.invoicing.invoice import (
+    CANCELLABLE,
     INVOICE_ZONE,
     Invoice,
+    InvoiceNotCancellable,
     InvoiceNotDraft,
     InvoiceStatus,
     financial_year,
 )
 from mediease_api.domain.invoicing.usage import billing_period, period_bounds
 from mediease_api.domain.jobs.job import INVOICE_EMAIL_KIND, NewJob
-from mediease_api.domain.notifications.events import InvoiceIssued
+from mediease_api.domain.notifications.events import InvoiceCredited, InvoiceIssued
 from mediease_api.domain.shared.errors import DomainError, NotFound
 from mediease_api.domain.shared.time import local_date
 from mediease_api.ports.clock import ClockPort
@@ -41,8 +44,11 @@ from mediease_api.ports.unit_of_work import UnitOfWork
 logger = structlog.get_logger(__name__)
 
 ENTITY = "invoice"
-# What an owner may see: never a draft or a void one (rule 4).
-OWNER_STATUSES = (InvoiceStatus.ISSUED, InvoiceStatus.PAID)
+# What an owner may see: never a draft or a void one (rule 4); a cancelled one with its
+# credit note.
+OWNER_STATUSES = (InvoiceStatus.ISSUED, InvoiceStatus.PAID, InvoiceStatus.CANCELLED)
+# The email job's ``document`` for a credit note; an issue's job has none.
+CREDIT_NOTE_DOCUMENT = "credit_note"
 
 
 class NothingToInvoice(DomainError):
@@ -85,6 +91,8 @@ class _UseCase:
         metadata = {"period": invoice.period}
         if invoice.number is not None:
             metadata["number"] = invoice.number
+        if invoice.credit_number is not None:
+            metadata["credit_number"] = invoice.credit_number
         record_event(
             uow,
             event_id=self._ids.new_id(),
@@ -96,6 +104,32 @@ class _UseCase:
             entity_id=invoice.id,
             metadata=metadata,
         )
+
+    def _email_owners(
+        self, uow: UnitOfWork, invoice: Invoice, now: datetime, *, document: str | None
+    ) -> None:
+        """One email job per active owner, so a failed send retries for that owner only."""
+        for membership in uow.tenant(invoice.clinic_id).memberships.list():
+            if (
+                membership.role is not Role.OWNER
+                or membership.status is not MembershipStatus.ACTIVE
+            ):
+                continue
+            payload = {"invoice_id": str(invoice.id), "user_id": str(membership.user_id)}
+            key = f"{INVOICE_EMAIL_KIND}:{invoice.id}:{membership.user_id}"
+            if document is not None:
+                payload["document"] = document
+                key = f"{INVOICE_EMAIL_KIND}:{document}:{invoice.id}:{membership.user_id}"
+            uow.jobs.enqueue(
+                NewJob.create(
+                    id=self._ids.new_id(),
+                    kind=INVOICE_EMAIL_KIND,
+                    now=now,
+                    clinic_id=invoice.clinic_id,
+                    payload=payload,
+                    dedupe_key=key,
+                )
+            )
 
 
 class ListOpsInvoices(_UseCase):
@@ -135,21 +169,7 @@ class IssueInvoice(_UseCase):
                 now=now,
                 request_id=actor.info.request_id,
             )
-            for membership in tenant.memberships.list():
-                if membership.role is Role.OWNER and membership.status is MembershipStatus.ACTIVE:
-                    uow.jobs.enqueue(
-                        NewJob.create(
-                            id=self._ids.new_id(),
-                            kind=INVOICE_EMAIL_KIND,
-                            now=now,
-                            clinic_id=invoice.clinic_id,
-                            payload={
-                                "invoice_id": str(invoice.id),
-                                "user_id": str(membership.user_id),
-                            },
-                            dedupe_key=f"{INVOICE_EMAIL_KIND}:{invoice.id}:{membership.user_id}",
-                        )
-                    )
+            self._email_owners(uow, invoice, now, document=None)
             uow.commit()
         logger.info("invoice.issued", invoice_id=str(invoice.id), number=invoice.number)
         return invoice
@@ -182,6 +202,44 @@ class VoidInvoice(_UseCase):
             self._audit(uow, AuditAction.INVOICE_VOIDED, actor, invoice, now)
             uow.commit()
         logger.info("invoice.voided", invoice_id=str(invoice.id))
+        return invoice
+
+
+class CancelInvoice(_UseCase):
+    """Q-CN-1..6: a credit note cancels an issued or paid invoice in full, numbered in its own
+    series, with the reason the owner reads. The owners are told in the app and by email; the
+    month may then be drafted again on purpose. The reason is not written to the audit log."""
+
+    def execute(self, actor: Actor, invoice_id: UUID, reason: str) -> Invoice:
+        with self._uow as uow:
+            now = self._clock.now()
+            invoice = load_invoice(uow, invoice_id, for_update=True)
+            # A number is taken only for an invoice that can be cancelled, so the series never
+            # skips one.
+            if invoice.status not in CANCELLABLE:
+                raise InvoiceNotCancellable()
+            year = financial_year(local_date(now, INVOICE_ZONE))
+            invoice.cancel(
+                seq=uow.invoice_series.next_credit_seq(year),
+                reason=reason,
+                by=actor.user_id,
+                now=now,
+            )
+            uow.tenant(invoice.clinic_id).invoices.update(invoice)
+            self._audit(uow, AuditAction.INVOICE_CREDITED, actor, invoice, now)
+            publish(
+                uow,
+                InvoiceCredited(invoice.id),
+                clinic_id=invoice.clinic_id,
+                ids=self._ids,
+                now=now,
+                request_id=actor.info.request_id,
+            )
+            self._email_owners(uow, invoice, now, document=CREDIT_NOTE_DOCUMENT)
+            uow.commit()
+        logger.info(
+            "invoice.credited", invoice_id=str(invoice.id), credit_number=invoice.credit_number
+        )
         return invoice
 
 

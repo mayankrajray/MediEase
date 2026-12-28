@@ -187,6 +187,9 @@ class AuditAction(StrEnum):
     INVOICE_ISSUED = "invoice.issued"
     INVOICE_PAID = "invoice.paid"
     INVOICE_VOIDED = "invoice.voided"
+    # M8 credit notes: the invoice cancelled in full (its number and the credit note's; the
+    # reason is on the credit note, not here).
+    INVOICE_CREDITED = "invoice.credited"
     # M6b-P5 (R34-R43, R32): the answers. IDs and the decline reason code only, never the note.
     BOOKING_REQUEST_ACCEPTED = "booking_request.accepted"
     BOOKING_REQUEST_DECLINED = "booking_request.declined"

@@ -10,12 +10,15 @@ from mediease_api.domain.invoicing.document import (
     DRAFT_MARK,
     GST_NOTE,
     Seller,
+    build_credit_note_document,
     build_invoice_document,
+    credit_note_object_key,
     invoice_object_key,
 )
 from mediease_api.domain.invoicing.invoice import (
     Invoice,
     InvoiceLine,
+    InvoiceNotCancellable,
     InvoiceNotIssued,
     InvoiceStatus,
     LineKind,
@@ -91,3 +94,53 @@ def test_q_p6_3_a_void_invoice_has_no_pdf_and_each_state_its_own_file() -> None:
     issued = invoice_object_key(invoice.clinic_id, invoice.id, InvoiceStatus.ISSUED)
     paid = invoice_object_key(invoice.clinic_id, invoice.id, InvoiceStatus.PAID)
     assert issued.endswith("/issued.pdf") and paid.endswith("/paid.pdf") and issued != paid
+
+
+LATER = datetime(2027, 1, 5, 6, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize("paid", [False, True])
+def test_q_cn_6_the_credit_note_names_the_invoice_its_lines_and_the_reason(paid: bool) -> None:
+    clinic = a_clinic()
+    invoice = _invoice()
+    invoice.issue(seq=3, by=new_id(), now=NOW)
+    if paid:
+        invoice.mark_paid(reference="UPI-77", by=new_id(), now=NOW)
+    with pytest.raises(InvoiceNotCancellable):
+        build_credit_note_document(invoice, clinic, SELLER)
+    invoice.cancel(seq=1, reason="Charged on the wrong plan", by=new_id(), now=LATER)
+    doc = build_credit_note_document(invoice, clinic, SELLER)
+    assert (doc.title, doc.heading, doc.party_label, doc.total_label) == (
+        "Credit note ME/CN/2026-27/0001",
+        "Credit note",
+        "Credited to",
+        "Total credited",
+    )
+    assert doc.facts == (
+        ("Number", "ME/CN/2026-27/0001"),
+        ("Cancels", "ME/2026-27/0003"),
+        ("For", "December 2026"),
+        ("Issued", "5 Jan 2027"),
+    )
+    assert len(doc.lines) == 2 and doc.total == "\u20b92,000.46"
+    assert doc.notes[:3] == (
+        GST_NOTE,
+        "Cancels invoice ME/2026-27/0003 of 2 Jan 2027 in full.",
+        "Reason: Charged on the wrong plan",
+    )
+    if paid:
+        assert doc.notes[3] == (
+            "The invoice was paid on 2 Jan 2027, UPI ref UPI-77. MediEase settles the amount"
+            " with the clinic."
+        )
+    else:
+        assert doc.notes[3] == "Nothing is owed for the cancelled invoice."
+    # The cancelled invoice's own PDF says so, and no longer asks to be paid.
+    own = build_invoice_document(invoice, clinic, SELLER)
+    assert own.heading == "Invoice"
+    assert own.notes[-1] == "Cancelled in full by credit note ME/CN/2026-27/0001 on 5 Jan 2027."
+    assert not any(note.startswith("Pay by UPI") for note in own.notes)
+    assert credit_note_object_key(invoice.clinic_id, invoice.id).endswith("/credit-note.pdf")
+    assert invoice_object_key(invoice.clinic_id, invoice.id, invoice.status).endswith(
+        "/cancelled.pdf"
+    )

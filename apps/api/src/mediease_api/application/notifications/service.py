@@ -57,6 +57,7 @@ from mediease_api.domain.notifications.events import (
     BookingRequestExpired,
     BookingsToMove,
     Event,
+    InvoiceCredited,
     InvoiceIssued,
     MessageFailed,
     PatientArrived,
@@ -78,6 +79,7 @@ from mediease_api.domain.notifications.notification import (
     booking_requested_title,
     bookings_to_move_title,
     cancelled_title,
+    invoice_credited_title,
     invoice_issued_title,
     message_failed_title,
     queue_link,
@@ -247,6 +249,23 @@ class NotificationService:
                     self._members(tenant, {Role.OWNER}),
                     event_key=f"invoice.issued:{invoice.id}",
                     title=invoice_issued_title(invoice.number, month_name(invoice.period)),
+                    link=INVOICES_LINK,
+                    entity=("invoice", invoice.id),
+                    now=now,
+                    actor=actor_user_id,
+                )
+            case InvoiceCredited(invoice_id=invoice_id):
+                # M8 credit notes (Q-CN-4): the owners hear the invoice was cancelled.
+                invoice = tenant.invoices.get(invoice_id)
+                if invoice is None or invoice.credit_number is None or invoice.number is None:
+                    return 0  # pragma: no cover - just cancelled
+                return self._in_app(
+                    uow,
+                    tenant,
+                    NotificationKind.INVOICE_CREDITED,
+                    self._members(tenant, {Role.OWNER}),
+                    event_key=f"invoice.credited:{invoice.id}",
+                    title=invoice_credited_title(invoice.credit_number, invoice.number),
                     link=INVOICES_LINK,
                     entity=("invoice", invoice.id),
                     now=now,

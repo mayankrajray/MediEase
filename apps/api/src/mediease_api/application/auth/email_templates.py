@@ -128,3 +128,38 @@ def invoice_issued(
         text="\n\n".join([hello, issued, link, *lines, "MediEase"]),
         html=_page([html.escape(hello), html.escape(issued), *lines], ("See the invoice", link)),
     )
+
+
+def invoice_credited(
+    name: str,
+    clinic_name: str,
+    credit_number: str,
+    number: str,
+    month: str,
+    total: str,
+    reason: str,
+    *,
+    paid: bool,
+    link: str,
+) -> Rendered:
+    """M8 credit notes (Q-CN-2..4): MediEase cancelled an invoice in full, with the reason."""
+    hello = f"Hello {name},"
+    cancelled = (
+        f"MediEase credit note {credit_number} cancels invoice {number} for {clinic_name},"
+        f" {month}, in full: {total}."
+    )
+    why = f"Reason: {reason}"
+    lines = [
+        "MediEase will contact you about the amount you paid for it."
+        if paid
+        else "You do not need to pay this invoice.",
+        "Open the link to see the invoice and download the credit note.",
+    ]
+    return Rendered(
+        subject=f"MediEase credit note {credit_number} for {month}",
+        text="\n\n".join([hello, cancelled, why, link, *lines, "MediEase"]),
+        html=_page(
+            [html.escape(hello), html.escape(cancelled), html.escape(why), *lines],
+            ("See the credit note", link),
+        ),
+    )

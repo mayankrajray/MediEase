@@ -192,7 +192,8 @@ class Tenant:
 # for the ops billing console: an invoice's clinic ID, and summaries (month, state, number,
 # amounts and the clinic's name), never a line, a patient or a message. Each invoice is then read
 # and changed through its clinic's SqlAlchemyInvoiceRepository, and only ops routes reach it
-# (tests/integration/test_invoices_http.py).
+# (tests/integration/test_invoices_http.py). A credit note is columns of its invoice, so it is
+# scoped with it; ``credit_note_series`` is platform data, as ``invoice_series`` is.
 NOT_TENANT_SCOPED = {"audit_events", "jobs", "clinic_subscriptions", "prescription_uploads"}
 
 

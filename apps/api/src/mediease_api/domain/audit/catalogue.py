@@ -190,6 +190,7 @@ ACTIONS: dict[A, ActionInfo] = {
         (A.INVOICE_ISSUED, "MediEase issued the clinic's invoice"),
         (A.INVOICE_PAID, "MediEase recorded the invoice as paid"),
         (A.INVOICE_VOIDED, "MediEase discarded a draft invoice"),
+        (A.INVOICE_CREDITED, "MediEase cancelled the invoice with a credit note"),
         (A.NOTIFICATION_PREFERENCES_CHANGED, "Changed notification settings"),
         (A.RETENTION_PURGED, "Deleted expired data"),
         (A.AUDIT_EXPORTED, "Exported the audit log"),

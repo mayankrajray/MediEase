@@ -2733,10 +2733,33 @@ export interface paths {
         /**
          * One of the clinic's MediEase invoices as a PDF
          * @description M8-P6, Q5, Q-P6-3. Permission CLINIC_MANAGE. "Invoice" with both parties, the lines,
-         *     the total and "Prices include GST"; no tax line. Rendered once per state (issued, paid)
-         *     and kept. A draft, a void one or another clinic's is 404.
+         *     the total and "Prices include GST"; no tax line. Rendered once per state (issued, paid,
+         *     cancelled) and kept; a cancelled one names its credit note. A draft, a void one or
+         *     another clinic's is 404.
          */
         readonly get: operations["downloadClinicInvoicePdf"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/clinic/invoices/{invoice_id}/credit-note.pdf": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The credit note of one of the clinic's cancelled MediEase invoices
+         * @description M8 credit notes, Q-CN-6. Permission CLINIC_MANAGE. "Credit note" with its number, the
+         *     invoice it cancels, both parties, the cancelled lines, the total credited and the
+         *     reason. Rendered once and kept. An invoice not cancelled, or another clinic's, is 404.
+         */
+        readonly get: operations["downloadClinicCreditNotePdf"];
         readonly put?: never;
         readonly post?: never;
         readonly delete?: never;
@@ -2847,6 +2870,52 @@ export interface paths {
         readonly get: operations["downloadOpsInvoicePdf"];
         readonly put?: never;
         readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/invoices/{invoice_id}/credit-note.pdf": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * A cancelled invoice's credit note as a PDF
+         * @description M8 credit notes, Q-CN-6. Platform ops. Rendered once and kept. An invoice not
+         *     cancelled is 404.
+         */
+        readonly get: operations["downloadOpsCreditNotePdf"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/ops/invoices/{invoice_id}/cancel": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Cancel an issued or paid invoice in full with a credit note
+         * @description M8 credit notes, Q-CN-1..5. The credit note is numbered in its own series
+         *     (ME/CN/2026-27/0001) in the financial year of the day, with the reason, which the owner
+         *     reads. A paid invoice keeps its payment; the money is settled outside MediEase. The
+         *     owners are told in the app (invoice.credited) and by email. The month may then be
+         *     drafted again. 409 SUB_INVOICE_NOT_CANCELLABLE unless issued or paid. Records
+         *     invoice.credited (without the reason). Needs X-CSRF-Token.
+         */
+        readonly post: operations["cancelOpsInvoice"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -7008,7 +7077,7 @@ export interface components {
             }[];
         };
         /** @enum {string} */
-        readonly NotificationKind: "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.arrived" | "message.failed" | "staff.joined" | "schedule.bookings_to_move" | "booking.requested" | "invoice.issued";
+        readonly NotificationKind: "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.arrived" | "message.failed" | "staff.joined" | "schedule.bookings_to_move" | "booking.requested" | "invoice.issued" | "invoice.credited";
         readonly Notification: {
             /** Format: uuid */
             readonly id: string;
@@ -7322,10 +7391,18 @@ export interface components {
          */
         readonly Plan: "SOLO" | "CLINIC" | "PLUS";
         /**
-         * @description M8-P5. DRAFT and VOID are seen by ops only.
+         * @description M8-P5. DRAFT and VOID are seen by ops only. CANCELLED (M8 credit notes) is an issued or paid invoice cancelled in full by its credit note.
          * @enum {string}
          */
-        readonly InvoiceStatus: "DRAFT" | "ISSUED" | "PAID" | "VOID";
+        readonly InvoiceStatus: "DRAFT" | "ISSUED" | "PAID" | "VOID" | "CANCELLED";
+        /** @description M8 credit notes. Cancels its invoice in full; the owner sees the reason. */
+        readonly InvoiceCreditNote: {
+            /** @description ME/CN/2026-27/0001 */
+            readonly number: string;
+            /** Format: date-time */
+            readonly issued_at: string;
+            readonly reason: string;
+        };
         readonly InvoiceLine: {
             readonly position: number;
             /** @enum {string} */
@@ -7361,8 +7438,10 @@ export interface components {
             readonly issued_at: string | null;
             /** Format: date-time */
             readonly paid_at: string | null;
-            /** @description The UPI reference of a paid invoice (M8-P6 Q-P6-4) */
+            /** @description The UPI reference of a paid invoice (M8-P6 Q-P6-4), kept once cancelled */
             readonly paid_reference: string | null;
+            /** @description A cancelled invoice's credit note; otherwise null */
+            readonly credit_note: components["schemas"]["InvoiceCreditNote"] | null;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -7398,6 +7477,7 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             readonly paid_reference: string | null;
+            readonly credit_note: components["schemas"]["InvoiceCreditNote"] | null;
             /** @description The month's delivered or sent messages whose cost is still unknown */
             readonly unpriced_messages: number;
             /** @description Priced messages missing from the usage ledger; anything but 0 is a fault */
@@ -7424,6 +7504,10 @@ export interface components {
             readonly issued_at: string | null;
             /** Format: date-time */
             readonly paid_at: string | null;
+            /** @description The credit note of a cancelled one */
+            readonly credit_number: string | null;
+            /** Format: date-time */
+            readonly credited_at: string | null;
         };
         readonly OpsInvoiceList: {
             readonly items: readonly components["schemas"]["OpsInvoiceSummary"][];
@@ -7431,6 +7515,10 @@ export interface components {
         readonly InvoicePaidInput: {
             /** @description The UPI reference */
             readonly reference: string;
+        };
+        readonly InvoiceCancelInput: {
+            /** @description Why it is cancelled; printed on the credit note for the owner (Q-CN-3) */
+            readonly reason: string;
         };
         readonly InvoiceDraftInput: {
             readonly period: string;
@@ -13185,6 +13273,40 @@ export interface operations {
             readonly 409: components["responses"]["ConflictError"];
         };
     };
+    readonly downloadClinicCreditNotePdf: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /**
+                 * @description Which clinic the request is for. Optional for a user with a single membership;
+                 *     required when they have more than one (otherwise 400 PERM_CLINIC_REQUIRED). A
+                 *     value that is not one of the caller's clinics gets the same 400, never a 404.
+                 */
+                readonly "X-Clinic-ID"?: components["parameters"]["ClinicId"];
+            };
+            readonly path: {
+                readonly invoice_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The PDF */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/pdf": unknown;
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
     readonly getClinicSubscription: {
         readonly parameters: {
             readonly query?: never;
@@ -13340,6 +13462,71 @@ export interface operations {
             readonly 403: components["responses"]["PermissionError"];
             readonly 404: components["responses"]["PermissionError"];
             readonly 409: components["responses"]["ConflictError"];
+        };
+    };
+    readonly downloadOpsCreditNotePdf: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+            };
+            readonly path: {
+                readonly invoice_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The PDF */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/pdf": unknown;
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+        };
+    };
+    readonly cancelOpsInvoice: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: {
+                /** @description Correlation ID. Generated by the API when absent and always echoed back. */
+                readonly "X-Request-ID"?: components["parameters"]["RequestId"];
+                /** @description Copy of the me_csrf cookie; required when session cookies are sent. */
+                readonly "X-CSRF-Token"?: components["parameters"]["CsrfToken"];
+            };
+            readonly path: {
+                readonly invoice_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["InvoiceCancelInput"];
+            };
+        };
+        readonly responses: {
+            /** @description The cancelled invoice with its credit note */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OpsInvoice"];
+                };
+            };
+            readonly 401: components["responses"]["AuthError"];
+            readonly 403: components["responses"]["PermissionError"];
+            readonly 404: components["responses"]["PermissionError"];
+            readonly 409: components["responses"]["ConflictError"];
+            readonly 415: components["responses"]["AuthError"];
+            readonly 422: components["responses"]["AuthError"];
         };
     };
     readonly issueOpsInvoice: {

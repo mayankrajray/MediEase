@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from mediease_api.adapters.db.models.clinics import ClinicRow
 from mediease_api.adapters.db.models.invoicing import (
+    CreditNoteSeriesRow,
     InvoiceLineRow,
     InvoiceRow,
     InvoiceSeriesRow,
@@ -25,7 +26,13 @@ from mediease_api.adapters.db.models.invoicing import (
     UsageMarkupRow,
 )
 from mediease_api.adapters.db.tenancy import TenantScopedRepository
-from mediease_api.domain.invoicing.invoice import Invoice, InvoiceLine, InvoiceStatus, LineKind
+from mediease_api.domain.invoicing.invoice import (
+    OPEN_STATUSES,
+    Invoice,
+    InvoiceLine,
+    InvoiceStatus,
+    LineKind,
+)
 from mediease_api.domain.invoicing.rates import Markup, PlanPrice, RateBook
 from mediease_api.domain.invoicing.usage import UsageEntry
 from mediease_api.domain.messaging.message import Channel
@@ -55,16 +62,22 @@ class SqlAlchemyInvoiceSeries:
         self._session = session
 
     def next_seq(self, financial_year: str) -> int:
-        # One statement: the row lock serialises concurrent issues, and the first of a year
+        return self._next(InvoiceSeriesRow, financial_year)
+
+    def next_credit_seq(self, financial_year: str) -> int:
+        return self._next(CreditNoteSeriesRow, financial_year)
+
+    def _next(self, table: type[InvoiceSeriesRow | CreditNoteSeriesRow], year: str) -> int:
+        # One statement: the row lock serialises concurrent callers, and the first of a year
         # starts the series at 1.
         query = (
-            insert(InvoiceSeriesRow)
-            .values(financial_year=financial_year, last_number=1)
+            insert(table)
+            .values(financial_year=year, last_number=1)
             .on_conflict_do_update(
-                index_elements=[InvoiceSeriesRow.financial_year],
-                set_={"last_number": InvoiceSeriesRow.last_number + 1},
+                index_elements=[table.financial_year],
+                set_={"last_number": table.last_number + 1},
             )
-            .returning(InvoiceSeriesRow.last_number)
+            .returning(table.last_number)
         )
         return int(self._session.execute(query).scalar_one())
 
@@ -194,7 +207,7 @@ class SqlAlchemyInvoiceRepository(TenantScopedRepository[InvoiceRow]):
 
     def for_period(self, period: str) -> Invoice | None:
         query = self._scoped_select().where(
-            InvoiceRow.period == period, InvoiceRow.status != InvoiceStatus.VOID.value
+            InvoiceRow.period == period, InvoiceRow.status.in_([s.value for s in OPEN_STATUSES])
         )
         row = self._session.scalars(query).one_or_none()
         return self._invoice(row) if row else None
@@ -248,6 +261,12 @@ class SqlAlchemyInvoiceRepository(TenantScopedRepository[InvoiceRow]):
             paid_reference=row.paid_reference,
             voided_at=_aware(row.voided_at),
             voided_by=row.voided_by,
+            credit_number=row.credit_number,
+            credit_financial_year=row.credit_financial_year,
+            credit_seq=row.credit_seq,
+            credited_at=_aware(row.credited_at),
+            credited_by=row.credited_by,
+            credit_reason=row.credit_reason,
         )
 
 
@@ -263,6 +282,12 @@ def _write(row: InvoiceRow, invoice: Invoice) -> None:
     row.paid_reference = invoice.paid_reference
     row.voided_at = invoice.voided_at
     row.voided_by = invoice.voided_by
+    row.credit_number = invoice.credit_number
+    row.credit_financial_year = invoice.credit_financial_year
+    row.credit_seq = invoice.credit_seq
+    row.credited_at = invoice.credited_at
+    row.credited_by = invoice.credited_by
+    row.credit_reason = invoice.credit_reason
     row.updated_at = invoice.updated_at
 
 
@@ -301,6 +326,8 @@ class SqlAlchemyInvoiceLookup:
                 unrecorded_messages=row.unrecorded_messages,
                 issued_at=_aware(row.issued_at),
                 paid_at=_aware(row.paid_at),
+                credit_number=row.credit_number,
+                credited_at=_aware(row.credited_at),
             )
             for row, name in self._session.execute(query)
         ]

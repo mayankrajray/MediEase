@@ -262,3 +262,111 @@ def test_q_p6_3_a_void_invoice_has_no_pdf(world: World, uow_factory: UowFactory)
     _send(ops, "POST", f"{OPS}/{invoice_id}/void")
     void = ops.get(f"{OPS}/{invoice_id}/invoice.pdf")
     assert (void.status_code, _code(void)) == (409, "SUB_INVOICE_NOT_ISSUED")
+
+
+# --- M8 credit notes ------------------------------------------------------------------------------
+
+
+def test_q_cn_1_6_a_credit_note_cancels_a_paid_invoice_and_tells_the_owners(
+    world: World, uow_factory: UowFactory
+) -> None:
+    invoice_id = _draft(uow_factory, world.a.clinic.id)
+    ops = world.client_for(world.ops)
+    cancel = f"{OPS}/{invoice_id}/cancel"
+    early = _send(ops, "POST", cancel, {"reason": "Wrong plan"})
+    assert (early.status_code, _code(early)) == (409, "SUB_INVOICE_NOT_CANCELLABLE")
+    _send(ops, "POST", f"{OPS}/{invoice_id}/issue")
+    _send(ops, "POST", f"{OPS}/{invoice_id}/mark-paid", {"reference": "UPI-55"})
+    assert _send(ops, "POST", cancel, {"reason": ""}).status_code == 422
+    assert _send(ops, "POST", cancel, {"reason": "x" * 201}).status_code == 422
+    owner = world.client_for(world.a.owner)
+    assert _send(owner, "POST", cancel, {"reason": "Wrong plan"}).status_code == 403
+
+    done = _send(ops, "POST", cancel, {"reason": "Charged on the wrong plan"})
+    assert done.status_code == 200, done.get_json()
+    year = financial_year(local_date(datetime.now(UTC), INVOICE_ZONE))
+    body = done.get_json()
+    assert body["status"] == "CANCELLED"
+    assert body["credit_note"]["number"] == f"ME/CN/{year}/0001"
+    assert body["credit_note"]["reason"] == "Charged on the wrong plan"
+    assert body["paid_reference"] == "UPI-55"  # Q-CN-2: the payment stays on record
+    twice = _send(ops, "POST", cancel, {"reason": "Again"})
+    assert (twice.status_code, _code(twice)) == (409, "SUB_INVOICE_NOT_CANCELLABLE")
+    [row] = [i for i in ops.get(OPS).get_json()["items"] if i["id"] == invoice_id]
+    assert (row["status"], row["credit_number"]) == ("CANCELLED", f"ME/CN/{year}/0001")
+
+    # Q-CN-3, Q-CN-4: the owner sees it with the reason, in the app and by email.
+    [mine] = owner.get(OWN).get_json()["items"]
+    assert (mine["status"], mine["credit_note"]["reason"]) == (
+        "CANCELLED",
+        "Charged on the wrong plan",
+    )
+    notices = owner.get("/api/v1/notifications").get_json()["items"]
+    [notice] = [n for n in notices if n["kind"] == "invoice.credited"]
+    assert notice["title"] == (
+        f"MediEase credit note ME/CN/{year}/0001 cancels invoice ME/{year}/0001"
+    )
+    jobs = _rows(
+        uow_factory,
+        "SELECT payload FROM jobs WHERE kind = :k AND payload ? 'document'",
+        k=INVOICE_EMAIL_KIND,
+    )
+    assert [j.payload["document"] for j in jobs] == ["credit_note"]
+    port = ConsoleEmailAdapter()
+    SendInvoiceEmail(uow=uow_factory(), email=port, public_base_url="https://app.example")(
+        ClaimedJob(
+            id=IDS.new_id(),
+            kind=INVOICE_EMAIL_KIND,
+            clinic_id=world.a.clinic.id,
+            payload=jobs[0].payload,
+            attempts=1,
+            max_attempts=5,
+            request_id=None,
+            locked_by="test",
+        )
+    )
+    [sent] = port.sent
+    assert sent.subject == f"MediEase credit note ME/CN/{year}/0001 for November 2026"
+    assert "Reason: Charged on the wrong plan" in sent.text
+    assert "contact you about the amount you paid" in sent.text
+
+    [audit] = _rows(
+        uow_factory, "SELECT metadata FROM audit_events WHERE action = 'invoice.credited'"
+    )
+    assert audit.metadata == {
+        "period": "2026-11",
+        "number": f"ME/{year}/0001",
+        "credit_number": f"ME/CN/{year}/0001",
+    }
+
+    # Q-CN-6: both PDFs; the credit note's names the invoice it cancels.
+    note = owner.get(f"{OWN}/{invoice_id}/credit-note.pdf")
+    assert note.status_code == 200 and note.mimetype == "application/pdf"
+    text_of_note = _text(note.data)
+    assert "Credit note" in text_of_note and f"ME/{year}/0001" in text_of_note
+    assert "Charged on the wrong plan" in text_of_note
+    assert owner.get(f"{OWN}/{invoice_id}/credit-note.pdf").data == note.data
+    assert "Cancelled in full by credit note" in _text(
+        owner.get(f"{OWN}/{invoice_id}/invoice.pdf").data
+    )
+    assert ops.get(f"{OPS}/{invoice_id}/credit-note.pdf").status_code == 200
+
+    # Q-CN-5: the month is free to be drafted again, and the new invoice gets the next number.
+    redrafted = _send(
+        ops, "POST", f"/api/v1/ops/clinics/{world.a.clinic.id}/invoices", {"period": "2026-11"}
+    )
+    assert redrafted.status_code == 201, redrafted.get_json()
+    issued = _send(ops, "POST", f"{OPS}/{redrafted.get_json()['id']}/issue")
+    assert issued.get_json()["number"] == f"ME/{year}/0002"
+
+
+def test_q_cn_6_an_invoice_not_cancelled_has_no_credit_note(
+    world: World, uow_factory: UowFactory
+) -> None:
+    invoice_id = _draft(uow_factory, world.a.clinic.id)
+    ops = world.client_for(world.ops)
+    assert ops.get(f"{OPS}/{invoice_id}/credit-note.pdf").status_code == 404
+    _send(ops, "POST", f"{OPS}/{invoice_id}/issue")
+    owner = world.client_for(world.a.owner)
+    assert owner.get(f"{OWN}/{invoice_id}/credit-note.pdf").status_code == 404
+    assert owner.get(OWN).get_json()["items"][0]["credit_note"] is None

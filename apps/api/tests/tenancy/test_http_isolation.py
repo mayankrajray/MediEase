@@ -61,6 +61,10 @@ CROSS_TENANT_CASES: dict[str, Callable[[World], str]] = {
     "/api/v1/clinic/invoices/<uuid:invoice_id>/invoice.pdf": lambda w: (
         f"{_invoice_of_b(w)}/invoice.pdf"
     ),
+    # M8 credit notes: clinic B's cancelled invoice's credit note.
+    "/api/v1/clinic/invoices/<uuid:invoice_id>/credit-note.pdf": lambda w: (
+        f"{_invoice_of_b(w, cancelled=True)}/credit-note.pdf"
+    ),
     "/api/v1/clinic/bills/<uuid:bill_id>/issue": lambda w: f"{_bill_of_b(w)}/issue",
     "/api/v1/clinic/bills/<uuid:bill_id>/credit-notes": lambda w: (
         f"{_bill_of_b(w, issued=True)}/credit-notes"
@@ -557,8 +561,9 @@ def _service_of_b(world: World) -> str:
     return str(services[0]["id"])
 
 
-def _invoice_of_b(world: World) -> str:
-    """M8-P5: an issued invoice of clinic B, drafted and issued by ops."""
+def _invoice_of_b(world: World, *, cancelled: bool = False) -> str:
+    """M8-P5: an issued invoice of clinic B, drafted and issued by ops (and cancelled with a
+    credit note)."""
     ops = world.client_for(world.ops)
     csrf = ops.get_cookie("me_csrf", path="/")
     headers = {"X-CSRF-Token": csrf.value} if csrf is not None else {}
@@ -571,6 +576,13 @@ def _invoice_of_b(world: World) -> str:
     invoice_id = drafted.get_json()["id"]
     issued = ops.post(f"/api/v1/ops/invoices/{invoice_id}/issue", headers=headers)
     assert issued.status_code == 200, issued.get_json()
+    if cancelled:
+        done = ops.post(
+            f"/api/v1/ops/invoices/{invoice_id}/cancel",
+            json={"reason": "Charged on the wrong plan"},
+            headers=headers,
+        )
+        assert done.status_code == 200, done.get_json()
     return f"/api/v1/clinic/invoices/{invoice_id}"
 
 
