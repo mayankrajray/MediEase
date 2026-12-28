@@ -101,6 +101,54 @@ test("M8: Draft a month says why a month in the trial is not drafted", async ({ 
   await ops.context().close();
 });
 
+test("M8 credit notes: ops cancel Sample Clinic Two's invoice with a credit note, then draft the month again", async ({ browser }) => {
+  test.setTimeout(120_000);
+  // make seed drafts last month for Sample Clinic Two. Each run issues that draft (or picks up an
+  // issued or paid one), cancels it and drafts the month again, so the next run finds a draft.
+  const other = "Sample Clinic Two";
+  const ops = await signedIn(browser, OPS, 1366, "light");
+  await ops.goto("/ops/invoices");
+  await expect(ops.getByRole("heading", { level: 1, name: "Invoices" })).toBeVisible();
+  // The clinic's open invoice: not one cancelled or voided by an earlier run.
+  await ops.getByRole("button", { name: new RegExp(`^${other}\\b(?!.*(Cancelled|Void))`) }).first().click();
+  const inspector = ops.getByRole("complementary", { name: "Selected invoice" });
+  await expect(inspector.getByRole("heading", { name: other, exact: true })).toBeVisible();
+  const state = inspector.locator(".ops-invoice-state");
+  await expect(state).toHaveText(/Draft|Issued|Paid/);
+  if ((await state.textContent()) === "Draft") {
+    await inspector.getByRole("button", { name: "Issue…" }).click();
+    await ops.getByRole("dialog", { name: `Issue the invoice to ${other}` }).getByRole("button", { name: "Issue the invoice" }).click();
+    await expect(ops.getByText(`Issued the invoice to ${other}`)).toBeVisible();
+  }
+  await inspector.getByRole("button", { name: "Cancel with credit note…" }).click();
+  const dialog = ops.getByRole("dialog", { name: /^Cancel ME\/\d{4}-\d{2}\/\d{4} with a credit note$/ });
+  await expectAccessible(ops);
+  await dialog.getByLabel(/Reason/).fill("Charged on the wrong plan");
+  await dialog.getByRole("button", { name: "Issue the credit note" }).click();
+  await expect(ops.getByText(/Cancelled ME\/.* with a credit note/)).toBeVisible();
+  const note = inspector.getByRole("note").filter({ hasText: "Cancelled in full" });
+  await expect(note).toContainText(/Cancelled in full by credit note ME\/CN\/\d{4}-\d{2}\/\d{4}/);
+  await expect(note).toContainText("Reason: Charged on the wrong plan");
+  await expect(inspector.getByRole("button", { name: "Credit note PDF" })).toBeVisible();
+  await expectAccessible(ops);
+
+  // The credit note's PDF, fetched as the button does.
+  const listed = await ops.context().request.get("/api/v1/ops/invoices");
+  const items = ((await listed.json()) as { items: { id: string; clinic_name: string; status: string }[] }).items;
+  const cancelled = items.find((i) => i.clinic_name === other && i.status === "CANCELLED");
+  expect(cancelled, "the cancelled invoice is listed").toBeDefined();
+  const pdf = await ops.context().request.get(`/api/v1/ops/invoices/${cancelled?.id}/credit-note.pdf`);
+  expect(pdf.status()).toBe(200);
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+
+  // Q-CN-5: the month is free again; the new draft is for the next run.
+  await inspector.getByRole("button", { name: "Draft again" }).click();
+  // The inspector moves to the new draft.
+  await expect(inspector.getByRole("button", { name: "Issue…" })).toBeVisible();
+  await expect(state).toHaveText("Draft");
+  await ops.context().close();
+});
+
 for (const width of [1366, 360] as const) {
   for (const theme of ["light", "dark"] as const) {
     test(`M8-P6: the two invoice screens at ${width} px, ${theme}, fit and pass axe`, async ({ browser }) => {
