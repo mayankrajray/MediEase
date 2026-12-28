@@ -194,6 +194,8 @@ class AuditAction(StrEnum):
     # (the number's ID only; never the token or the app secret).
     WHATSAPP_CONNECTED = "whatsapp.connected"
     WHATSAPP_DISCONNECTED = "whatsapp.disconnected"
+    # Issue #133 (Q-T2): MediEase changed the clinic's timezone (from and to).
+    CLINIC_TIMEZONE_CHANGED = "clinic.timezone_changed"
     # M6b-P5 (R34-R43, R32): the answers. IDs and the decline reason code only, never the note.
     BOOKING_REQUEST_ACCEPTED = "booking_request.accepted"
     BOOKING_REQUEST_DECLINED = "booking_request.declined"
